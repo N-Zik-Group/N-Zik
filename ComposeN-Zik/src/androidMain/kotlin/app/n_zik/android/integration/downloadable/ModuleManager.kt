@@ -1,8 +1,12 @@
 package app.n_zik.android.integration.downloadable
 
-import app.n_zik.android.app.runtime.appTextResources
-import app.n_zik.android.R
+import java.io.File
+import java.io.IOException
+import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
+
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -12,13 +16,11 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import app.n_zik.android.core.coroutines.NzikDispatchers
 import timber.log.Timber
-import java.io.File
-import java.io.IOException
-import java.security.MessageDigest
-import java.util.concurrent.ConcurrentHashMap
 
+import app.n_zik.android.R
+import app.n_zik.android.app.runtime.appTextResources
+import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.integration.downloadable.catalog.ModuleDefinition
 import app.n_zik.android.integration.downloadable.catalog.ModuleState
 import app.n_zik.android.integration.downloadable.catalog.ModuleUpdateStatus
@@ -43,19 +45,7 @@ object AppModuleFailureMessages : ModuleFailureMessages {
     override fun downloadNeeded(): String = appTextResources().getString(R.string.modules_download_needed)
 }
 
-/**
- * Generic manager for downloadable extension modules (spec-ffmpeg-extension-module).
- *
- * A module is an archive (AAR/zip) pinned by [ModuleDefinition]: it is downloaded on
- * first use, whole-archive SHA-256 verified, and its .so entries under `jni/{abi}/` are
- * extracted into `filesDir/modules/{id}/{version}-{abi}/`. The old version dir is only
- * deleted after the new one is fully staged and verified (a failed update never breaks
- * the installed module). Cancellation: [cancelDownload] stops the owning coroutine and
- * the underlying OkHttp call; partial files are always cleaned up.
- *
- * Construction is dependency-injected ([filesDir], [source], [deviceAbiProvider],
- * [failureMessages]) so the whole state machine is unit-testable on the JVM.
- */
+/** Verifies pinned archives and keeps the previous module installed until staging succeeds. */
 class ModuleManager(
     private val filesDir: File,
     private val source: ModuleSource,
@@ -101,14 +91,7 @@ class ModuleManager(
     fun installedSize(def: ModuleDefinition): Long? =
         installedDir(def)?.walkBottomUp()?.filter { it.isFile }?.sumOf { it.length() }
 
-    /**
-     * Re-records the manifest hash of [soName] after an intentional post-install
-     * modification (the DF_1_GLOBAL patch applied to `libc++_shared.so`). The
-     * archive SHA-256 already guaranteed the original content at download time;
-     * without this, [verifyInstalled] would see a mismatch on the next
-     * [ensureReady] and treat the cache as corrupted, re-downloading the whole
-     * module on every use.
-     */
+    /** Records the intentional DF_1_GLOBAL patch so the next verification accepts the installed file. */
     fun recordPatchedHash(def: ModuleDefinition, soName: String) {
         val abi = deviceAbiProvider(def) ?: return
         val dir = moduleDir(def, abi)
@@ -122,12 +105,7 @@ class ModuleManager(
         manifest.writeText(lines.joinToString("\n"))
     }
 
-    /**
-     * Makes the pinned module ready: downloads (or re-downloads a corrupted cache),
-     * verifies, extracts and reports [ModuleState.READY]. A device without a matching
-     * ABI, or without free space, ends in [ModuleState.FAILED]. Cancellable via
-     * [cancelDownload].
-     */
+    /** Verifies or installs a pinned module. [cancelDownload] cancels the owning coroutine. */
     suspend fun ensureReady(def: ModuleDefinition): ModuleState = withContext(NzikDispatchers.DATA) {
         val abi = deviceAbiProvider(def)
         if (abi == null) {
@@ -150,53 +128,56 @@ class ModuleManager(
                 return@withLock updateState(def.id, ModuleState.FAILED(failureMessages.insufficientSpace()))
             }
 
-            val isUpdate = installedVersion(def) != null
+            downloadAndInstall(def, abi, pinnedDir)
+        }
+    }
 
-            // Register this download so cancelDownload() can stop it: the Job of this
-            // withContext block is the cancellation unit for the whole download.
-            // (Always present - withContext creates a child coroutine.)
-            jobs[def.id] = requireNotNull(coroutineContext[Job]) { "ensureReady must run in a coroutine" }
+    private suspend fun CoroutineScope.downloadAndInstall(
+        def: ModuleDefinition,
+        abi: String,
+        pinnedDir: File,
+    ): ModuleState {
+        val isUpdate = installedVersion(def) != null
 
-            val tmp = File(moduleRoot(def), ".tmp-${def.id}-${System.currentTimeMillis()}.aar")
-            // First install: the module root may not exist yet - the manager
-            // guarantees it regardless of whether the source implementation does
-            tmp.parentFile?.mkdirs()
-            var staging: File? = null
-            try {
-                updateState(def.id, if (isUpdate) ModuleState.UPDATING() else ModuleState.DOWNLOADING(0f))
-                coroutineContext.ensureActive()
-                listener.onDownloadStarted(def, isUpdate)
-                downloadModule(def, tmp, isUpdate)
-                coroutineContext.ensureActive()
-                if (sha256Hex(tmp) != def.sha256) {
-                    throw IOException("SHA-256 mismatch for module ${def.id}")
-                }
-                staging = File(moduleRoot(def), ".staging-${def.version}-${abi}")
-                extractSoFiles(def, abi, tmp, staging)
-                writeManifest(staging, def.soFiles.getValue(abi))
-                coroutineContext.ensureActive()
-                installStagedModule(pinnedDir, staging)
-                staging = null
-                tmp.delete()
-                deleteStaleVersionDirs(def, abi, def.version)
-                listener.onDownloadCompleted(def)
-                updateState(def.id, ModuleState.READY)
-                return@withLock ModuleState.READY
-            } catch (e: CancellationException) {
-                updateState(def.id, if (isUpdate) ModuleState.READY else ModuleState.NOT_DOWNLOADED)
-                listener.onDownloadCancelled(def)
-                throw e
-            } catch (e: Exception) {
-                Timber.tag(TAG).e(e, "Module ${def.id} ${def.version} download failed")
-                listener.onDownloadFailed(def, e)
-                // First use: the module was never installed, point to the download
-                val message = if (isUpdate) failureMessages.downloadFailed(e) else failureMessages.downloadNeeded()
-                return@withLock updateState(def.id, ModuleState.FAILED(message))
-            } finally {
-                jobs.remove(def.id)
-                tmp.delete()
-                staging?.deleteRecursively()
+        // Keep the withContext job as the cancellation unit for the full install.
+        jobs[def.id] = requireNotNull(coroutineContext[Job]) { "ensureReady must run in a coroutine" }
+
+        val tmp = File(moduleRoot(def), ".tmp-${def.id}-${System.currentTimeMillis()}.aar")
+        tmp.parentFile?.mkdirs()
+        var staging: File? = null
+        return try {
+            updateState(def.id, if (isUpdate) ModuleState.UPDATING() else ModuleState.DOWNLOADING(0f))
+            coroutineContext.ensureActive()
+            listener.onDownloadStarted(def, isUpdate)
+            downloadModule(def, tmp, isUpdate)
+            coroutineContext.ensureActive()
+            if (sha256Hex(tmp) != def.sha256) {
+                throw IOException("SHA-256 mismatch for module ${def.id}")
             }
+            staging = File(moduleRoot(def), ".staging-${def.version}-${abi}")
+            extractSoFiles(def, abi, tmp, staging)
+            writeManifest(staging, def.soFiles.getValue(abi))
+            coroutineContext.ensureActive()
+            installStagedModule(pinnedDir, staging)
+            staging = null
+            tmp.delete()
+            deleteStaleVersionDirs(def, abi, def.version)
+            listener.onDownloadCompleted(def)
+            updateState(def.id, ModuleState.READY)
+        } catch (e: CancellationException) {
+            updateState(def.id, if (isUpdate) ModuleState.READY else ModuleState.NOT_DOWNLOADED)
+            listener.onDownloadCancelled(def)
+            throw e
+        } catch (e: Exception) {
+            Timber.tag(TAG).e(e, "Module ${def.id} ${def.version} download failed")
+            listener.onDownloadFailed(def, e)
+            // First use: the module was never installed, point to the download
+            val message = if (isUpdate) failureMessages.downloadFailed(e) else failureMessages.downloadNeeded()
+            updateState(def.id, ModuleState.FAILED(message))
+        } finally {
+            jobs.remove(def.id)
+            tmp.delete()
+            staging?.deleteRecursively()
         }
     }
 
@@ -292,12 +273,7 @@ class ModuleManager(
         }
     }
 
-    /**
-     * Copies the pinned .so entries under `jni/{abi}/` out of the archive. Entry names come
-     * from the developer-pinned [ModuleDefinition.soFiles] (never from user input), so
-     * no zip-slip guard is needed. Every extracted file is set to POSIX 0555 - Android's
-     * Runtime refuses `System.load()` on a writable library (spike-verified).
-     */
+    /** Extracts only developer-pinned library names for this ABI and marks each read-only. */
     private fun extractSoFiles(def: ModuleDefinition, abi: String, archive: File, dest: File) {
         dest.mkdirs()
         val zip = java.util.zip.ZipFile(archive)
@@ -316,11 +292,7 @@ class ModuleManager(
         }
     }
 
-    /**
-     * 0555 on a staged .so - a writable file cannot be `System.load`-ed on Android.
-     * File-level permission methods cover API 24+ (`File.toPath()` needs API 26+);
-     * they no-op on non-POSIX test JVMs.
-     */
+    /** Android needs read-only libraries. File methods also work below API 26. */
     private fun setReadOnly(file: File) {
         file.setExecutable(true, false)
         file.setWritable(false, false)

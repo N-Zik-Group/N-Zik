@@ -164,13 +164,7 @@ internal object ActiveDownloadCleanup {
                     retained, currentMediaId, cache, manager, target, context, eligible.size, confirmed.size,
                 )
             } finally {
-                // The manager can still be deleting after the UI timeout or cancellation.
-                if (!listener.submitted || listener.finished.isCompleted) {
-                    manager.removeListener(listener)
-                    listener.release()
-                } else {
-                    listener.abandoned = true
-                }
+                listener.releaseWhenFinished(manager)
             }
         }
 
@@ -216,6 +210,16 @@ internal object ActiveDownloadCleanup {
         var changed = false
         var submitted = false
         var abandoned = false
+
+        fun releaseWhenFinished(manager: DownloadManager) {
+            // Deletion can outlive the UI timeout or cancellation.
+            if (!submitted || finished.isCompleted) {
+                manager.removeListener(this)
+                release()
+            } else {
+                abandoned = true
+            }
+        }
 
         override fun onDownloadChanged(
             downloadManager: DownloadManager,

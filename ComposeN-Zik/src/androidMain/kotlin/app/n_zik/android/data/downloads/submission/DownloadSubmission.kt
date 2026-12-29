@@ -181,11 +181,20 @@ internal class DownloadSubmission(
             downloadRequest
         } finally {
             if (!accepted) {
-                if (batchJob != null) synchronized(helper) { helper.batchProgress.discard(token) }
-                if (replacementQuality == null) ledger.releaseDownloadAdd(downloadRequest)
-                else ledger.releaseRejectedQualityReplacement(downloadRequest)
+                releaseRejectedRequest(batchJob, token, downloadRequest, replacementQuality)
             }
         }
+    }
+
+    private fun releaseRejectedRequest(
+        batchJob: Job?,
+        token: String,
+        downloadRequest: DownloadRequest,
+        replacementQuality: DownloadQualityFormat?,
+    ) {
+        if (batchJob != null) synchronized(helper) { helper.batchProgress.discard(token) }
+        if (replacementQuality == null) ledger.releaseDownloadAdd(downloadRequest)
+        else ledger.releaseRejectedQualityReplacement(downloadRequest)
     }
 
     private fun reserveRequest(
