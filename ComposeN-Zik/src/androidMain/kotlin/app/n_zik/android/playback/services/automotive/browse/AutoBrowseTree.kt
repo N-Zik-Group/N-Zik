@@ -4,12 +4,24 @@ import android.content.Context
 import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.downloads.MyDownloadHelper
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.settings.cropVideoThumbnailsKey
+import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.playback.services.automotive.access.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.access.AutoParentalControl
+import app.n_zik.android.playback.services.automotive.artwork.AutoCardArtwork
+import app.n_zik.android.playback.services.automotive.browse.cache.AutoBrowseCache
 import app.n_zik.android.playback.services.automotive.browse.collections.DislikedExclusion
+import app.n_zik.android.playback.services.automotive.browse.collections.autoCollectionActionParent
+import app.n_zik.android.playback.services.automotive.browse.collections.filterCollectionActions
+import app.n_zik.android.playback.services.automotive.browse.collections.hasPlayableCollectionTrack
+import app.n_zik.android.playback.services.automotive.browse.collections.loadAutoCollectionQueue
 import app.n_zik.android.playback.services.automotive.browse.handlers.AlbumDetailHandler
 import app.n_zik.android.playback.services.automotive.browse.handlers.AlbumsBrowseHandler
 import app.n_zik.android.playback.services.automotive.browse.handlers.ArtistDetailHandler
@@ -23,21 +35,6 @@ import app.n_zik.android.playback.services.automotive.browse.handlers.RootBrowse
 import app.n_zik.android.playback.services.automotive.browse.handlers.SearchBrowseHandler
 import app.n_zik.android.playback.services.automotive.browse.handlers.SongsBrowseHandler
 import app.n_zik.android.playback.services.automotive.browse.handlers.autoOriginParent
-import app.n_zik.android.playback.services.automotive.access.AutoAccessPolicy
-import app.n_zik.android.playback.services.automotive.artwork.AutoCardArtwork
-import app.n_zik.android.playback.services.automotive.access.AutoParentalControl
-import app.n_zik.android.playback.services.automotive.selection.AutoSearchState
-import app.n_zik.android.playback.services.automotive.selection.AutoSelectionStore
-import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
-import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
-import app.n_zik.android.data.settings.cropVideoThumbnailsKey
-import app.n_zik.android.data.profiles.preferences.getActiveProfile
-import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.playback.services.automotive.browse.cache.AutoBrowseCache
-import app.n_zik.android.playback.services.automotive.browse.collections.autoCollectionActionParent
-import app.n_zik.android.playback.services.automotive.browse.collections.filterCollectionActions
-import app.n_zik.android.playback.services.automotive.browse.collections.hasPlayableCollectionTrack
-import app.n_zik.android.playback.services.automotive.browse.collections.loadAutoCollectionQueue
 import app.n_zik.android.playback.services.automotive.browse.home.AutoSuggestedQueueLoader
 import app.n_zik.android.playback.services.automotive.browse.home.HOME_GROUP
 import app.n_zik.android.playback.services.automotive.browse.home.HOME_MOOD
@@ -47,6 +44,10 @@ import app.n_zik.android.playback.services.automotive.browse.home.homeRailAction
 import app.n_zik.android.playback.services.automotive.browse.pagination.PaginationHelper
 import app.n_zik.android.playback.services.automotive.browse.playlist.isAutoSavedPlaylistParent
 import app.n_zik.android.playback.services.automotive.browse.playlist.showsUnavailableLibraryTracks
+import app.n_zik.android.playback.services.automotive.selection.AutoSearchState
+import app.n_zik.android.playback.services.automotive.selection.AutoSelectionStore
+import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
+import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 
 class AutoBrowseTree(
     private val context: Context,
@@ -88,19 +89,7 @@ class AutoBrowseTree(
         retainVisible: Boolean = true,
     ): List<MediaItem> {
         val requestProfile = getActiveProfile(context)
-        val generation = synchronized(publicationLock) {
-            if (getActiveProfile(context) != requestProfile) return emptyList()
-            if (cacheProfile != requestProfile) {
-                cache.clear()
-                handlers.forEach(BrowseHandler::invalidateAccess)
-                selectionStore.clear()
-                emittedFolders.clear()
-                visibleLists.clear()
-                cacheProfile = requestProfile
-                profileGeneration++
-            }
-            profileGeneration
-        }
+        val generation = beginBrowse(requestProfile) ?: return emptyList()
         val page = AutoMediaIdContract.parsePage(parentId)
         val actualParentId = page?.parentId ?: parentId
         val searchOwner = searchOwnerForParent(actualParentId)
@@ -112,87 +101,12 @@ class AutoBrowseTree(
             revision to cache.get(cacheKey(requestProfile, generation, actualParentId, revision, searchOwner))
         }
         val labelContext = ContextCompat.getContextForLanguage(context)
-        val list = if (cached != null) cached else if (actualParentId == AutoSuggestedQueueLoader.ROOT_ID) {
-            val suggestions = AutoSuggestedQueueLoader.load(labelContext, database, downloadHelper, binder)
-            synchronized(publicationLock) {
-                if (!ownsPublication(requestProfile, generation)) return emptyList()
-                val captured = suggestions.mapNotNull { suggestion ->
-                    val browsable = suggestion.items.isEmpty()
-                    val id = if (browsable) suggestion.browseId ?: return@mapNotNull null
-                        else AutoMediaIdContract.playlistPlayAll("suggested")
-                    val action = withRemoteArtwork(MediaItem.Builder()
-                        .setMediaId(id)
-                        .setMediaMetadata(MediaMetadata.Builder().setTitle(suggestion.title)
-                            .setArtworkUri(suggestion.artworkUri).setMediaType(suggestion.mediaType)
-                            .setIsPlayable(!browsable).setIsBrowsable(browsable).build()).build(), requestProfile)
-                    if (browsable) action else selectionStore.capture(suggestion.parentId, listOf(action) + suggestion.items,
-                        expectedProfile = requestProfile).firstOrNull()
-                }.filter { it.mediaMetadata.isBrowsable == true || selectionStore.resolveAction(it.mediaId) != null }
-                if (!publishCached(requestProfile, generation, actualParentId, captured, revision)) return emptyList()
-                captured
-            }
+        val loaded = cached ?: if (actualParentId == AutoSuggestedQueueLoader.ROOT_ID) {
+            loadSuggestions(labelContext, binder, requestProfile, generation, actualParentId, revision)
         } else {
-            val handler = handlers.firstOrNull { it.handles(actualParentId) }
-            val children = handler?.getChildren(actualParentId, labelContext, database, downloadHelper, binder).orEmpty()
-            val rows = when {
-                actualParentId == AutoSessionConstants.ID_QUICK_PICKS -> autoHomeGrid(labelContext, children)
-                actualParentId.startsWith(HOME_MOOD) && synchronized(publicationLock) {
-                    actualParentId in emittedFolders
-                } -> autoMoodGrid(labelContext, actualParentId)
-                else -> children
-            }
-            val browseRows = rows.map { item ->
-                val canRemoveDislike = when (autoOriginParent(actualParentId)) {
-                    AutoSessionConstants.ID_ALBUMS_DISLIKED -> item.mediaMetadata.mediaType == MediaMetadata.MEDIA_TYPE_ALBUM
-                    AutoSessionConstants.ID_ARTISTS_DISLIKED -> item.mediaMetadata.mediaType == MediaMetadata.MEDIA_TYPE_ARTIST
-                    else -> false
-                }
-                val row = if (canRemoveDislike) item.buildUpon().setMediaMetadata(item.mediaMetadata.buildUpon()
-                    .setSupportedCommands(listOf(AutoSessionConstants.ACTION_REMOVE_CONTAINER_DISLIKE)).build()).build() else item
-                withRemoteArtwork(row, requestProfile)
-            }
-            val loadedRows = if (
-                (handler is AlbumDetailHandler || handler is ArtistDetailHandler) &&
-                browseRows.isNotEmpty() && browseRows.all { it.mediaMetadata.isPlayable == true }
-            ) {
-                val action = AutoMediaIdContract.playlistShuffle("detail")
-                listOf(AutoSessionConstants.shuffleItem(labelContext, action)) + browseRows
-            } else browseRows
-            val access = AutoAccessPolicy(context, database, downloadHelper, binder)
-            val captureParent = searchHandler.canonicalParent(actualParentId, context) ?: return emptyList()
-            val searchParent = captureParent.takeIf { it.substringBefore('/') == AutoSessionConstants.ID_SEARCH_SONGS }
-            val publishedRows = if (access.online && !AutoParentalControl(context).enabled && searchParent == null) loadedRows else {
-                val songs = loadedRows.filter { it.mediaMetadata.isPlayable == true && !AutoMediaIdContract.isQueueAction(it.mediaId) }
-                val allTracks = if (showsUnavailableLibraryTracks(captureParent)) access.permitted(songs, captureParent) else null
-                val available = if (allTracks == null) access.eligible(songs, searchParent) else access.availableForPlayback(allTracks)
-                val visible = (allTracks ?: available).map { it.value }.toSet()
-                loadedRows.filter { it.mediaMetadata.isPlayable != true || it in visible ||
-                    autoCollectionActionParent(it.mediaId) != null ||
-                    AutoMediaIdContract.isDeviceGroupCategoryAction(it.mediaId) ||
-                    (AutoMediaIdContract.isQueueAction(it.mediaId) && available.isNotEmpty()) }
-            }
-            val loaded = publishedRows.filterCollectionActions { collection ->
-                access.hasPlayableCollectionTrack(
-                    loadAutoCollectionQueue(context, database, collection, DislikedExclusion.excludedSongIds(context, database)),
-                    collection,
-                )
-            }
-            synchronized(publicationLock) {
-                // Rejected generations must not mutate retention or legacy parent lookups.
-                if (!ownsPublication(requestProfile, generation)) return emptyList()
-                if (searchOwner != searchOwnerForParent(actualParentId)) return emptyList()
-                if (revision != null && revision != playlistRevision) return emptyList()
-                val captured = if (captureParent == AutoSessionConstants.ID_QUICK_PICKS) {
-                    // A car tap queues its rail, never songs from unrelated recommendations.
-                    val sections = loaded.groupBy { it.mediaMetadata.extras?.getString(HOME_GROUP) }.values.map { rail ->
-                        homeRailActions(labelContext, rail)
-                    }
-                    selectionStore.captureSections(captureParent, sections, requestProfile, searchOwner?.toLongOrNull())
-                } else selectionStore.capture(captureParent, loaded, expectedProfile = requestProfile)
-                if (!publishCached(requestProfile, generation, actualParentId, captured, revision, searchOwner)) return emptyList()
-                captured
-            }
+            loadBrowseRows(labelContext, binder, requestProfile, generation, actualParentId, revision, searchOwner)
         }
+        val list = loaded ?: return emptyList()
         return synchronized(publicationLock) {
             if (!ownsPublication(requestProfile, generation) || (revision != null && revision != playlistRevision)) return emptyList()
             if (searchOwner != searchOwnerForParent(actualParentId)) return emptyList()
@@ -202,6 +116,136 @@ class AutoBrowseTree(
             val visible = AutoCardArtwork.decorate(labelContext, requestProfile, actualParentId, pageRows)
             if (retainVisible) storeVisibleChildren(parentId, browser, searchOwner, visible)
             visible
+        }
+    }
+
+    private fun beginBrowse(requestProfile: String): Long? = synchronized(publicationLock) {
+        if (getActiveProfile(context) != requestProfile) return@synchronized null
+        if (cacheProfile != requestProfile) {
+            cache.clear()
+            handlers.forEach(BrowseHandler::invalidateAccess)
+            selectionStore.clear()
+            emittedFolders.clear()
+            visibleLists.clear()
+            cacheProfile = requestProfile
+            profileGeneration++
+        }
+        profileGeneration
+    }
+
+    private suspend fun loadSuggestions(
+        labelContext: Context,
+        binder: PlayerServiceModern.Binder?,
+        requestProfile: String,
+        generation: Long,
+        actualParentId: String,
+        revision: Long?,
+    ): List<MediaItem>? {
+        val suggestions = AutoSuggestedQueueLoader.load(labelContext, database, downloadHelper, binder)
+        return synchronized(publicationLock) {
+            if (!ownsPublication(requestProfile, generation)) return@synchronized null
+            val captured = suggestions.mapNotNull { suggestion ->
+                val browsable = suggestion.items.isEmpty()
+                val id = if (browsable) suggestion.browseId ?: return@mapNotNull null
+                    else AutoMediaIdContract.playlistPlayAll("suggested")
+                val action = withRemoteArtwork(MediaItem.Builder()
+                    .setMediaId(id)
+                    .setMediaMetadata(MediaMetadata.Builder().setTitle(suggestion.title)
+                        .setArtworkUri(suggestion.artworkUri).setMediaType(suggestion.mediaType)
+                        .setIsPlayable(!browsable).setIsBrowsable(browsable).build()).build(), requestProfile)
+                if (browsable) action else selectionStore.capture(suggestion.parentId, listOf(action) + suggestion.items,
+                    expectedProfile = requestProfile).firstOrNull()
+            }.filter { it.mediaMetadata.isBrowsable == true || selectionStore.resolveAction(it.mediaId) != null }
+            if (!publishCached(requestProfile, generation, actualParentId, captured, revision)) return@synchronized null
+            captured
+        }
+    }
+
+    private suspend fun loadBrowseRows(
+        labelContext: Context,
+        binder: PlayerServiceModern.Binder?,
+        requestProfile: String,
+        generation: Long,
+        actualParentId: String,
+        revision: Long?,
+        searchOwner: String?,
+    ): List<MediaItem>? {
+        val loadedRows = handlerRows(actualParentId, labelContext, binder, requestProfile)
+        val access = AutoAccessPolicy(context, database, downloadHelper, binder)
+        val captureParent = searchHandler.canonicalParent(actualParentId, context) ?: return null
+        val publishedRows = visibleTracks(access, captureParent, loadedRows)
+        val loaded = publishedRows.filterCollectionActions { collection ->
+            access.hasPlayableCollectionTrack(
+                loadAutoCollectionQueue(context, database, collection, DislikedExclusion.excludedSongIds(context, database)),
+                collection,
+            )
+        }
+        return synchronized(publicationLock) {
+            // Rejected generations must not mutate retention or legacy parent lookups.
+            if (!ownsPublication(requestProfile, generation)) return@synchronized null
+            if (searchOwner != searchOwnerForParent(actualParentId)) return@synchronized null
+            if (revision != null && revision != playlistRevision) return@synchronized null
+            val captured = if (captureParent == AutoSessionConstants.ID_QUICK_PICKS) {
+                // A car tap queues its rail, never songs from unrelated recommendations.
+                val sections = loaded.groupBy { it.mediaMetadata.extras?.getString(HOME_GROUP) }.values.map { rail ->
+                    homeRailActions(labelContext, rail)
+                }
+                selectionStore.captureSections(captureParent, sections, requestProfile, searchOwner?.toLongOrNull())
+            } else selectionStore.capture(captureParent, loaded, expectedProfile = requestProfile)
+            if (!publishCached(requestProfile, generation, actualParentId, captured, revision, searchOwner)) return@synchronized null
+            captured
+        }
+    }
+
+    private suspend fun handlerRows(
+        actualParentId: String,
+        labelContext: Context,
+        binder: PlayerServiceModern.Binder?,
+        requestProfile: String,
+    ): List<MediaItem> {
+        val handler = handlers.firstOrNull { it.handles(actualParentId) }
+        val children = handler?.getChildren(actualParentId, labelContext, database, downloadHelper, binder).orEmpty()
+        val rows = when {
+            actualParentId == AutoSessionConstants.ID_QUICK_PICKS -> autoHomeGrid(labelContext, children)
+            actualParentId.startsWith(HOME_MOOD) && synchronized(publicationLock) {
+                actualParentId in emittedFolders
+            } -> autoMoodGrid(labelContext, actualParentId)
+            else -> children
+        }
+        val browseRows = rows.map { item ->
+            val canRemoveDislike = when (autoOriginParent(actualParentId)) {
+                AutoSessionConstants.ID_ALBUMS_DISLIKED -> item.mediaMetadata.mediaType == MediaMetadata.MEDIA_TYPE_ALBUM
+                AutoSessionConstants.ID_ARTISTS_DISLIKED -> item.mediaMetadata.mediaType == MediaMetadata.MEDIA_TYPE_ARTIST
+                else -> false
+            }
+            val row = if (canRemoveDislike) item.buildUpon().setMediaMetadata(item.mediaMetadata.buildUpon()
+                .setSupportedCommands(listOf(AutoSessionConstants.ACTION_REMOVE_CONTAINER_DISLIKE)).build()).build() else item
+            withRemoteArtwork(row, requestProfile)
+        }
+        return if (
+            (handler is AlbumDetailHandler || handler is ArtistDetailHandler) &&
+            browseRows.isNotEmpty() && browseRows.all { it.mediaMetadata.isPlayable == true }
+        ) {
+            val action = AutoMediaIdContract.playlistShuffle("detail")
+            listOf(AutoSessionConstants.shuffleItem(labelContext, action)) + browseRows
+        } else browseRows
+    }
+
+    private suspend fun visibleTracks(
+        access: AutoAccessPolicy,
+        captureParent: String,
+        loadedRows: List<MediaItem>,
+    ): List<MediaItem> {
+        val searchParent = captureParent.takeIf { it.substringBefore('/') == AutoSessionConstants.ID_SEARCH_SONGS }
+        return if (access.online && !AutoParentalControl(context).enabled && searchParent == null) loadedRows else {
+            val songs = loadedRows.filter { it.mediaMetadata.isPlayable == true && !AutoMediaIdContract.isQueueAction(it.mediaId) }
+            val allTracks = if (showsUnavailableLibraryTracks(captureParent)) access.permitted(songs, captureParent) else null
+            val available = if (allTracks == null) access.eligible(songs, searchParent) else access.availableForPlayback(allTracks)
+            val visible = (allTracks ?: available).map { it.value }.toSet()
+            loadedRows.filter { it.mediaMetadata.isPlayable != true || it in visible ||
+                autoCollectionActionParent(it.mediaId) != null ||
+                AutoMediaIdContract.isDeviceGroupCategoryAction(it.mediaId) ||
+                (AutoMediaIdContract.isQueueAction(it.mediaId) && available.isNotEmpty()) }
         }
     }
 

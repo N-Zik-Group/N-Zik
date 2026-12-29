@@ -10,7 +10,18 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.session.MediaConstants
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
-import app.n_zik.android.feature.settings.dialog.home.buildSectionDefs
+
+import app.n_zik.android.components.ui.screens.home.shortcuts.HomeShortcut
+import app.n_zik.android.components.ui.screens.home.shortcuts.ShortcutConfig
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
+import app.n_zik.android.core.network.offline.OfflineMode
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.models.library.Mood
+import app.n_zik.android.data.recommendations.QuickPicksRepository
+import app.n_zik.android.data.settings.pauseListenHistoryKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.data.settings.quickPicksSectionOrderKey
+import app.n_zik.android.feature.history.screen.activity.displaySourceTitle
 import app.n_zik.android.feature.home.screen.activity.asShortcut
 import app.n_zik.android.feature.home.screen.activity.homeActivityFlow
 import app.n_zik.android.feature.home.screen.auto.AutoHomeRail
@@ -21,27 +32,17 @@ import app.n_zik.android.feature.home.screen.playback.moodTracks
 import app.n_zik.android.feature.home.screen.playback.resolveShelf
 import app.n_zik.android.feature.home.screen.playback.shortcutSongsParent
 import app.n_zik.android.feature.home.screen.playback.shortcutTracks
-import app.n_zik.android.components.ui.screens.home.shortcuts.HomeShortcut
-import app.n_zik.android.components.ui.screens.home.shortcuts.ShortcutConfig
 import app.n_zik.android.feature.home.screen.shortcuts.shortcutIcon
 import app.n_zik.android.feature.home.screen.shortcuts.widgetShortcuts
-import app.n_zik.android.data.database.Database
-import app.n_zik.android.core.network.offline.OfflineMode
-import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
-import app.n_zik.android.data.models.library.Mood
+import app.n_zik.android.feature.settings.dialog.home.buildSectionDefs
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.services.automotive.mapping.AutoMediaItemMapper
 import app.n_zik.android.playback.services.automotive.access.AutoParentalControl
 import app.n_zik.android.playback.services.automotive.artwork.AutoPlaylistArtwork
+import app.n_zik.android.playback.services.automotive.mapping.AutoMediaItemMapper
 import app.n_zik.android.playback.services.automotive.mapping.CancellableAutoMediaItemMapper
 import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.data.recommendations.QuickPicksRepository
-import app.n_zik.android.feature.history.screen.activity.displaySourceTitle
-import app.n_zik.android.data.settings.pauseListenHistoryKey
-import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.data.settings.quickPicksSectionOrderKey
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.catalogue.browseCategory
 
@@ -122,38 +123,61 @@ internal suspend fun autoHomeGrid(context: Context, picks: List<MediaItem>): Lis
             val title = context.getString(def.labelRes)
             val rails = when (id) {
                 "tips" -> {
-                    val songs = if (online) picks else QuickPicksRepository.widgetSongs(context).map { song ->
-                        CancellableAutoMediaItemMapper.mapSongToMediaItem(
-                            song, AutoSessionConstants.ID_QUICK_PICKS, loadArtwork = song.isLocal,
-                        )
-                    }
-                    songs.filterNot { AutoMediaIdContract.isQueueAction(it.mediaId) }.forEach { add(it.inHomeGroup(id, title)) }
+                    addHomePicks(context, id, title, online, picks)
                     continue
                 }
                 "quick_access" -> listOf(AutoHomeRail(title, widgetShortcuts(context, recommendationsOnly = false, refresh = true)))
                 "history" -> {
                     if (prefs.getBoolean(pauseListenHistoryKey, false)) continue
-                    val recent = homeActivityFlow(context, false, false, parental, ShortcutConfig()).first().recent
-                    val cards = recent.mapNotNull { activity ->
-                        val song = activity.songs.firstOrNull()?.asShortcut() ?: return@mapNotNull null
-                        val type = activity.sourceType ?: return@mapNotNull song
-                        val source = HomeShortcut(type, activity.sourceId.orEmpty(),
-                            activity.displaySourceTitle(context) ?: song.title, activity.sourceThumbnail ?: song.artwork)
-                        if (source.valid() && source.row(context) != null) source else song
-                    }.distinctBy { it.key }.take(12)
-                    listOf(AutoHomeRail(title, cards))
+                    listOf(historyRail(context, parental, title))
                 }
                 else -> shelves[id].orEmpty()
             }
-            rails.forEachIndexed { index, rail ->
-                rail.cards.forEach { card ->
-                    val playlistId = if (card.type == "playlist" || card.type == "rewindPlaylist") card.id.toLongOrNull() else null
-                    if (playlistId != null && playlistId !in playlistCovers) {
-                        playlistCovers[playlistId] = AutoPlaylistArtwork.uri(context, Database, playlistId)
-                    }
-                    card.row(context, playlistId?.let(playlistCovers::get))?.let { add(it.inHomeGroup("$id:$index", rail.title)) }
-                }
+            addHomeRails(context, id, rails, playlistCovers)
+        }
+    }
+}
+
+private suspend fun MutableList<MediaItem>.addHomePicks(
+    context: Context,
+    id: String,
+    title: String,
+    online: Boolean,
+    picks: List<MediaItem>,
+) {
+    val songs = if (online) picks else QuickPicksRepository.widgetSongs(context).map { song ->
+        CancellableAutoMediaItemMapper.mapSongToMediaItem(
+            song, AutoSessionConstants.ID_QUICK_PICKS, loadArtwork = song.isLocal,
+        )
+    }
+    songs.filterNot { AutoMediaIdContract.isQueueAction(it.mediaId) }.forEach { add(it.inHomeGroup(id, title)) }
+}
+
+private suspend fun historyRail(context: Context, parental: Boolean, title: String): AutoHomeRail {
+    val recent = homeActivityFlow(context, false, false, parental, ShortcutConfig()).first().recent
+    val cards = recent.mapNotNull { activity ->
+        val song = activity.songs.firstOrNull()?.asShortcut() ?: return@mapNotNull null
+        val type = activity.sourceType ?: return@mapNotNull song
+        val source = HomeShortcut(type, activity.sourceId.orEmpty(),
+            activity.displaySourceTitle(context) ?: song.title, activity.sourceThumbnail ?: song.artwork)
+        if (source.valid() && source.row(context) != null) source else song
+    }.distinctBy { it.key }.take(12)
+    return AutoHomeRail(title, cards)
+}
+
+private suspend fun MutableList<MediaItem>.addHomeRails(
+    context: Context,
+    id: String,
+    rails: List<AutoHomeRail>,
+    playlistCovers: MutableMap<Long, Uri?>,
+) {
+    rails.forEachIndexed { index, rail ->
+        rail.cards.forEach { card ->
+            val playlistId = if (card.type == "playlist" || card.type == "rewindPlaylist") card.id.toLongOrNull() else null
+            if (playlistId != null && playlistId !in playlistCovers) {
+                playlistCovers[playlistId] = AutoPlaylistArtwork.uri(context, Database, playlistId)
             }
+            card.row(context, playlistId?.let(playlistCovers::get))?.let { add(it.inHomeGroup("$id:$index", rail.title)) }
         }
     }
 }

@@ -7,32 +7,33 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import timber.log.Timber
-import app.n_zik.android.data.database.writes.songsWithEditedAlbum
+
+import app.n_zik.android.core.media.asSong
+import app.n_zik.android.core.media.withPlaybackAlbum
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.mappings.artistEntryNames
 import app.n_zik.android.data.database.queries.storeAlbumSourceTracks
+import app.n_zik.android.data.database.writes.songsWithEditedAlbum
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.data.metadata.MODIFIED_PREFIX
 import app.n_zik.android.data.profiles.work.ProfileWorkOwner
-import app.n_zik.android.data.downloads.MyDownloadHelper
-import app.n_zik.android.models.Album
-import app.n_zik.android.models.Song
-import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.services.automotive.browse.cache.AutoCatalogueCheckpointStore
-import app.n_zik.android.playback.services.automotive.browse.cache.AutoCatalogueScope
-import app.n_zik.android.playback.services.automotive.access.AutoAccessPolicy
-import app.n_zik.android.playback.services.automotive.access.AutoParentalControl
-import app.n_zik.android.playback.services.automotive.selection.AutoSearchState
-import app.n_zik.android.playback.services.automotive.mapping.CancellableAutoMediaItemMapper
-import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.playback.services.metadata.mergePageValue
 import app.n_zik.android.data.youtube.playlist.PlaylistContinuationStop
 import app.n_zik.android.data.youtube.playlist.loadPlaylistTrackContinuations
 import app.n_zik.android.data.youtube.playlist.withCurrentPlaylistBrowse
-import app.n_zik.android.core.media.asSong
-import app.n_zik.android.core.media.withPlaybackAlbum
+import app.n_zik.android.models.Album
+import app.n_zik.android.models.Song
+import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.playback.services.automotive.access.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.access.AutoParentalControl
+import app.n_zik.android.playback.services.automotive.browse.cache.AutoCatalogueCheckpointStore
+import app.n_zik.android.playback.services.automotive.browse.cache.AutoCatalogueScope
+import app.n_zik.android.playback.services.automotive.mapping.CancellableAutoMediaItemMapper
+import app.n_zik.android.playback.services.automotive.selection.AutoSearchState
+import app.n_zik.android.playback.services.isLocal
+import app.n_zik.android.playback.services.metadata.mergePageValue
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.browse.PlaylistBrowseRequest
 import app.n_zik.innertube.YtMusic
+import app.n_zik.innertube.browse.PlaylistBrowseRequest
 import app.n_zik.innertube.requests.catalogue.AlbumPage
 import app.n_zik.innertube.requests.catalogue.albumPage
 
@@ -88,7 +89,56 @@ class AlbumDetailHandler internal constructor(
         fun canLoad() = ownsLibrary() && access.online && Innertube.browseSessionGeneration.value == browseGeneration
         val storedAlbum = database.albumTable.findByIdDirect(albumId)
         var albumTitle = storedAlbum?.cleanTitle()
-        suspend fun albumItems(songs: List<Song>, recordForSearch: Boolean = false): List<MediaItem> {
+        val rows = AlbumRows(context, database, parentId, albumId, ::ownsLibrary, ::canLoad)
+
+        if (!access.online || albumId.startsWith("LOCAL_ALBUM_")) {
+            val localSongs = database.songAlbumMapTable.allSongsOf(albumId).first()
+            return rows.map(albumTitle, localSongs)
+        }
+
+        val cleanAlbumId = albumId.removePrefix(MODIFIED_PREFIX)
+
+        val source = onlineCheckpoints.load(
+            AutoCatalogueScope(owner.id, browseGeneration), parentId, ::canLoad, { it.takeIf(OnlineAlbum::resumable) },
+        ) { checkpoint ->
+            loadOnlineAlbum(cleanAlbumId, checkpoint, ::canLoad)
+        }
+        currentCoroutineContext().ensureActive()
+        if (!canLoad()) return emptyList()
+        val onlineSongs = if (source is OnlineAlbum.Primary) {
+            val online = source.page
+            val onlineAlbum = online.album
+            val authorsText = onlineAlbum.authors.artistEntryNames().joinToString(", ").takeIf(String::isNotBlank)
+            albumTitle = storedAlbum?.takeIf { it.title?.startsWith(MODIFIED_PREFIX, true) == true }?.cleanTitle()
+                ?: onlineAlbum.title ?: albumTitle
+            saveOnlineAlbum(database, albumId, online, authorsText, browseGeneration, ::ownsLibrary)
+            online.songs.map { it.asSong }
+        } else {
+            val fallback = source as? OnlineAlbum.Fallback
+            albumTitle = albumTitle?.takeIf(String::isNotBlank) ?: fallback?.title
+            fallback?.tracks?.items.orEmpty().map { it.asSong }
+        }
+
+        currentCoroutineContext().ensureActive()
+        if (!canLoad()) return emptyList()
+        return if (onlineSongs.isNotEmpty()) {
+            rows.map(albumTitle, onlineSongs, recordForSearch = true)
+        } else {
+            val localSongs = database.songAlbumMapTable.allSongsOf(albumId).first()
+            rows.map(albumTitle, localSongs)
+        }
+    }
+
+    private class AlbumRows(
+        private val context: Context,
+        private val database: Database,
+        private val parentId: String,
+        private val albumId: String,
+        private val ownsLibrary: () -> Boolean,
+        private val canLoad: () -> Boolean,
+    ) {
+        // Preserve original track numbers even when parental controls hide some tracks.
+        suspend fun map(albumTitle: String?, songs: List<Song>, recordForSearch: Boolean = false): List<MediaItem> {
             val parentalControl = AutoParentalControl(context)
             val visible = songs.withIndex().filter { parentalControl.allowsTitle(it.value.title) }
             val allowed =
@@ -112,75 +162,49 @@ class AlbumDetailHandler internal constructor(
             }
             return rows
         }
-        // Album detail keeps its original track numbers and does not apply dislike exclusions.
+    }
 
-        if (!access.online || albumId.startsWith("LOCAL_ALBUM_")) {
-            val localSongs = database.songAlbumMapTable.allSongsOf(albumId).first()
-            return albumItems(localSongs)
-        }
-
-        val cleanAlbumId = albumId.removePrefix(MODIFIED_PREFIX)
-
-        val source = onlineCheckpoints.load(
-            AutoCatalogueScope(owner.id, browseGeneration), parentId, ::canLoad, { it.takeIf(OnlineAlbum::resumable) },
-        ) { checkpoint ->
-            loadOnlineAlbum(cleanAlbumId, checkpoint, ::canLoad)
-        }
-        currentCoroutineContext().ensureActive()
-        if (!canLoad()) return emptyList()
-        val onlineSongs = if (source is OnlineAlbum.Primary) {
-            val online = source.page
-            val onlineAlbum = online.album
-            val authorsText = onlineAlbum.authors.artistEntryNames().joinToString(", ").takeIf(String::isNotBlank)
-            albumTitle = storedAlbum?.takeIf { it.title?.startsWith(MODIFIED_PREFIX, true) == true }?.cleanTitle()
-                ?: onlineAlbum.title ?: albumTitle
-            database.asyncTransaction {
-                transaction {
-                    if (!ownsLibrary() || Innertube.browseSessionGeneration.value != browseGeneration) return@transaction
-                    val current = albumTable.findByIdDirect(albumId)
-                    if (current == null) {
-                        albumTable.insertIgnore(
-                            Album(
-                                id = albumId,
-                                title = onlineAlbum.title,
-                                thumbnailUrl = onlineAlbum.thumbnail?.url,
-                                year = onlineAlbum.year,
-                                authorsText = authorsText,
-                                shareUrl = online.url,
-                                timestamp = System.currentTimeMillis(),
-                            )
-                        )
-                    } else {
-                        albumTable.updateMetadata(
+    private fun saveOnlineAlbum(
+        database: Database,
+        albumId: String,
+        online: AlbumPage,
+        authorsText: String?,
+        browseGeneration: Long,
+        ownsLibrary: () -> Boolean,
+    ) {
+        val onlineAlbum = online.album
+        database.asyncTransaction {
+            transaction {
+                if (!ownsLibrary() || Innertube.browseSessionGeneration.value != browseGeneration) return@transaction
+                val current = albumTable.findByIdDirect(albumId)
+                if (current == null) {
+                    albumTable.insertIgnore(
+                        Album(
                             id = albumId,
-                            title = mergePageValue(current.title, onlineAlbum.title),
-                            thumbnailUrl = mergePageValue(current.thumbnailUrl, onlineAlbum.thumbnail?.url),
-                            year = mergePageValue(current.year, onlineAlbum.year),
-                            authorsText = mergePageValue(current.authorsText, authorsText),
-                            shareUrl = mergePageValue(current.shareUrl, online.url),
-                            isYoutubeAlbum = current.isYoutubeAlbum,
-                            position = current.position,
-                            lastFetch = current.lastFetch,
+                            title = onlineAlbum.title,
+                            thumbnailUrl = onlineAlbum.thumbnail?.url,
+                            year = onlineAlbum.year,
+                            authorsText = authorsText,
+                            shareUrl = online.url,
+                            timestamp = System.currentTimeMillis(),
                         )
-                    }
-
-                    storeAlbumSourceTracks(albumId, online)
+                    )
+                } else {
+                    albumTable.updateMetadata(
+                        id = albumId,
+                        title = mergePageValue(current.title, onlineAlbum.title),
+                        thumbnailUrl = mergePageValue(current.thumbnailUrl, onlineAlbum.thumbnail?.url),
+                        year = mergePageValue(current.year, onlineAlbum.year),
+                        authorsText = mergePageValue(current.authorsText, authorsText),
+                        shareUrl = mergePageValue(current.shareUrl, online.url),
+                        isYoutubeAlbum = current.isYoutubeAlbum,
+                        position = current.position,
+                        lastFetch = current.lastFetch,
+                    )
                 }
-            }
-            online.songs.map { it.asSong }
-        } else {
-            val fallback = source as? OnlineAlbum.Fallback
-            albumTitle = albumTitle?.takeIf(String::isNotBlank) ?: fallback?.title
-            fallback?.tracks?.items.orEmpty().map { it.asSong }
-        }
 
-        currentCoroutineContext().ensureActive()
-        if (!canLoad()) return emptyList()
-        return if (onlineSongs.isNotEmpty()) {
-            albumItems(onlineSongs, recordForSearch = true)
-        } else {
-            val localSongs = database.songAlbumMapTable.allSongsOf(albumId).first()
-            albumItems(localSongs)
+                storeAlbumSourceTracks(albumId, online)
+            }
         }
     }
 

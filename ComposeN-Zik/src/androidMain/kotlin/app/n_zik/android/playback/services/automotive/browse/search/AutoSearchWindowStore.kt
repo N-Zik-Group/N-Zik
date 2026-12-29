@@ -1,7 +1,8 @@
 package app.n_zik.android.playback.services.automotive.browse.search
 
-import androidx.media3.common.MediaItem
 import java.util.UUID
+
+import androidx.media3.common.MediaItem
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -50,18 +51,7 @@ class AutoSearchWindowStore(private val maxWindows: Int = 16, private val maxTok
         token: String? = null,
         fetch: suspend (String?) -> Batch,
     ): Window? {
-        val state = synchronized(lock) {
-            if (currentOwner() != expectedOwner) return null
-            if (owner != expectedOwner) clearLocked(expectedOwner)
-            if (token != null && tokens[token]?.parent != parentId) return null
-            windows.getOrPut(parentId) { State(expectedOwner, epoch) }.also {
-                while (windows.size > maxWindows) {
-                    val oldest = windows.keys.first()
-                    windows.remove(oldest)
-                    tokens.entries.removeAll { entry -> entry.value.parent == oldest }
-                }
-            }
-        }
+        val state = searchState(parentId, expectedOwner, currentOwner, token) ?: return null
         return state.mutex.withLock {
             val route = synchronized(lock) {
                 if (!owns(parentId, state, currentOwner)) return@withLock null
@@ -80,18 +70,49 @@ class AutoSearchWindowStore(private val maxWindows: Int = 16, private val maxTok
                     if (owns(parentId, state, currentOwner)) route?.previous?.let { expose(state, it) } else null
                 }
             }
-            synchronized(lock) {
-                if (!owns(parentId, state, currentOwner) || (token != null && tokens[token] !== route)) {
-                    return@synchronized null
+            publishWindow(parentId, state, currentOwner, token, route, batch)
+        }
+    }
+
+    private fun searchState(
+        parentId: String,
+        expectedOwner: String,
+        currentOwner: () -> String?,
+        token: String?,
+    ): State? {
+        return synchronized(lock) {
+            if (currentOwner() != expectedOwner) return null
+            if (owner != expectedOwner) clearLocked(expectedOwner)
+            if (token != null && tokens[token]?.parent != parentId) return null
+            windows.getOrPut(parentId) { State(expectedOwner, epoch) }.also {
+                while (windows.size > maxWindows) {
+                    val oldest = windows.keys.first()
+                    windows.remove(oldest)
+                    tokens.entries.removeAll { entry -> entry.value.parent == oldest }
                 }
-                val previous = route?.previous?.continuation
-                val cursor = batch.continuation?.takeIf { it.isNotBlank() && previous?.contains(it) != true }
-                val next = cursor?.let { UUID.randomUUID().toString() }
-                val window = Window(parentId, batch.items.toList(), next, (route?.previous?.window?.pageNumber ?: 0) + 1)
-                val page = Page(window, cursor?.let { Continuation(it, previous) })
-                if (route == null) state.first = page else route.page = page
-                expose(state, page)
             }
+        }
+    }
+
+    private fun publishWindow(
+        parentId: String,
+        state: State,
+        currentOwner: () -> String?,
+        token: String?,
+        route: Route?,
+        batch: Batch,
+    ): Window? {
+        return synchronized(lock) {
+            if (!owns(parentId, state, currentOwner) || (token != null && tokens[token] !== route)) {
+                return@synchronized null
+            }
+            val previous = route?.previous?.continuation
+            val cursor = batch.continuation?.takeIf { it.isNotBlank() && previous?.contains(it) != true }
+            val next = cursor?.let { UUID.randomUUID().toString() }
+            val window = Window(parentId, batch.items.toList(), next, (route?.previous?.window?.pageNumber ?: 0) + 1)
+            val page = Page(window, cursor?.let { Continuation(it, previous) })
+            if (route == null) state.first = page else route.page = page
+            expose(state, page)
         }
     }
 

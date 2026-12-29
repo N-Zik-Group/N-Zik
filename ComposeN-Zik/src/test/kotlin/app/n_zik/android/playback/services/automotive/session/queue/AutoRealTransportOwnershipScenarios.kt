@@ -1,6 +1,7 @@
 package app.n_zik.android.playback.services.automotive.session.queue
 
 import java.util.concurrent.TimeUnit
+
 import android.os.Looper
 import androidx.media3.common.Player
 import org.junit.Assert.assertEquals
@@ -8,10 +9,11 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.robolectric.Shadows.shadowOf
+
 import app.n_zik.android.feature.listentogether.session.guest.ListenTogetherGuestGuardPlayer
 import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
-import app.n_zik.android.playback.services.transport.pauseWithFade
 import app.n_zik.android.playback.audio.fadeInEffect
+import app.n_zik.android.playback.services.transport.pauseWithFade
 
 internal fun AutoRealSessionQueueOwnershipTest.assertLatestTransport(stop: Boolean, explicit: Boolean) {
     gatedId = if (explicit) "explicit" else "saved"
@@ -23,10 +25,7 @@ internal fun AutoRealSessionQueueOwnershipTest.assertLatestTransport(stop: Boole
     pumpUntil { entered.count == 0L && observed.resumptions.isNotEmpty() }
     val resume = observed.resumptions.single()
     if (explicit) assertSame(observed.selection, resume)
-    assertTrue(transport.isCommandAvailable(if (stop) Player.COMMAND_STOP else Player.COMMAND_PLAY_PAUSE))
-    // A separate controller delivers the newer transport command while Play awaits data.
-    if (stop) transport.stop() else transport.pause()
-    pumpUntil { if (stop) "stop" in player.trace else player.trace.any { it.startsWith("play(false)") } }
+    sendNewerTransport(stop)
     gate.complete(Unit)
     resume.get(15, TimeUnit.SECONDS)
     pumpUntil { player.setCalls.size == 1 }
@@ -43,6 +42,13 @@ internal fun AutoRealSessionQueueOwnershipTest.assertLatestTransport(stop: Boole
     assertEquals(1, player.setCalls.size)
     assertEquals(if (explicit) "explicit" else "saved", player.currentMediaItem?.mediaId)
     assertEquals(if (explicit) 999L else 456L, player.currentPosition)
+}
+
+private fun AutoRealSessionQueueOwnershipTest.sendNewerTransport(stop: Boolean) {
+    assertTrue(transport.isCommandAvailable(if (stop) Player.COMMAND_STOP else Player.COMMAND_PLAY_PAUSE))
+    // A separate controller delivers the newer transport command while Play awaits data.
+    if (stop) transport.stop() else transport.pause()
+    pumpUntil { if (stop) "stop" in player.trace else player.trace.any { it.startsWith("play(false)") } }
 }
 
 internal fun AutoRealSessionQueueOwnershipTest.reusesPendingExplicitQueue() {

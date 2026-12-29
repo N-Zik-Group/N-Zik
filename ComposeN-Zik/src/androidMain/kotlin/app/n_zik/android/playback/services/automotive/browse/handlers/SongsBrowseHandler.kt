@@ -1,6 +1,7 @@
 package app.n_zik.android.playback.services.automotive.browse.handlers
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.net.Uri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -46,11 +47,11 @@ import app.n_zik.android.feature.library.options.SongSortBy
 import app.n_zik.android.feature.settings.dialog.home.songsDefaultOrder
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.services.automotive.browse.collections.DislikedExclusion
-import app.n_zik.android.playback.services.automotive.browse.playlist.isUnmatchedPlaylistImport
 import app.n_zik.android.playback.services.automotive.access.AutoAccessPolicy
 import app.n_zik.android.playback.services.automotive.access.autoCached
 import app.n_zik.android.playback.services.automotive.access.autoDownloads
+import app.n_zik.android.playback.services.automotive.browse.collections.DislikedExclusion
+import app.n_zik.android.playback.services.automotive.browse.playlist.isUnmatchedPlaylistImport
 import app.n_zik.android.playback.services.automotive.mapping.AutoMediaItemMapper.browsableMediaItem
 import app.n_zik.android.playback.services.automotive.mapping.AutoMediaItemMapper.drawableUri
 import app.n_zik.android.playback.services.automotive.mapping.CancellableAutoMediaItemMapper
@@ -202,80 +203,19 @@ internal suspend fun loadAutoHomeSongs(
     if (!autoSongCategoryVisible(context, category)) return emptyList()
     val explicitOrigin = autoOriginSelection(parentId)
     if (category != parentId && (explicitOrigin == null || !autoOriginAvailable(category))) return emptyList()
-    val (sortKey, orderKey) = when (category) {
-        AutoSessionConstants.ID_SONGS_FAVORITES -> Preference.HOME_SONGS_FAVORITES_SORT_BY to Preference.HOME_SONGS_FAVORITES_SORT_ORDER
-        AutoSessionConstants.ID_SONGS_DISLIKED -> Preference.HOME_SONGS_DISLIKED_SORT_BY to Preference.HOME_SONGS_DISLIKED_SORT_ORDER
-        AutoSessionConstants.ID_SONGS_CACHED -> Preference.HOME_SONGS_OFFLINE_SORT_BY to Preference.HOME_SONGS_OFFLINE_SORT_ORDER
-        AutoSessionConstants.ID_SONGS_DOWNLOADED -> Preference.HOME_SONGS_DOWNLOADED_SORT_BY to Preference.HOME_SONGS_DOWNLOADED_SORT_ORDER
-        AutoSessionConstants.ID_SONGS_HISTORY -> Preference.HOME_SONGS_HISTORY_SORT_BY to Preference.HOME_SONGS_HISTORY_SORT_ORDER
-        AutoSessionConstants.ID_SONGS_TOP -> Preference.HOME_SONGS_TOP_SORT_BY to Preference.HOME_SONGS_TOP_SORT_ORDER
-        else -> Preference.HOME_SONGS_SORT_BY to Preference.HOME_SONGS_SORT_ORDER
-    }
-    val historyFilter = category == AutoSessionConstants.ID_SONGS_HISTORY &&
-        (prefs.contains(sortKey.key) || prefs.contains(orderKey.key))
-    val sort = prefs.getEnum(sortKey.key, sortKey.default)
-    val order = prefs.getEnum(orderKey.key, orderKey.default)
-    val sortByDownload = sort == SongSortBy.Downloaded
-    val groupByDevice = sort == SongSortBy.OnDevice && explicitOrigin != FilterBy.YoutubeLibrary &&
-        context.isDeviceLibraryEnabled() && when (category) {
-            AutoSessionConstants.ID_SONGS_ALL, AutoSessionConstants.ID_SONGS_FAVORITES,
-            AutoSessionConstants.ID_SONGS_DISLIKED -> true
-            else -> false
-        }
-    val baseSort = if (sortByDownload || sort == SongSortBy.OnDevice) SongSortBy.Title else sort
-    val baseOrder = if (groupByDevice || (sortByDownload && category != AutoSessionConstants.ID_SONGS_DOWNLOADED)) {
-        SortOrder.Ascending
-    } else order
-    val downloadedIds = if (sortByDownload || category == AutoSessionConstants.ID_SONGS_DOWNLOADED) {
+    val sort = autoSongSort(context, prefs, category, explicitOrigin)
+    val downloadedIds = if (sort.byDownload || category == AutoSessionConstants.ID_SONGS_DOWNLOADED) {
         downloadHelper.getDownloadManager(context)
         downloadHelper.autoDownloads(binder?.downloadCache ?: downloadHelper.boundDownloadCache()).keys
     } else emptySet()
     val useDeviceTracks = explicitOrigin != FilterBy.YoutubeLibrary && context.isDeviceLibraryEnabled() &&
-        (category == AutoSessionConstants.ID_SONGS_ALL || category == AutoSessionConstants.ID_SONGS_FAVORITES ||
-            category == AutoSessionConstants.ID_SONGS_DISLIKED || category == AutoSessionConstants.ID_SONGS_TOP ||
-            category == AutoSessionConstants.ID_SONGS_HISTORY)
-    val localIds = if (useDeviceTracks) {
-        context.scanDeviceLibrary().songIds
-    } else emptySet()
-    val songs = when (category) {
-        AutoSessionConstants.ID_SONGS_ALL -> {
-            val candidates = database.songTable.sortAll(baseSort, baseOrder, excludeHidden = !useDeviceTracks).first()
-            projectHomeLibrarySongs(candidates, localIds, excludeHidden = true)
-        }
-        AutoSessionConstants.ID_SONGS_FAVORITES -> database.songTable.sortFavorites(baseSort, baseOrder).first()
-        AutoSessionConstants.ID_SONGS_DISLIKED -> database.songTable.sortAll(
-            baseSort, baseOrder, excludeHidden = !useDeviceTracks, dislikedOnly = true,
-        ).first()
-        AutoSessionConstants.ID_SONGS_CACHED -> database.songTable.cachedCandidates(baseSort, baseOrder)
-            .first().filter { binder?.cache?.autoCached(it.id) == true }
-        AutoSessionConstants.ID_SONGS_DOWNLOADED -> database.songTable.sortAll(baseSort, baseOrder).first()
-            .filter { it.id in downloadedIds }
-        AutoSessionConstants.ID_SONGS_TOP -> database.eventTable.findSongsMostPlayedBetween(
-            from = prefs.getEnum(Preference.HOME_SONGS_TOP_PLAYLIST_PERIOD.key,
-                Preference.HOME_SONGS_TOP_PLAYLIST_PERIOD.default).timeStampInMillis(),
-        ).first()
-        AutoSessionConstants.ID_SONGS_HISTORY -> if (historyFilter) {
-            historySongsFlow(sort, order, downloadedIds).first()
-        } else database.eventTable.findSongsLastPlayed().first()
-        AutoSessionConstants.ID_SONGS_ONDEVICE -> loadDeviceSongs(context, database).keys.toList()
-        else -> return emptyList()
-    }
-    val disliked = category == AutoSessionConstants.ID_SONGS_DISLIKED
-    val usePlaybackExclusions = category == AutoSessionConstants.ID_SONGS_ONDEVICE ||
-        (queueAction && (category == AutoSessionConstants.ID_SONGS_ALL ||
-            category == AutoSessionConstants.ID_SONGS_DOWNLOADED))
+        supportsDeviceTracks(category)
+    val localIds = if (useDeviceTracks) context.scanDeviceLibrary().songIds else emptySet()
+    val songs = sort.loadSongs(context, prefs, database, binder, downloadedIds, useDeviceTracks, localIds)
+        ?: return emptyList()
     val source = explicitOrigin ?: FilterBy.All
     val parentalControl = prefs.getBoolean(parentalControlEnabledKey, false)
-    val eligibleSongs = songs.filter {
-        val eligible = when {
-            disliked -> it.likedAt == -1L
-            usePlaybackExclusions -> it.id !in excludedIds
-            else -> it.likedAt != -1L && it.id !in excludedIds
-        }
-        val localAllowed = !it.isLocal || category == AutoSessionConstants.ID_SONGS_ONDEVICE || it.id in localIds
-        eligible && !it.isUnmatchedPlaylistImport() && localAllowed && source.matchesOrigin(it.isYoutubeSong) &&
-            (!parentalControl || !it.title.hasExplicitPrefix())
-    }
+    val eligibleSongs = eligibleHomeSongs(songs, category, queueAction, excludedIds, localIds, source, parentalControl)
     val filtered = if (category == AutoSessionConstants.ID_SONGS_TOP) {
         val count = prefs.getEnum(MaxTopPlaylistItemsKey, MaxTopPlaylistItems.`10`)
             .toInt(prefs.getInt(MaxTopPlaylistItemsCustomValueKey, 10))
@@ -283,26 +223,163 @@ internal suspend fun loadAutoHomeSongs(
             .availableSongs(eligibleSongs)
             .eligibleTopSongs(count, prefs.getEnum(excludeSongsWithDurationLimitKey, DurationInMinutes.Disabled), parentalControl)
     } else eligibleSongs
-    if (category == AutoSessionConstants.ID_SONGS_HISTORY) {
-        if (historyFilter) return if (sort == SongSortBy.OnDevice && useDeviceTracks) {
-            filtered.groupByDeviceAvailability(order) { it.id in localIds }
-        } else filtered
-        val savedBy = prefs.getEnum(Preference.HISTORY_SORT_BY.key, Preference.HISTORY_SORT_BY.default)
-        val historyBy = if (savedBy == HistorySortOrder.OnDevice && !useDeviceTracks) HistorySortOrder.DATE else savedBy
-        val historyOrder = prefs.getEnum(Preference.HISTORY_SORT_ORDER.key, Preference.HISTORY_SORT_ORDER.default)
-        return when (historyBy) {
-            HistorySortOrder.DATE -> if (historyOrder == SortOrder.Descending) filtered else filtered.asReversed()
-            HistorySortOrder.ALPHABETICAL -> filtered.sortHistoryByText(historyOrder, Song::cleanTitle)
-            HistorySortOrder.ARTIST -> filtered.sortHistoryByText(historyOrder, Song::cleanArtistsText)
-            HistorySortOrder.OnDevice -> filtered.groupByDeviceAvailability(historyOrder) { it.id in localIds }
+    return sort.orderedSongs(filtered, prefs, useDeviceTracks, localIds, downloadedIds)
+}
+
+private fun songSortKeys(category: String) = when (category) {
+    AutoSessionConstants.ID_SONGS_FAVORITES -> Preference.HOME_SONGS_FAVORITES_SORT_BY to Preference.HOME_SONGS_FAVORITES_SORT_ORDER
+    AutoSessionConstants.ID_SONGS_DISLIKED -> Preference.HOME_SONGS_DISLIKED_SORT_BY to Preference.HOME_SONGS_DISLIKED_SORT_ORDER
+    AutoSessionConstants.ID_SONGS_CACHED -> Preference.HOME_SONGS_OFFLINE_SORT_BY to Preference.HOME_SONGS_OFFLINE_SORT_ORDER
+    AutoSessionConstants.ID_SONGS_DOWNLOADED -> Preference.HOME_SONGS_DOWNLOADED_SORT_BY to Preference.HOME_SONGS_DOWNLOADED_SORT_ORDER
+    AutoSessionConstants.ID_SONGS_HISTORY -> Preference.HOME_SONGS_HISTORY_SORT_BY to Preference.HOME_SONGS_HISTORY_SORT_ORDER
+    AutoSessionConstants.ID_SONGS_TOP -> Preference.HOME_SONGS_TOP_SORT_BY to Preference.HOME_SONGS_TOP_SORT_ORDER
+    else -> Preference.HOME_SONGS_SORT_BY to Preference.HOME_SONGS_SORT_ORDER
+}
+
+private fun supportsDeviceTracks(category: String): Boolean = when (category) {
+    AutoSessionConstants.ID_SONGS_ALL, AutoSessionConstants.ID_SONGS_FAVORITES,
+    AutoSessionConstants.ID_SONGS_DISLIKED, AutoSessionConstants.ID_SONGS_TOP,
+    AutoSessionConstants.ID_SONGS_HISTORY -> true
+    else -> false
+}
+
+private class AutoSongSort(
+    val category: String,
+    val sort: SongSortBy,
+    val order: SortOrder,
+    val historyFilter: Boolean,
+    val groupByDevice: Boolean,
+) {
+    val byDownload = sort == SongSortBy.Downloaded
+    val baseSort = if (byDownload || sort == SongSortBy.OnDevice) SongSortBy.Title else sort
+    val baseOrder = if (groupByDevice || (byDownload && category != AutoSessionConstants.ID_SONGS_DOWNLOADED)) {
+        SortOrder.Ascending
+    } else order
+}
+
+private fun autoSongSort(
+    context: Context,
+    prefs: SharedPreferences,
+    category: String,
+    explicitOrigin: FilterBy?,
+): AutoSongSort {
+    val (sortKey, orderKey) = songSortKeys(category)
+    val historyFilter = category == AutoSessionConstants.ID_SONGS_HISTORY &&
+        (prefs.contains(sortKey.key) || prefs.contains(orderKey.key))
+    val sort = prefs.getEnum(sortKey.key, sortKey.default)
+    val order = prefs.getEnum(orderKey.key, orderKey.default)
+    val groupByDevice = sort == SongSortBy.OnDevice && explicitOrigin != FilterBy.YoutubeLibrary &&
+        context.isDeviceLibraryEnabled() && when (category) {
+            AutoSessionConstants.ID_SONGS_ALL, AutoSessionConstants.ID_SONGS_FAVORITES,
+            AutoSessionConstants.ID_SONGS_DISLIKED -> true
+            else -> false
         }
+    return AutoSongSort(category, sort, order, historyFilter, groupByDevice)
+}
+
+private suspend fun AutoSongSort.loadSongs(
+    context: Context,
+    prefs: SharedPreferences,
+    database: Database,
+    binder: PlayerServiceModern.Binder?,
+    downloadedIds: Set<String>,
+    useDeviceTracks: Boolean,
+    localIds: Set<String>,
+): List<Song>? = when (category) {
+    AutoSessionConstants.ID_SONGS_ALL -> {
+        val candidates = database.songTable.sortAll(baseSort, baseOrder, excludeHidden = !useDeviceTracks).first()
+        projectHomeLibrarySongs(candidates, localIds, excludeHidden = true)
+    }
+    AutoSessionConstants.ID_SONGS_FAVORITES -> database.songTable.sortFavorites(baseSort, baseOrder).first()
+    AutoSessionConstants.ID_SONGS_DISLIKED -> database.songTable.sortAll(
+        baseSort, baseOrder, excludeHidden = !useDeviceTracks, dislikedOnly = true,
+    ).first()
+    AutoSessionConstants.ID_SONGS_CACHED -> database.songTable.cachedCandidates(baseSort, baseOrder)
+        .first().filter { binder?.cache?.autoCached(it.id) == true }
+    AutoSessionConstants.ID_SONGS_DOWNLOADED -> database.songTable.sortAll(baseSort, baseOrder).first()
+        .filter { it.id in downloadedIds }
+    AutoSessionConstants.ID_SONGS_TOP -> database.eventTable.findSongsMostPlayedBetween(
+        from = prefs.getEnum(Preference.HOME_SONGS_TOP_PLAYLIST_PERIOD.key,
+            Preference.HOME_SONGS_TOP_PLAYLIST_PERIOD.default).timeStampInMillis(),
+    ).first()
+    AutoSessionConstants.ID_SONGS_HISTORY -> if (historyFilter) {
+        historySongsFlow(sort, order, downloadedIds).first()
+    } else database.eventTable.findSongsLastPlayed().first()
+    AutoSessionConstants.ID_SONGS_ONDEVICE -> loadDeviceSongs(context, database).keys.toList()
+    else -> null
+}
+
+private fun eligibleHomeSongs(
+    songs: List<Song>,
+    category: String,
+    queueAction: Boolean,
+    excludedIds: Set<String>,
+    localIds: Set<String>,
+    source: FilterBy,
+    parentalControl: Boolean,
+): List<Song> {
+    val disliked = category == AutoSessionConstants.ID_SONGS_DISLIKED
+    val usePlaybackExclusions = category == AutoSessionConstants.ID_SONGS_ONDEVICE ||
+        (queueAction && (category == AutoSessionConstants.ID_SONGS_ALL ||
+            category == AutoSessionConstants.ID_SONGS_DOWNLOADED))
+    return songs.filter {
+        val eligible = when {
+            disliked -> it.likedAt == -1L
+            usePlaybackExclusions -> it.id !in excludedIds
+            else -> it.likedAt != -1L && it.id !in excludedIds
+        }
+        it.visibleFromSource(eligible, category, localIds, source, parentalControl)
+    }
+}
+
+private fun Song.visibleFromSource(
+    eligible: Boolean,
+    category: String,
+    localIds: Set<String>,
+    source: FilterBy,
+    parentalControl: Boolean,
+): Boolean {
+    val localAllowed = !isLocal || category == AutoSessionConstants.ID_SONGS_ONDEVICE || id in localIds
+    return eligible && !isUnmatchedPlaylistImport() && localAllowed && source.matchesOrigin(isYoutubeSong) &&
+        (!parentalControl || !title.hasExplicitPrefix())
+}
+
+private fun AutoSongSort.orderedSongs(
+    filtered: List<Song>,
+    prefs: SharedPreferences,
+    useDeviceTracks: Boolean,
+    localIds: Set<String>,
+    downloadedIds: Set<String>,
+): List<Song> {
+    if (category == AutoSessionConstants.ID_SONGS_HISTORY) {
+        return orderHistory(filtered, prefs, useDeviceTracks, localIds)
     }
     if (groupByDevice) return filtered.groupByDeviceAvailability(order) { it.id in localIds }
-    if (!sortByDownload || category in setOf(AutoSessionConstants.ID_SONGS_ONDEVICE, AutoSessionConstants.ID_SONGS_DOWNLOADED)) {
+    if (!byDownload || category in setOf(AutoSessionConstants.ID_SONGS_ONDEVICE, AutoSessionConstants.ID_SONGS_DOWNLOADED)) {
         return filtered
     }
     return if (order == SortOrder.Ascending) filtered.sortedByDescending { it.id in downloadedIds }
         else filtered.sortedBy { it.id in downloadedIds }
+}
+
+private fun AutoSongSort.orderHistory(
+    filtered: List<Song>,
+    prefs: SharedPreferences,
+    useDeviceTracks: Boolean,
+    localIds: Set<String>,
+): List<Song> {
+    if (historyFilter) return if (sort == SongSortBy.OnDevice && useDeviceTracks) {
+        filtered.groupByDeviceAvailability(order) { it.id in localIds }
+    } else filtered
+    val savedBy = prefs.getEnum(Preference.HISTORY_SORT_BY.key, Preference.HISTORY_SORT_BY.default)
+    val historyBy = if (savedBy == HistorySortOrder.OnDevice && !useDeviceTracks) HistorySortOrder.DATE else savedBy
+    val historyOrder = prefs.getEnum(Preference.HISTORY_SORT_ORDER.key, Preference.HISTORY_SORT_ORDER.default)
+    return when (historyBy) {
+        HistorySortOrder.DATE -> if (historyOrder == SortOrder.Descending) filtered else filtered.asReversed()
+        HistorySortOrder.ALPHABETICAL -> filtered.sortHistoryByText(historyOrder, Song::cleanTitle)
+        HistorySortOrder.ARTIST -> filtered.sortHistoryByText(historyOrder, Song::cleanArtistsText)
+        HistorySortOrder.OnDevice -> filtered.groupByDeviceAvailability(historyOrder) { it.id in localIds }
+    }
 }
 
 private suspend fun loadDeviceSongs(context: Context, database: Database): Map<Song, String> {

@@ -1,6 +1,7 @@
 package app.n_zik.android.playback.services.automotive.session.artwork
 
 import java.util.concurrent.atomic.AtomicLong
+
 import android.content.Context
 import android.net.Uri
 import android.os.Bundle
@@ -13,6 +14,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.guava.future
 import timber.log.Timber
+
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.media.asSong
+import app.n_zik.android.core.media.podcastBrowseId
+import app.n_zik.android.core.media.withPodcastSource
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.metadata.MODIFIED_PREFIX
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
@@ -22,6 +28,7 @@ import app.n_zik.android.data.settings.maxSongsInQueueAndroidAutoKey
 import app.n_zik.android.data.settings.persistentQueueKey
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.feature.library.options.MaxSongs
+import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.artwork.PersistentQueueArtwork
 import app.n_zik.android.playback.services.artwork.visibleSessionItem
@@ -31,10 +38,6 @@ import app.n_zik.android.playback.services.automotive.mapping.CancellableAutoMed
 import app.n_zik.android.playback.services.automotive.mapping.SessionMediaItemMapper
 import app.n_zik.android.playback.services.automotive.session.selection.retainAvailableLocalTracks
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.core.media.asSong
-import app.n_zik.android.core.media.podcastBrowseId
-import app.n_zik.android.core.media.withPodcastSource
 
 /** One sequential restore owns this lookup. Cache misses too, but never a failed read. */
 internal fun queueThumbnailLookup(read: suspend (String) -> String?): suspend (String) -> String? {
@@ -72,31 +75,7 @@ internal fun loadAutoQueueResumption(
             val thumbnail = queueThumbnailLookup { id -> database.songTable.findByIdDirect(id)?.thumbnailUrl }
             val mediaItems = queued.map { item ->
                 val restored = PersistentQueueArtwork.restore(context, requestProfile, item.mediaItem) { thumbnail(it) }
-                val original = PersistentQueueArtwork.originalSource(restored)
-                val song = restored.asSong.let { song ->
-                    val backedCustomCover = restored.mediaMetadata.artworkUri?.authority == ArtworkContentProvider.AUTHORITY
-                    val modified = restored.mediaMetadata.extras?.getBoolean("isCoverModified") == true
-                    val coverFile = if (!MediaVisibility.hidden && backedCustomCover && modified) {
-                        PersistentQueueArtwork.backingCoverFile(context, requestProfile, song.thumbnailUrl, song.id)
-                    } else null
-                    if (coverFile != null) {
-                        song.copy(thumbnailUrl = MODIFIED_PREFIX + Uri.fromFile(coverFile))
-                    } else if (backedCustomCover || modified) song else {
-                        original?.let { song.copy(thumbnailUrl = it) } ?: song
-                    }
-                }
-                val mapped = CancellableAutoMediaItemMapper.mapSongToMediaItem(song, true, song.isLocal)
-                val extras = Bundle(restored.mediaMetadata.extras ?: Bundle()).apply {
-                    mapped.mediaMetadata.extras?.let(::putAll)
-                    if (original != null) putString(SessionMediaItemMapper.ORIGINAL_ARTWORK_SOURCE_EXTRA, original)
-                }
-                val metadata = mapped.mediaMetadata.buildUpon()
-                    .setAlbumTitle(restored.mediaMetadata.albumTitle)
-                    .setTrackNumber(restored.mediaMetadata.trackNumber)
-                    .setMediaType(restored.mediaMetadata.mediaType ?: mapped.mediaMetadata.mediaType)
-                    .setExtras(extras)
-                    .build()
-                mapped.buildUpon().setMediaMetadata(metadata).build().withPodcastSource(restored.podcastBrowseId)
+                mapResumedItem(restored, context, requestProfile)
             }
             val available = retainAvailableLocalTracks(context, accessPolicy().eligible(mediaItems))
             val credited = refreshAutoArtistCredits(context, database, requestProfile, available.map { it.value })
@@ -114,6 +93,48 @@ internal fun loadAutoQueueResumption(
             Timber.tag("AutoSessionCallback").w(exception, "Unable to resume automotive playback")
             defaultResult
         }
+    }
+}
+
+@UnstableApi
+private suspend fun mapResumedItem(
+    restored: MediaItem,
+    context: Context,
+    requestProfile: String,
+): MediaItem {
+    val original = PersistentQueueArtwork.originalSource(restored)
+    val song = resumedSong(restored, context, requestProfile, original)
+    val mapped = CancellableAutoMediaItemMapper.mapSongToMediaItem(song, true, song.isLocal)
+    val extras = Bundle(restored.mediaMetadata.extras ?: Bundle()).apply {
+        mapped.mediaMetadata.extras?.let(::putAll)
+        if (original != null) putString(SessionMediaItemMapper.ORIGINAL_ARTWORK_SOURCE_EXTRA, original)
+    }
+    val metadata = mapped.mediaMetadata.buildUpon()
+        .setAlbumTitle(restored.mediaMetadata.albumTitle)
+        .setTrackNumber(restored.mediaMetadata.trackNumber)
+        .setMediaType(restored.mediaMetadata.mediaType ?: mapped.mediaMetadata.mediaType)
+        .setExtras(extras)
+        .build()
+    return mapped.buildUpon().setMediaMetadata(metadata).build().withPodcastSource(restored.podcastBrowseId)
+}
+
+@UnstableApi
+private fun resumedSong(
+    restored: MediaItem,
+    context: Context,
+    requestProfile: String,
+    original: String?,
+): Song {
+    val song = restored.asSong
+    val backedCustomCover = restored.mediaMetadata.artworkUri?.authority == ArtworkContentProvider.AUTHORITY
+    val modified = restored.mediaMetadata.extras?.getBoolean("isCoverModified") == true
+    val coverFile = if (!MediaVisibility.hidden && backedCustomCover && modified) {
+        PersistentQueueArtwork.backingCoverFile(context, requestProfile, song.thumbnailUrl, song.id)
+    } else null
+    return if (coverFile != null) {
+        song.copy(thumbnailUrl = MODIFIED_PREFIX + Uri.fromFile(coverFile))
+    } else if (backedCustomCover || modified) song else {
+        original?.let { song.copy(thumbnailUrl = it) } ?: song
     }
 }
 

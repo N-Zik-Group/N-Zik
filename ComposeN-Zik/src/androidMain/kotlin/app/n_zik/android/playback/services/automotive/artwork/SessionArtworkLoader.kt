@@ -1,7 +1,11 @@
 package app.n_zik.android.playback.services.automotive.artwork
 
 import java.io.File
+import java.net.URI
+import java.nio.file.Paths
 import kotlin.math.roundToInt
+
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -11,16 +15,17 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+
+import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.core.coil.ImageCacheFactory
+import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.data.profiles.storage.profileStorageIdentity
-import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.data.settings.MediaVisibility
 import app.n_zik.android.data.settings.cropVideoThumbnailsKey
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.playback.services.ArtworkContentProvider
-import app.n_zik.android.core.coroutines.NzikDispatchers
 
 /** Profile-owned bounded JPEG loading shared by metadata mapping and the artwork provider. */
 object SessionArtworkLoader {
@@ -42,19 +47,15 @@ object SessionArtworkLoader {
     }
 
     private suspend fun loadOwned(url: String, cropOverride: Boolean?, profile: String, generation: String): ByteArray? {
-        val file = if (url.startsWith("file:") || url.startsWith("/")) {
-            resolveArtworkFile(url, url.removePrefix("file://"))
-        } else null
+        val file = localArtworkFile(url)
         val context = appContext()
-        fun ownsArtwork() = !MediaVisibility.hidden && profile == getActiveProfile(context) &&
-            generation == profileStorageIdentity(context, profile)?.generation
-        if (!ownsArtwork()) return null
+        if (!ownsArtwork(context, profile, generation)) return null
         val revision = ImageCacheFactory.artworkSourceRevision(url, profile)
         val square = cropOverride ?: context.preferences.getBoolean(cropVideoThumbnailsKey, true)
         val cacheOnly = !NetworkQualityHelper.isNetworkConnected(context)
         val contentKey = "$profile|$generation|$revision|$square|${file?.absolutePath ?: url}|${file?.lastModified()}|${file?.length()}"
         val highKey = "$contentKey|HIGH"
-        fun stillCurrent() = ownsArtwork() && revision == ImageCacheFactory.artworkSourceRevision(url, profile)
+        fun stillCurrent() = ownsArtwork(context, profile, generation) && revision == ImageCacheFactory.artworkSourceRevision(url, profile)
         if (cacheOnly) artworkBytesCache.get(highKey)?.let { cached ->
             return cached.takeIf { stillCurrent() }
         }
@@ -62,34 +63,7 @@ object SessionArtworkLoader {
         if (file != null && !file.exists()) return null
         return artworkBytesCache.getOrLoad(key) {
             try {
-                val bytes = when {
-                    file != null -> runInterruptible(NzikDispatchers.DATA) {
-                        encodeOwnedArtwork(square = square) { ArtworkBitmapDecoder.file(file) }
-                    }
-                    url.startsWith("content://") -> runInterruptible(NzikDispatchers.DATA) {
-                        encodeOwnedArtwork(square = square) {
-                            ArtworkBitmapDecoder.decode { context.contentResolver.openInputStream(Uri.parse(url)) }
-                        }
-                    }
-                    else -> {
-                        val qualities = if (cacheOnly) listOf(ImageCacheFactory.NetworkQuality.HIGH,
-                            ImageCacheFactory.NetworkQuality.MEDIUM, ImageCacheFactory.NetworkQuality.LOW)
-                        else listOf(ImageCacheFactory.NetworkQuality.HIGH)
-                        var borrowed: Bitmap? = null
-                        for (quality in qualities) {
-                            borrowed = ImageCacheFactory.loadBitmap(url, requestSize = 512, qualityOverride = quality,
-                                cacheOnly = cacheOnly, cropToSquare = square, cacheDecodedBitmap = false, profile = profile)
-                            if (borrowed != null) break
-                        }
-                        borrowed?.let { bitmap ->
-                            runInterruptible(NzikDispatchers.DATA) {
-                                encodeOwnedArtwork {
-                                    boundedOwnedCopy(bitmap, square)
-                                }
-                            }
-                        }
-                    }
-                } ?: return@getOrLoad null
+                val bytes = decodeArtwork(context, file, url, square, cacheOnly, profile) ?: return@getOrLoad null
                 if (!stillCurrent()) return@getOrLoad null
                 bytes
             } catch (exception: CancellationException) {
@@ -99,6 +73,58 @@ object SessionArtworkLoader {
                 null
             }
         }.takeIf { stillCurrent() }
+    }
+
+    private fun localArtworkFile(url: String): File? =
+        if (url.startsWith("file:") || url.startsWith("/")) resolveArtworkFile(url, url.removePrefix("file://")) else null
+
+    private fun ownsArtwork(context: Context, profile: String, generation: String): Boolean =
+        !MediaVisibility.hidden && profile == getActiveProfile(context) &&
+            generation == profileStorageIdentity(context, profile)?.generation
+
+    private suspend fun decodeArtwork(
+        context: Context,
+        file: File?,
+        url: String,
+        square: Boolean,
+        cacheOnly: Boolean,
+        profile: String,
+    ): ByteArray? {
+        return when {
+            file != null -> runInterruptible(NzikDispatchers.DATA) {
+                encodeOwnedArtwork(square = square) { ArtworkBitmapDecoder.file(file) }
+            }
+            url.startsWith("content://") -> runInterruptible(NzikDispatchers.DATA) {
+                encodeOwnedArtwork(square = square) {
+                    ArtworkBitmapDecoder.decode { context.contentResolver.openInputStream(Uri.parse(url)) }
+                }
+            }
+            else -> loadRemoteArtwork(url, square, cacheOnly, profile)
+        }
+    }
+
+    private suspend fun loadRemoteArtwork(
+        url: String,
+        square: Boolean,
+        cacheOnly: Boolean,
+        profile: String,
+    ): ByteArray? {
+        val qualities = if (cacheOnly) listOf(ImageCacheFactory.NetworkQuality.HIGH,
+            ImageCacheFactory.NetworkQuality.MEDIUM, ImageCacheFactory.NetworkQuality.LOW)
+        else listOf(ImageCacheFactory.NetworkQuality.HIGH)
+        var borrowed: Bitmap? = null
+        for (quality in qualities) {
+            borrowed = ImageCacheFactory.loadBitmap(url, requestSize = 512, qualityOverride = quality,
+                cacheOnly = cacheOnly, cropToSquare = square, cacheDecodedBitmap = false, profile = profile)
+            if (borrowed != null) break
+        }
+        return borrowed?.let { bitmap ->
+            runInterruptible(NzikDispatchers.DATA) {
+                encodeOwnedArtwork {
+                    boundedOwnedCopy(bitmap, square)
+                }
+            }
+        }
     }
 
     /** Draws directly into an owned bounded target, preserving the borrowed source and crop resolution. */
@@ -135,7 +161,7 @@ object SessionArtworkLoader {
 // Java URI resolution also preserves Windows drive paths in host-side tests.
 internal fun resolveArtworkFile(url: String, barePath: String): File =
     try {
-        java.nio.file.Paths.get(java.net.URI(url)).toFile()
+        Paths.get(URI(url)).toFile()
     } catch (_: Exception) {
         File(barePath)
     }

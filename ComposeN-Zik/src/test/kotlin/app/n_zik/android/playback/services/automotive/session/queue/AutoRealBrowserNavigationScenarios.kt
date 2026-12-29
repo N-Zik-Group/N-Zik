@@ -15,6 +15,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.job
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
@@ -77,6 +78,19 @@ internal fun AutoRealSessionQueueOwnershipTest.subscriptionRefresh() {
     assertTrue(await(first.getItem(folder.mediaId)).resultCode != 0)
 }
 
+private fun AutoRealSessionQueueOwnershipTest.startArtworkObservation(service: PlayerServiceModern) {
+    val scope = service.coroutineScope.coroutineContext.job
+    val existing = scope.children.toSet()
+    service.observeSessionArtwork()
+    val observer = scope.children.single { it !in existing }
+    val main = shadowOf(Looper.getMainLooper())
+    main.idle()
+    // The initial StateFlow emission reads the browse tree on DATA before publishing on Main.
+    pumpUntil { observer.children.none() }
+    main.idle()
+    assertTrue(observer.isActive)
+}
+
 internal fun AutoRealSessionQueueOwnershipTest.serviceArtworkRevision() {
     val profile = getActiveProfile(context)
     val remote = "https://images.example.test/changed.jpg"
@@ -127,8 +141,7 @@ internal fun AutoRealSessionQueueOwnershipTest.serviceArtworkRevision() {
     service.session.mediaLibrarySessionCallback = callback
 
     try {
-        service.observeSessionArtwork()
-        shadowOf(Looper.getMainLooper()).idle()
+        startArtworkObservation(service)
         childCounts.clear()
 
         songCover.writeBytes(byteArrayOf(4))
