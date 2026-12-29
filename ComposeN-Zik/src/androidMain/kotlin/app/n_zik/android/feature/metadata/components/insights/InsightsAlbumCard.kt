@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.Dp
@@ -14,8 +13,8 @@ import androidx.navigation.NavController
 
 import app.n_zik.android.design.items.AlbumItem
 import app.n_zik.android.design.items.AlbumItemPlaceholder
+import app.n_zik.android.design.items.clipMediaItem
 import app.n_zik.android.design.menu.state.LocalMenuState
-import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.feature.library.albums.menu.OnlineAlbumItemMenu
 import app.n_zik.android.models.Album
 
@@ -43,7 +42,7 @@ internal fun InsightsAlbumCard(
         yearCentered = true,
         disableScrollingText = false,
         modifier = Modifier
-            .clip(uiRoundnessShape())
+            .clipMediaItem()
             .combinedClickable(
                 onClick = {
                     navController.navigate("album/${album.id}")

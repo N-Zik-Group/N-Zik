@@ -87,18 +87,8 @@ fun InfoAndCommunity(
 
     val cleanedBio = bio?.cleanWikipediaText()
 
-    var translatedBio by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(cleanedBio, translate?.isActive == true, languageDestination) {
-        translatedBio = null
-        if (translator != null && translate?.isActive == true && languageDestination != null && !cleanedBio.isNullOrBlank()) {
-            val result = withContext(NzikDispatchers.DATA) {
-                runCatching {
-                    translator.translate(cleanedBio, languageDestination, Language.AUTO).translatedText
-                }.getOrNull()
-            }
-            translatedBio = result
-        }
-    }
+    val translatedBio = rememberTranslatedBio(cleanedBio, translator, translate?.isActive == true, languageDestination)
+    val toggleReadMore: () -> Unit = { readMore = !readMore }
 
     GlassControlOverflowColumn(
         modifier = modifier
@@ -109,36 +99,14 @@ fun InfoAndCommunity(
             verticalPadding = 0.dp,
             contentPadding = PaddingValues(start = 16.dp, end = headerActionEndPadding(materialActions), top = 24.dp, bottom = 8.dp),
             hasTrailingActions = true,
-            onClick = if (materialActions) null else ({ readMore = !readMore }),
+            onClick = if (materialActions) null else toggleReadMore,
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(R.string.metadata_info_and_community_title),
                     style = typography().m.semiBold
                 )
-                val syncText = when {
-                    pausedForSeconds > 0 -> stringResource(
-                        R.string.metadata_musicbrainz_last_sync_paused,
-                        (pausedForSeconds / 60).coerceAtLeast(1)
-                    )
-                    lastSyncAt == null -> stringResource(R.string.metadata_musicbrainz_last_sync_never)
-                    lastSyncFailed -> stringResource(
-                        R.string.metadata_musicbrainz_last_sync_failed,
-                        DateUtils.getRelativeTimeSpanString(lastSyncAt).toString()
-                    )
-                    else -> stringResource(
-                        R.string.metadata_musicbrainz_last_sync,
-                        DateUtils.getRelativeTimeSpanString(lastSyncAt).toString()
-                    )
-                }
-                val syncStyle = if (pausedForSeconds > 0 || lastSyncFailed)
-                    typography().xxs.semiBold.color(colorPalette().red)
-                else typography().xxs.secondary
-                ShimmerSlot(forceShimmer, placeholder = {
-                    MeasuredMetadataPlaceholder(syncText, syncStyle)
-                }) {
-                    Text(text = syncText, style = syncStyle)
-                }
+                CommunitySyncStatus(pausedForSeconds, lastSyncAt, lastSyncFailed, forceShimmer)
             }
             val resyncDescription = stringResource(R.string.metadata_musicbrainz_resync)
             val expandDescription = stringResource(R.string.metadata_info_and_community_title)
@@ -150,7 +118,7 @@ fun InfoAndCommunity(
                         if (readMore) R.drawable.chevron_up else R.drawable.chevron_down,
                         expandDescription,
                         separateBefore = true,
-                        onClick = { readMore = !readMore },
+                        onClick = toggleReadMore,
                     ))
                 },
                 settings = glass,
@@ -172,15 +140,7 @@ fun InfoAndCommunity(
                     .padding(bottom = 8.dp)
             ) {
                 ShimmerSlot(forceShimmer, placeholder = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (rating != null && rating != 0f) {
-                            CommunityPlaceholder(Modifier.padding(vertical = 8.dp).width(if ((ratingVotes ?: 0) > 0) 80.dp else 44.dp).height(16.dp))
-                        }
-                        if (rating != null) Spacer(Modifier.padding(horizontal = 20.dp))
-                        if (year != null) {
-                            CommunityPlaceholder(Modifier.padding(vertical = 8.dp).width(if (countryCode == null) 48.dp else 65.dp).height(16.dp))
-                        }
-                    }
+                    CommunityInfoPlaceholder(rating, ratingVotes, year, countryCode)
                 }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         RatingBar(rating, ratingVotes)
@@ -299,6 +259,73 @@ fun InfoAndCommunity(
                 )),
                 settings = glass,
             )
+        }
+    }
+}
+
+@Composable
+private fun rememberTranslatedBio(
+    cleanedBio: String?,
+    translator: Translator?,
+    active: Boolean,
+    languageDestination: Language?,
+): String? {
+    var translatedBio by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(cleanedBio, active, languageDestination) {
+        translatedBio = null
+        if (translator != null && active && languageDestination != null && !cleanedBio.isNullOrBlank()) {
+            val result = withContext(NzikDispatchers.DATA) {
+                runCatching {
+                    translator.translate(cleanedBio, languageDestination, Language.AUTO).translatedText
+                }.getOrNull()
+            }
+            translatedBio = result
+        }
+    }
+    return translatedBio
+}
+
+@Composable
+private fun CommunitySyncStatus(
+    pausedForSeconds: Long,
+    lastSyncAt: Long?,
+    lastSyncFailed: Boolean,
+    forceShimmer: Boolean,
+) {
+    val syncText = when {
+        pausedForSeconds > 0 -> stringResource(
+            R.string.metadata_musicbrainz_last_sync_paused,
+            (pausedForSeconds / 60).coerceAtLeast(1)
+        )
+        lastSyncAt == null -> stringResource(R.string.metadata_musicbrainz_last_sync_never)
+        lastSyncFailed -> stringResource(
+            R.string.metadata_musicbrainz_last_sync_failed,
+            DateUtils.getRelativeTimeSpanString(lastSyncAt).toString()
+        )
+        else -> stringResource(
+            R.string.metadata_musicbrainz_last_sync,
+            DateUtils.getRelativeTimeSpanString(lastSyncAt).toString()
+        )
+    }
+    val syncStyle = if (pausedForSeconds > 0 || lastSyncFailed)
+        typography().xxs.semiBold.color(colorPalette().red)
+    else typography().xxs.secondary
+    ShimmerSlot(forceShimmer, placeholder = {
+        MeasuredMetadataPlaceholder(syncText, syncStyle)
+    }) {
+        Text(text = syncText, style = syncStyle)
+    }
+}
+
+@Composable
+private fun CommunityInfoPlaceholder(rating: Float?, ratingVotes: Int?, year: String?, countryCode: String?) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (rating != null && rating != 0f) {
+            CommunityPlaceholder(Modifier.padding(vertical = 8.dp).width(if ((ratingVotes ?: 0) > 0) 80.dp else 44.dp).height(16.dp))
+        }
+        if (rating != null) Spacer(Modifier.padding(horizontal = 20.dp))
+        if (year != null) {
+            CommunityPlaceholder(Modifier.padding(vertical = 8.dp).width(if (countryCode == null) 48.dp else 65.dp).height(16.dp))
         }
     }
 }

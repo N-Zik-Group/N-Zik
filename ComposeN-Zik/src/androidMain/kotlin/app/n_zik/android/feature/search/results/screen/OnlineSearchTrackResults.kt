@@ -6,7 +6,6 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -23,9 +22,9 @@ import app.n_zik.android.data.models.library.Info
 import app.n_zik.android.design.items.SongItem
 import app.n_zik.android.design.theme.options.DisplayPreset
 import app.n_zik.android.design.items.VideoItem
+import app.n_zik.android.design.items.clipMediaItem
 import app.n_zik.android.design.menu.state.LocalMenuState
 import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.feature.library.songs.components.resolveSongDisplayMetadata
 import app.n_zik.android.feature.library.songs.components.songArtistDisplayLabel
 import app.n_zik.android.feature.player.video.menu.VideoItemMenu
@@ -86,7 +85,7 @@ internal fun SearchVideoResult(
         alternative = preset.layout.isGrid,
         modifier = Modifier
             .background(colorPalette().background0)
-            .clip(uiRoundnessShape()).combinedClickable(
+            .clipMediaItem().combinedClickable(
                 onLongClickLabel = menuLabel,
                 onLongClick = {
                     menuState.display {

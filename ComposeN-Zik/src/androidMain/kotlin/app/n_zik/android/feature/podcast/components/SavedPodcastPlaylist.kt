@@ -100,25 +100,47 @@ internal suspend fun repairEditablePodcastOrigins(
     val owner = ProfileWorkOwner.capture(context) ?: return@withContext
     val unknownIds = Database.songPlaylistMapTable.songsByPositionDirect(playlist.id)
         .filter { it.podcastBrowseId == null && !it.isLocal }.mapTo(HashSet()) { it.id }
-    if (unknownIds.isEmpty() || !repairAllowed() || !ProfileWorkOwner.isBound(context, owner)) return@withContext
+    val canRepair = { repairAllowed() && ProfileWorkOwner.isBound(context, owner) }
+    if (unknownIds.isEmpty() || !canRepair()) return@withContext
 
-    val cacheKey = owner to source
-    val episodeIds = loadEpisodeIds?.invoke(source)?.toSet()
-        ?: verifiedPodcastEpisodes.get(cacheKey)
-            ?.takeIf { SystemClock.elapsedRealtime() - it.checkedAt < podcastVerificationCacheMs }?.ids
-        ?: loadCompletePodcastEpisodes(source).mapTo(HashSet()) { it.videoId }.also {
-            if (repairAllowed() && ProfileWorkOwner.isBound(context, owner)) {
-                verifiedPodcastEpisodes.put(cacheKey, VerifiedPodcastEpisodes(SystemClock.elapsedRealtime(), it))
-            }
-        }
+    val episodeIds = verifiedEpisodeIds(owner, source, loadEpisodeIds, canRepair)
     val confirmed = episodeIds.intersect(unknownIds)
     if (confirmed.isEmpty()) return@withContext
+    storePodcastOrigins(playlist, source, confirmed, canRepair)
+}
+
+private suspend fun storePodcastOrigins(
+    playlist: Playlist,
+    source: String,
+    confirmed: Set<String>,
+    canRepair: () -> Boolean,
+) {
     Database.transaction {
-        if (!repairAllowed() || !ProfileWorkOwner.isBound(context, owner)) return@transaction
+        if (!canRepair()) return@transaction
         val current = playlistTable.findById(playlist.id).first()
         if (current?.browseId != playlist.browseId || current?.isEditable != true) return@transaction
         for (ids in confirmed.chunked(500)) {
             songTable.repairPodcastSources(playlist.id, source, ids)
         }
     }
+}
+
+private suspend fun verifiedEpisodeIds(
+    owner: ProfileStorageIdentity,
+    source: String,
+    loadEpisodeIds: (suspend (String) -> List<String>)?,
+    canCache: () -> Boolean,
+): Set<String> {
+    if (loadEpisodeIds != null) return loadEpisodeIds(source).toSet()
+    val cacheKey = owner to source
+    val cached = verifiedPodcastEpisodes.get(cacheKey)
+    if (cached != null && SystemClock.elapsedRealtime() - cached.checkedAt < podcastVerificationCacheMs) {
+        return cached.ids
+    }
+
+    val ids = loadCompletePodcastEpisodes(source).mapTo(HashSet()) { it.videoId }
+    if (canCache()) {
+        verifiedPodcastEpisodes.put(cacheKey, VerifiedPodcastEpisodes(SystemClock.elapsedRealtime(), ids))
+    }
+    return ids
 }

@@ -22,11 +22,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
@@ -97,7 +99,7 @@ fun SearchScreen(
     val keyboardController = LocalSoftwareKeyboardController.current
 
     // Full offline mode (spec-full-offline-mode): search collapses to the local
-    // library tab â€” online search and Go-to-link are removed, not just failed.
+    // library tab. Online search and Go-to-link are removed.
     // The nav bar hides itself with a single item, so no grayed-out tabs exist.
     val offlineMode by OfflineMode.rememberEnabled()
     LaunchedEffect(offlineMode) {
@@ -105,7 +107,7 @@ fun SearchScreen(
     }
 
     val submitVoiceResult by rememberUpdatedState<(String) -> Unit> { result ->
-        if (!offlineMode && voiceStartedOnline && selectedTab.value == 0 && !isCancelling) onSearch(result)
+        if (canSubmitVoice(offlineMode, voiceStartedOnline, selectedTab.value, isCancelling)) onSearch(result)
     }
     val voiceSearchUtils = remember {
         VoiceSearchUtils(
@@ -128,8 +130,9 @@ fun SearchScreen(
                 )
             },
             onError = {
-                errorMessage = context.getString(R.string.search_voice_no_match_message)
-                Toaster.e(errorMessage ?: "")
+                val message = context.getString(R.string.search_voice_no_match_message)
+                errorMessage = message
+                Toaster.e(message)
             },
             onListeningStateChanged = { listening ->
                 setIsListening(listening)
@@ -144,16 +147,7 @@ fun SearchScreen(
         )
     }
 
-    val permissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { isGranted ->
-        PermissionUsageJournal.result(context, PermissionFeature.VOICE_SEARCH, Manifest.permission.RECORD_AUDIO, isGranted)
-        if (isGranted) {
-            voiceSearchUtils.startListening()
-        } else {
-            Toaster.e(context.getString(R.string.search_voice_microphone_permission_error))
-        }
-    }
+    val startVoiceSearch = rememberVoicePermission(voiceSearchUtils)
 
     DisposableEffect(Unit) {
         onDispose {
@@ -163,16 +157,12 @@ fun SearchScreen(
 
     PersistMapCleanup(tagPrefix = "search/")
 
-    if (preview == null) VoiceSearchState.isActive = (!isCancelling && (isListening || errorMessage != null)) || isFindActive
+    val showVoice = !isCancelling && (isListening || errorMessage != null)
+    if (preview == null) VoiceSearchState.isActive = showVoice || isFindActive
 
     Box(modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxSize()) {
-            // Full offline mode (spec-full-offline-mode): voice search and audio
-            // search are online-only - the bubbles are removed, not grayed out
-            // (the overlays behind them become unreachable). The music search
-            // bubble is online-only as well: it opens the audio search overlay,
-            // which is useless against the local library (the mic stays in both
-            // tabs).
+            // The microphone is available on both tabs while online. Audio search is online-only.
             fun micBubble(online: Boolean) = SearchBarBubble(
                 iconRes = R.drawable.microphone,
                 contentDescriptionRes = R.string.search_voice_action_start,
@@ -185,15 +175,7 @@ fun SearchScreen(
                         isCancelling = false
                         errorMessage = null
                         keyboardController?.hide()
-                        if (ContextCompat.checkSelfPermission(
-                                context, Manifest.permission.RECORD_AUDIO
-                            ) == PackageManager.PERMISSION_GRANTED
-                        ) {
-                            voiceSearchUtils.startListening()
-                        } else {
-                            PermissionUsageJournal.request(context, PermissionFeature.VOICE_SEARCH, Manifest.permission.RECORD_AUDIO)
-                            permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                        }
+                        startVoiceSearch()
                     }
                 },
             )
@@ -206,58 +188,14 @@ fun SearchScreen(
                     isFindActive = true
                 },
             )
-            val onlineActionBubbles = if (offlineMode) emptyList() else listOf(micBubble(online = true), musicSearchBubble)
-            val localActionBubbles = if (offlineMode) emptyList() else listOf(micBubble(online = false))
-
-            val topContentInset = rememberTopContentInsetProvider(hasNavBar = !offlineMode && !hideBarsInLandscapeMobile())
-
-            Skeleton(
-                navController,
-                tabIndex,
-                onTabChanged,
-                topInsetHandledByContent = true,
-                topContentInsetProvider = topContentInset,
-                navBarContent = { item ->
-                    searchDockTabs.forEachIndexed { index, tab ->
-                        if (!offlineMode || index == 1) item(index, stringResource(tab.labelRes), tab.iconRes)
-                    }
-                }
-            ) { currentTabIndex ->
-                saveableStateHolder.SaveableStateProvider(currentTabIndex) {
-                    // Full offline mode: the content is always the local library tab,
-                    // regardless of the raw index (the removed tabs must never render).
-                    when (if (offlineMode) 1 else currentTabIndex) {
-                        0 -> OnlineSearch(
-                            topContentInsetProvider = topContentInset,
-                            navController = navController,
-                            textFieldValue = textFieldValue,
-                            onTextFieldValueChanged = onTextFieldValueChanged,
-                            onSearch = onSearch,
-                            actionBubbles = onlineActionBubbles
-                        )
-
-                        1 -> LocalSongSearch(
-                            topContentInsetProvider = topContentInset,
-                            navController = navController,
-                            textFieldValue = textFieldValue,
-                            onTextFieldValueChanged = onTextFieldValueChanged,
-                            actionBubbles = localActionBubbles,
-                        )
-
-                        2 -> GoToLink(
-                            topContentInsetProvider = topContentInset,
-                            navController = navController,
-                            initialLink = textFieldValue.text,
-                        )
-
-
-                    }
-                }
-            }
+            SearchTabs(
+                navController, saveableStateHolder, offlineMode, tabIndex, onTabChanged,
+                textFieldValue, onTextFieldValueChanged, onSearch, ::micBubble, musicSearchBubble,
+            )
         }
 
         VoiceSearchOverlay(
-            isVisible = !isCancelling && (isListening || errorMessage != null),
+            isVisible = showVoice,
             recognizedText = textFieldValue.text,
             isSpeaking = isSpeaking,
             errorMessage = errorMessage,
@@ -286,9 +224,9 @@ fun SearchScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.85f))
+                    .background(Color.Black.copy(alpha = 0.85f))
             ) {
-                app.n_zik.android.feature.find.screen.MusicAudioSearchOverlay(
+                MusicAudioSearchOverlay(
                     onDismiss = { isFindActive = false },
                     onOpenSearch = { query ->
                         onTextFieldValueChanged(TextFieldValue(query))
@@ -299,6 +237,101 @@ fun SearchScreen(
             }
         }
 
+    }
+}
 
+@ExperimentalTextApi
+@ExperimentalFoundationApi
+@ExperimentalAnimationApi
+@ExperimentalComposeUiApi
+@UnstableApi
+@Composable
+private fun SearchTabs(
+    navController: NavController,
+    saveableStateHolder: SaveableStateHolder,
+    offlineMode: Boolean,
+    tabIndex: Int,
+    onTabChanged: (Int) -> Unit,
+    textFieldValue: TextFieldValue,
+    onTextFieldValueChanged: (TextFieldValue) -> Unit,
+    onSearch: (String) -> Unit,
+    micBubble: (Boolean) -> SearchBarBubble,
+    musicSearchBubble: SearchBarBubble,
+) {
+    val onlineActionBubbles = if (offlineMode) emptyList() else listOf(micBubble(true), musicSearchBubble)
+    val localActionBubbles = if (offlineMode) emptyList() else listOf(micBubble(false))
+
+    val topContentInset = rememberTopContentInsetProvider(hasNavBar = !offlineMode && !hideBarsInLandscapeMobile())
+
+    Skeleton(
+        navController,
+        tabIndex,
+        onTabChanged,
+        topInsetHandledByContent = true,
+        topContentInsetProvider = topContentInset,
+        navBarContent = { item ->
+            searchDockTabs.forEachIndexed { index, tab ->
+                if (!offlineMode || index == 1) item(index, stringResource(tab.labelRes), tab.iconRes)
+            }
+        }
+    ) { currentTabIndex ->
+        saveableStateHolder.SaveableStateProvider(currentTabIndex) {
+            // Full offline mode: the content is always the local library tab,
+            // regardless of the raw index (the removed tabs must never render).
+            when (if (offlineMode) 1 else currentTabIndex) {
+                0 -> OnlineSearch(
+                    topContentInsetProvider = topContentInset,
+                    navController = navController,
+                    textFieldValue = textFieldValue,
+                    onTextFieldValueChanged = onTextFieldValueChanged,
+                    onSearch = onSearch,
+                    actionBubbles = onlineActionBubbles
+                )
+
+                1 -> LocalSongSearch(
+                    topContentInsetProvider = topContentInset,
+                    navController = navController,
+                    textFieldValue = textFieldValue,
+                    onTextFieldValueChanged = onTextFieldValueChanged,
+                    actionBubbles = localActionBubbles,
+                )
+
+                2 -> GoToLink(
+                    topContentInsetProvider = topContentInset,
+                    navController = navController,
+                    initialLink = textFieldValue.text,
+                )
+
+            }
+        }
     }
+}
+
+private fun canSubmitVoice(offline: Boolean, startedOnline: Boolean, currentTab: Int, cancelling: Boolean): Boolean =
+    !offline && startedOnline && currentTab == 0 && !cancelling
+
+@Composable
+private fun rememberVoicePermission(voiceSearchUtils: VoiceSearchUtils): () -> Unit {
+    val context = LocalContext.current
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        PermissionUsageJournal.result(context, PermissionFeature.VOICE_SEARCH, Manifest.permission.RECORD_AUDIO, isGranted)
+        if (isGranted) {
+            voiceSearchUtils.startListening()
+        } else {
+            Toaster.e(context.getString(R.string.search_voice_microphone_permission_error))
+        }
     }
+    return {
+        if (ContextCompat.checkSelfPermission(
+                context, Manifest.permission.RECORD_AUDIO
+            ) == PackageManager.PERMISSION_GRANTED
+        ) {
+            voiceSearchUtils.startListening()
+        } else {
+            PermissionUsageJournal.request(context, PermissionFeature.VOICE_SEARCH, Manifest.permission.RECORD_AUDIO)
+            permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+}

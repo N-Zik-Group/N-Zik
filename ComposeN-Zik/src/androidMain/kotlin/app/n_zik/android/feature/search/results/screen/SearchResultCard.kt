@@ -1,6 +1,8 @@
 package app.n_zik.android.feature.search.results.screen
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,16 +11,47 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.data.database.mappings.artistEntryNames
-import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.styling.typography
-import app.n_zik.android.design.loading.ItemTextPlaceholder
+import app.n_zik.android.design.items.MediaArtwork
+import app.n_zik.android.design.items.mediaPressIndication
+import app.n_zik.android.design.items.withMediaArtwork
 import app.n_zik.android.design.layout.modifiers.conditional
+import app.n_zik.android.design.loading.ItemTextPlaceholder
+import app.n_zik.android.design.styling.artistThumbnailShape
+import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.styling.thumbnailShape
+import app.n_zik.android.design.styling.typography
+import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.innertube.Innertube
+
+@Composable
+internal fun searchResultArtwork(artist: Boolean, size: Dp, grid: Boolean): MediaArtwork =
+    MediaArtwork(if (artist) artistThumbnailShape() else thumbnailShape(), size, card = grid, centered = grid)
+
+/** The result owns both the artwork and the label, like the song and video rows. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun Modifier.searchResultActions(
+    onClick: () -> Unit,
+    onLongClickLabel: String,
+    onLongClick: () -> Unit,
+    artwork: MediaArtwork? = null,
+): Modifier {
+    val shape = uiRoundnessShape()
+    return clip(shape.withMediaArtwork(artwork)).combinedClickable(
+        interactionSource = null,
+        indication = mediaPressIndication(shape, artwork),
+        onClick = onClick,
+        onLongClickLabel = onLongClickLabel,
+        onLongClick = onLongClick,
+    )
+}
 
 @Composable
 internal fun SearchResultCardText(

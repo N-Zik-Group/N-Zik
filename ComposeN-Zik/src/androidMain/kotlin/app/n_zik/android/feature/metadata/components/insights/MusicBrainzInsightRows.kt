@@ -32,6 +32,8 @@ import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.design.glass.material.backgrounds.LocalSwipeRestingBackground
+import app.n_zik.android.design.items.MediaArtwork
+import app.n_zik.android.design.items.MediaArtworkShape
 import app.n_zik.android.feature.settings.components.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.design.swipe.SwipeablePlaylistItem
 import app.n_zik.android.design.swipe.playlistSwipeDownload
@@ -109,10 +111,11 @@ fun RelatedArtistRow(
     onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
+    val artwork = MediaArtwork(artistThumbnailShape(), 40.dp, card = false, side = 0.dp)
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(uiRoundnessShape())
+            .clip(MediaArtworkShape(uiRoundnessShape(), artwork))
             .then(
                 if (onClick != null || onLongClick != null) Modifier.combinedClickable(
                     onClick = { onClick?.invoke() },
@@ -124,17 +127,17 @@ fun RelatedArtistRow(
     ) {
         if (artist.thumbnailUrl != null) {
             InsightsThumbnail(
-                shape = artistThumbnailShape(),
+                shape = artwork.shape,
                 thumbnailUrl = artist.thumbnailUrl,
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(artistThumbnailShape())
+                    .size(artwork.width)
+                    .clip(artwork.shape)
             )
         } else {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(artistThumbnailShape())
+                    .size(artwork.width)
+                    .clip(artwork.shape)
                     .background(colorPalette().background1),
                 contentAlignment = Alignment.Center
             ) {

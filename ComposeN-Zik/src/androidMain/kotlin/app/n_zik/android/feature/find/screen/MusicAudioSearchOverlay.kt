@@ -2,6 +2,7 @@ package app.n_zik.android.feature.find.screen
 
 import app.n_zik.android.feature.search.components.overlay.SearchOverlayError
 import app.n_zik.android.feature.search.components.overlay.SearchOverlayHint
+import kotlin.math.abs
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
@@ -47,6 +48,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import app.n_zik.android.LocalPlayerServiceBinder
@@ -100,19 +102,7 @@ fun MusicAudioSearchOverlay(
     var isPlaying            by remember { mutableStateOf(false) }
     val binder               = LocalPlayerServiceBinder.current
     LaunchedEffect(recordedBuffer) {
-        if (recordedBuffer.isNotEmpty() && state is FindUiState.Listening) {
-            var maxAmplitude = 0
-            for (i in recordedBuffer.indices step 2) {
-                if (i + 1 < recordedBuffer.size) {
-                    val sample = (recordedBuffer[i].toInt() and 0xFF) or (recordedBuffer[i + 1].toInt() shl 8)
-                    val absSample = Math.abs(sample.toShort().toInt())
-                    if (absSample > maxAmplitude) maxAmplitude = absSample
-                }
-            }
-            isSpeaking = maxAmplitude > 1500
-        } else {
-            isSpeaking = false
-        }
+        isSpeaking = state is FindUiState.Listening && hasSpeechSamples(recordedBuffer)
     }
 
     fun stopListening(resetToIdle: Boolean = true) {
@@ -127,26 +117,14 @@ fun MusicAudioSearchOverlay(
         scope.launch {
             val query = listOf(track.title, track.subtitle)
                 .filter { it.isNotBlank() }.joinToString(" ")
-            var song: Innertube.SongItem? = null
-            try {
-                val searchResult = withContext(NzikDispatchers.DATA) {
-                    Innertube.searchPage(
-                        query = query,
-                        params = Innertube.SearchFilter.Song.value,
-                        fromMusicShelfRendererContent = Innertube.SongItem.Companion::from
-                    )?.getOrNull()
-                }
-                song = searchResult?.items?.firstOrNull()
-            } catch (e: Exception) {
-                Timber.tag("MusicAudioSearchOverlay").w(e, "Search failed for: $query")
-            }
+            val song = searchRecognizedTrack(query)
             if (song != null) {
-                Timber.tag("MusicAudioSearchOverlay").d("Playing: ${song.title}")
+                Timber.tag("MusicAudioSearchOverlay").d("Playing recognized track")
                 binder?.startRadio(song.asMediaItem.fromSurface(PlaybackSurface.Recognition), false, song.info?.endpoint)
                 stopListening(resetToIdle = false)
                 onDismiss()
             } else {
-                Timber.tag("MusicAudioSearchOverlay").w("No song found for: $query")
+                Timber.tag("MusicAudioSearchOverlay").w("No match for the recognized track")
                 isPlaying = false
                 state = FindUiState.Error(context.getString(R.string.recognition_error_no_match))
             }
@@ -182,19 +160,20 @@ fun MusicAudioSearchOverlay(
     }
 
     LaunchedEffect(duration, recordedBuffer, state) {
-        if (state !is FindUiState.Listening) return@LaunchedEffect
-        if (duration < 3 || recordedBuffer.isEmpty()) return@LaunchedEffect
-        if (isMatching || duration == lastAttemptSecond || duration - lastAttemptSecond < 2) return@LaunchedEffect
+        if (state !is FindUiState.Listening || !canMatchRecording(
+                duration, recordedBuffer, lastAttemptSecond, isMatching
+            )
+        ) return@LaunchedEffect
         isMatching = true; lastAttemptSecond = duration
         scope.launch {
             Timber.tag("MusicAudioSearchOverlay").d("Starting audio analysis at duration=$duration")
             val track = withContext(NzikDispatchers.DATA) { repository.identify(duration, recordedBuffer) }
             if (track != null) {
-                Timber.tag("MusicAudioSearchOverlay").d("Track found - ${track.title}")
+                Timber.tag("MusicAudioSearchOverlay").d("Track identified")
                 recorder.stop(); recognitionJob?.cancel(); recognitionJob = null
                 isMatching = false; state = FindUiState.Success(track)
             } else if (state is FindUiState.Listening) {
-                Timber.tag("MusicAudioSearchOverlay").d("Aucune correspondance pour la durée $duration")
+                Timber.tag("MusicAudioSearchOverlay").d("No match after %d seconds", duration)
                 isMatching = false
             }
         }
@@ -225,6 +204,33 @@ fun MusicAudioSearchOverlay(
         onPlay = { playRecognizedTrack(it) }, onSearch = { track ->
             onOpenSearch(listOf(track.title, track.subtitle).filter { it.isNotBlank() }.joinToString(" "))
         })
+}
+
+private fun hasSpeechSamples(buffer: ByteArray): Boolean {
+    for (i in 0 until buffer.lastIndex step 2) {
+        val sample = (buffer[i].toInt() and 0xFF) or (buffer[i + 1].toInt() shl 8)
+        if (abs(sample.toShort().toInt()) > 1500) return true
+    }
+    return false
+}
+
+private fun canMatchRecording(duration: Int, buffer: ByteArray, lastAttempt: Int, matching: Boolean): Boolean =
+    duration >= 3 && buffer.isNotEmpty() && !matching && duration - lastAttempt >= 2
+
+private suspend fun searchRecognizedTrack(query: String): Innertube.SongItem? = try {
+    val searchResult = withContext(NzikDispatchers.DATA) {
+        Innertube.searchPage(
+            query = query,
+            params = Innertube.SearchFilter.Song.value,
+            fromMusicShelfRendererContent = Innertube.SongItem.Companion::from
+        )?.getOrNull()
+    }
+    searchResult?.items?.firstOrNull()
+} catch (cancelled: CancellationException) {
+    throw cancelled
+} catch (error: Exception) {
+    Timber.tag("MusicAudioSearchOverlay").w("Recognition search failed (%s)", error.javaClass.simpleName)
+    null
 }
 
 /** Presentation only; recording and network effects remain in the owning overlay. */
@@ -261,7 +267,7 @@ internal fun MusicAudioSearchContent(
         Spacer(modifier = Modifier.height(40.dp))
 
         if (isError) {
-            SearchOverlayError((state as FindUiState.Error).message, onDismiss, onRetry)
+            SearchOverlayError(state.message, onDismiss, onRetry)
         } else if (!isSuccess) {
             BasicText(
                 text = if (isListening) stringResource(R.string.recognition_listening_duration, duration) else stringResource(R.string.recognition_ready_message),

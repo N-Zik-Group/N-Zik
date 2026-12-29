@@ -159,41 +159,49 @@ internal fun <T : Innertube.Item> rememberItemsPageLoad(
     LaunchedEffect(state, hasProvider, isOnline, forceShimmer, state.continuationRetry) {
         val load = updatedProvider ?: return@LaunchedEffect
         if (!isOnline || forceShimmer || state.continuationFailed) return@LaunchedEffect
-        var retry = state.consumeContinuationRetry()
-        while (true) {
-            val page = snapshotFlow {
-                pageState.value?.takeIf {
-                    it.continuation != null && !updatedContinuationBlocked &&
-                        (retry || it.items.isNullOrEmpty() || updatedIsNearEnd())
-                }
-            }.first { it != null } ?: return@LaunchedEffect
-            val token = page.continuation ?: return@LaunchedEffect
-            if (!requestScope.isCurrent(context)) return@LaunchedEffect
-            retry = false
-            state.loadingMore = true
-            try {
-                val next = requestItemsPage(load, token)?.getOrNull()
-                if (!requestScope.isCurrent(context)) return@LaunchedEffect
-                if (next == null) {
-                    state.continuationFailed = true
-                    return@LaunchedEffect
-                }
-
-                val merged = withContext(NzikDispatchers.DATA) { page + next }
-                if (!requestScope.isCurrent(context)) return@LaunchedEffect
-                val repeated = next.continuation?.let { it == token || it in continuationState.completedTokens } == true
-                if (repeated) {
-                    pageState.value = merged.copy(continuation = token)
-                    state.continuationFailed = true
-                    return@LaunchedEffect
-                }
-                continuationState.completedTokens.add(token)
-                pageState.value = merged
-                delay(250) // Let the loaded rows reach the viewport before checking its end again.
-            } finally {
-                state.loadingMore = false
-            }
+        collectContinuations(state, pageState, load, { requestScope.isCurrent(context) }) { retry, page ->
+            !updatedContinuationBlocked && (retry || page.items.isNullOrEmpty() || updatedIsNearEnd())
         }
     }
     return state
+}
+
+private suspend fun <T : Innertube.Item> collectContinuations(
+    state: ItemsPageLoadState,
+    pageState: MutableState<Innertube.ItemsPage<T>?>,
+    load: suspend (String?) -> Result<Innertube.ItemsPage<T>?>?,
+    isCurrent: () -> Boolean,
+    shouldLoad: (Boolean, Innertube.ItemsPage<T>) -> Boolean,
+) {
+    var retry = state.consumeContinuationRetry()
+    while (true) {
+        val page = snapshotFlow {
+            pageState.value?.takeIf { it.continuation != null && shouldLoad(retry, it) }
+        }.first { it != null } ?: return
+        val token = page.continuation ?: return
+        if (!isCurrent()) return
+        retry = false
+        state.loadingMore = true
+        try {
+            val next = requestItemsPage(load, token)?.getOrNull()
+            if (!isCurrent()) return
+            if (next == null) {
+                state.continuationFailed = true
+                return
+            }
+            val merged = withContext(NzikDispatchers.DATA) { page + next }
+            if (!isCurrent()) return
+            val completed = state.continuationState.completedTokens
+            if (next.continuation?.let { it == token || it in completed } == true) {
+                pageState.value = merged.copy(continuation = token)
+                state.continuationFailed = true
+                return
+            }
+            completed.add(token)
+            pageState.value = merged
+            delay(250) // Let the loaded rows reach the viewport before checking its end again.
+        } finally {
+            state.loadingMore = false
+        }
+    }
 }

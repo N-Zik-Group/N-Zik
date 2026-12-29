@@ -339,7 +339,7 @@ class SearchResultHeaderActionsTest {
                 SearchResultHeaderActions(
                     onEditQuery = { clicks[0]++ },
                     filter = SearchResultFilterAction(onOpen = { clicks[1]++ }) {},
-                    onDisplay = if (showToggle.value) ({ clicks[2]++ }) else null,
+                    onDisplay = if (showToggle.value) { { clicks[2]++ } } else null,
                 )
             }
         }
@@ -370,7 +370,7 @@ class SearchResultHeaderActionsTest {
             ) {
                 SearchResultHeaderActions(
                     onEditQuery = {},
-                    onDisplay = if (showToggle.value) ({}) else null,
+                    onDisplay = if (showToggle.value) { {} } else null,
                     modifier = Modifier.testTag("search-result-actions"),
                 )
             }

@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
@@ -122,36 +123,6 @@ fun UnifiedSearchBar(
         }
     }
 
-    // +1 = the clear (X) bubble; 48dp bubble + 8dp spacing, 12dp bar-to-bubble gap
-    val bubbleCount = actionBubbles.size + 1
-    val bubbleAreaTarget = 12.dp + bubbleCount * 48.dp + (bubbleCount - 1) * 8.dp
-    // Resize before bubble entry, and after bubble exit, so the fixed-size circles
-    // never appear squashed against the moving bar edge.
-    val bubbleAreaWidth by animateDpAsState(
-        targetValue = if (isFocused) bubbleAreaTarget else 0.dp,
-        animationSpec = if (isFocused) tween(200) else tween(200, delayMillis = 250),
-        label = "unifiedSearchBarBubbleArea"
-    )
-    // Bubbles travel from below and beyond the trailing edge.
-    val bubbleEntryY = 64.dp
-    val bubbleSlide by animateDpAsState(
-        targetValue = if (isFocused) 0.dp else bubbleAreaTarget,
-        animationSpec = if (isFocused) tween(250, delayMillis = 200) else tween(250),
-        label = "unifiedSearchBarBubbleSlide"
-    )
-    val bubbleDrop by animateDpAsState(
-        targetValue = if (isFocused) 0.dp else bubbleEntryY,
-        animationSpec = if (isFocused) tween(250, delayMillis = 200) else tween(250),
-        label = "unifiedSearchBarBubbleDrop"
-    )
-    val bubbleAlpha by animateFloatAsState(
-        targetValue = if (isFocused) 1f else 0f,
-        // Entry: fade in at the trip start (a late fade hides the ascent).
-        // Exit: fade out over the last stretch, at the starting spot.
-        animationSpec = if (isFocused) tween(100, delayMillis = 200) else tween(100, delayMillis = 150),
-        label = "unifiedSearchBarBubbleAlpha"
-    )
-
     Row(
         modifier = modifier.fillMaxWidth().zIndex(1f),
         verticalAlignment = Alignment.CenterVertically,
@@ -212,51 +183,18 @@ fun UnifiedSearchBar(
 
                             Spacer(modifier = Modifier.width(12.dp))
 
-                            BasicTextField(
-                                value = input,
-                                onValueChange = { newValue ->
-                                    onInputChanged(
-                                        newValue.copy(
-                                            text = newValue.text,
-                                            selection = newValue.selection
-                                        )
-                                    )
+                            UnifiedQueryInput(
+                                input, onInputChanged, placeholderRes, glassBar, barSurface, barDarkness, textFieldTestTag,
+                                focusRequester = focusRequester,
+                                onFocused = {
+                                    isFocused = it
+                                    onFocused(it)
                                 },
-                                textStyle = typography().xs.semiBold.let {
-                                    if (glassBar) it.copy(color = glassPaneForeground(it.color, barSurface, TextContrast, barDarkness)) else it
-                                },
-                                singleLine = true,
-                                maxLines = 1,
-                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                                keyboardActions = KeyboardActions(onSearch = {
+                                onSearch = {
                                     onSearch()
                                     keyboardController?.hide()
                                     focusManager.clearFocus(force = true)
-                                }),
-                                cursorBrush = SolidColor(if (glassBar) glassPaneForeground(colorPalette().text, barSurface,
-                                    IconContrast, barDarkness, glyph = true) else colorPalette().text),
-                                decorationBox = { innerTextField ->
-                                    if (input.text.isEmpty()) {
-                                        BasicText(
-                                            text = stringResource(placeholderRes),
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            style = typography().xs.semiBold.secondary.let {
-                                                if (glassBar) it.copy(color = glassPaneForeground(it.color, barSurface, TextContrast, barDarkness)) else it
-                                            },
-                                        )
-                                    }
-
-                                    innerTextField()
                                 },
-                                modifier = (
-                                    if (textFieldTestTag != null) Modifier.weight(1f).testTag(textFieldTestTag)
-                                    else Modifier.weight(1f)
-                                    ).onFocusChanged { focused ->
-                                        isFocused = focused.isFocused
-                                        onFocused(focused.isFocused)
-                                    }
-                                    .focusRequester(focusRequester),
                             )
                         }
                     }
@@ -265,38 +203,134 @@ fun UnifiedSearchBar(
         }
 
         // Animate the bubble area's width while keeping each travelling bubble fixed-size.
-        Box(
-            modifier = Modifier
-                .align(Alignment.CenterVertically)
-                .width(bubbleAreaWidth),
-            contentAlignment = Alignment.CenterEnd,
-        ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier
-                    .offset { IntOffset(bubbleSlide.roundToPx(), bubbleDrop.roundToPx()) }
-                    .graphicsLayer { alpha = bubbleAlpha }
-                    .padding(start = 12.dp),
-            ) {
-                actionBubbles.forEach { bubble ->
-                    SearchBarBubbleButton(bubble, glassSettings)
-                }
+        SearchBarBubbles(isFocused, actionBubbles, glassSettings) {
+            onClear()
+            keyboardController?.hide()
+            focusManager.clearFocus(force = true)
+        }
+    }
+}
 
-                // X clears the query and closes the search: hides the keyboard and
-                // drops focus so the bar returns to its full-width resting state.
-                SearchBarBubbleButton(
-                    SearchBarBubble(
-                        iconRes = R.drawable.close,
-                        contentDescriptionRes = R.string.common_action_clear,
-                        onClick = {
-                            onClear()
-                            keyboardController?.hide()
-                            focusManager.clearFocus(force = true)
-                        },
-                    ),
-                    glassSettings,
+@Composable
+private fun RowScope.UnifiedQueryInput(
+    input: TextFieldValue,
+    onInputChanged: (TextFieldValue) -> Unit,
+    placeholderRes: Int,
+    glassBar: Boolean,
+    barSurface: Color,
+    barDarkness: Float,
+    textFieldTestTag: String?,
+    focusRequester: FocusRequester,
+    onFocused: (Boolean) -> Unit,
+    onSearch: () -> Unit,
+) {
+    BasicTextField(
+        value = input,
+        onValueChange = { newValue ->
+            onInputChanged(
+                newValue.copy(
+                    text = newValue.text,
+                    selection = newValue.selection
+                )
+            )
+        },
+        textStyle = typography().xs.semiBold.let {
+            if (glassBar) it.copy(color = glassPaneForeground(it.color, barSurface, TextContrast, barDarkness)) else it
+        },
+        singleLine = true,
+        maxLines = 1,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { onSearch() }),
+        cursorBrush = SolidColor(if (glassBar) glassPaneForeground(colorPalette().text, barSurface,
+            IconContrast, barDarkness, glyph = true) else colorPalette().text),
+        decorationBox = { innerTextField ->
+            if (input.text.isEmpty()) {
+                BasicText(
+                    text = stringResource(placeholderRes),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = typography().xs.semiBold.secondary.let {
+                        if (glassBar) it.copy(color = glassPaneForeground(it.color, barSurface, TextContrast, barDarkness)) else it
+                    },
                 )
             }
+
+            innerTextField()
+        },
+        modifier = (
+            if (textFieldTestTag != null) Modifier.weight(1f).testTag(textFieldTestTag)
+            else Modifier.weight(1f)
+            ).onFocusChanged { focused ->
+                onFocused(focused.isFocused)
+            }
+            .focusRequester(focusRequester),
+    )
+}
+
+@Composable
+private fun RowScope.SearchBarBubbles(
+    isFocused: Boolean,
+    actionBubbles: List<SearchBarBubble>,
+    glassSettings: GlassSettings,
+    onClear: () -> Unit,
+) {
+    // +1 = the clear (X) bubble; 48dp bubble + 8dp spacing, 12dp bar-to-bubble gap
+    val bubbleCount = actionBubbles.size + 1
+    val bubbleAreaTarget = 12.dp + bubbleCount * 48.dp + (bubbleCount - 1) * 8.dp
+    // Resize before bubble entry, and after bubble exit, so the fixed-size circles
+    // never appear squashed against the moving bar edge.
+    val bubbleAreaWidth by animateDpAsState(
+        targetValue = if (isFocused) bubbleAreaTarget else 0.dp,
+        animationSpec = if (isFocused) tween(200) else tween(200, delayMillis = 250),
+        label = "unifiedSearchBarBubbleArea"
+    )
+    // Bubbles travel from below and beyond the trailing edge.
+    val bubbleEntryY = 64.dp
+    val bubbleSlide by animateDpAsState(
+        targetValue = if (isFocused) 0.dp else bubbleAreaTarget,
+        animationSpec = if (isFocused) tween(250, delayMillis = 200) else tween(250),
+        label = "unifiedSearchBarBubbleSlide"
+    )
+    val bubbleDrop by animateDpAsState(
+        targetValue = if (isFocused) 0.dp else bubbleEntryY,
+        animationSpec = if (isFocused) tween(250, delayMillis = 200) else tween(250),
+        label = "unifiedSearchBarBubbleDrop"
+    )
+    val bubbleAlpha by animateFloatAsState(
+        targetValue = if (isFocused) 1f else 0f,
+        // Entry: fade in at the trip start (a late fade hides the ascent).
+        // Exit: fade out over the last stretch, at the starting spot.
+        animationSpec = if (isFocused) tween(100, delayMillis = 200) else tween(100, delayMillis = 150),
+        label = "unifiedSearchBarBubbleAlpha"
+    )
+
+    Box(
+        modifier = Modifier
+            .align(Alignment.CenterVertically)
+            .width(bubbleAreaWidth),
+        contentAlignment = Alignment.CenterEnd,
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .offset { IntOffset(bubbleSlide.roundToPx(), bubbleDrop.roundToPx()) }
+                .graphicsLayer { alpha = bubbleAlpha }
+                .padding(start = 12.dp),
+        ) {
+            actionBubbles.forEach { bubble ->
+                SearchBarBubbleButton(bubble, glassSettings)
+            }
+
+            // X clears the query and closes the search: hides the keyboard and
+            // drops focus so the bar returns to its full-width resting state.
+            SearchBarBubbleButton(
+                SearchBarBubble(
+                    iconRes = R.drawable.close,
+                    contentDescriptionRes = R.string.common_action_clear,
+                    onClick = onClear,
+                ),
+                glassSettings,
+            )
         }
     }
 }

@@ -1,5 +1,6 @@
 package app.n_zik.android.feature.search.screen.online
 
+import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,11 +28,24 @@ import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.settings.pauseSearchHistoryKey
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.innertube.requests.search.YouTubeSearchHistory
+import app.n_zik.innertube.commands.YouTubeAction
 import app.n_zik.innertube.requests.search.searchHistory
 
 private sealed interface Removal {
     class One(val query: String) : Removal
     data object All : Removal
+}
+
+private suspend fun YouTubeAction.updateSearchHistory(
+    command: Removal?,
+    previous: YouTubeSearchHistory?,
+    allowed: () -> Boolean,
+): YouTubeSearchHistory = withContext(NzikDispatchers.DATA) {
+    when (command) {
+        is Removal.One -> checkNotNull(previous).removeQuery(command.query)
+        Removal.All -> checkNotNull(previous).clear()
+        null -> searchHistory(allowed)
+    }
 }
 
 // Keep pending work at screen scope when the history scrolls out of the lazy viewport.
@@ -48,9 +62,7 @@ internal fun rememberRemoteSearchHistory(scope: ItemsPageScope, onSearch: (Strin
         var failure by remember { mutableStateOf<Int?>(null) }
         val allowed = remember(scope, context) {
             {
-                scope.searchWithAccount == true && scope.isCurrent(context) &&
-                    context.preferences.getBoolean(useLoginForSearchKey, true) &&
-                    !context.preferences.getBoolean(pauseSearchHistoryKey, false)
+                scope.permitsHistory(context)
             }
         }
         LaunchedEffect(revision) {
@@ -59,13 +71,7 @@ internal fun rememberRemoteSearchHistory(scope: ItemsPageScope, onSearch: (Strin
             snapshot = null
             failure = null
             try {
-                snapshot = withContext(NzikDispatchers.DATA) {
-                    when (command) {
-                        is Removal.One -> checkNotNull(previous).removeQuery(command.query)
-                        Removal.All -> checkNotNull(previous).clear()
-                        null -> account.searchHistory(allowed)
-                    }
-                }
+                snapshot = account.updateSearchHistory(command, previous, allowed)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
@@ -100,24 +106,50 @@ internal fun rememberRemoteSearchHistory(scope: ItemsPageScope, onSearch: (Strin
             )
         }
         val content: @Composable () -> Unit = {
-            val history = snapshot
-            val error = failure
-            when {
-                error != null -> CollectionRetryStatus(stringResource(error), onRetry = { revision++ })
-                history == null || confirmed != null -> InlineLoader(size = 48.dp)
-                else -> SearchHistorySection(
-                    visible = history.queries.isNotEmpty(),
-                    queries = history.queries,
-                    title = title,
-                    clearLabel = clear,
-                    canDelete = history::canRemove,
-                    clearAvailable = history.queries.any(history::canRemove),
-                    onQueryClick = onSearch,
-                    onQueryDelete = { confirm(Removal.One(it)) },
-                    onQueryDeleteAll = { confirm(Removal.All) },
-                )
-            }
+            RemoteHistoryContent(
+                history = snapshot,
+                error = failure,
+                busy = confirmed != null,
+                title = title,
+                clear = clear,
+                onRetry = { revision++ },
+                onSearch = onSearch,
+                confirm = ::confirm,
+            )
         }
         content
+    }
+}
+
+private fun ItemsPageScope.permitsHistory(context: Context): Boolean =
+searchWithAccount == true && isCurrent(context) &&
+    context.preferences.getBoolean(useLoginForSearchKey, true) &&
+    !context.preferences.getBoolean(pauseSearchHistoryKey, false)
+
+@Composable
+private fun RemoteHistoryContent(
+    history: YouTubeSearchHistory?,
+    error: Int?,
+    busy: Boolean,
+    title: String,
+    clear: String,
+    onRetry: () -> Unit,
+    onSearch: (String) -> Unit,
+    confirm: (Removal) -> Unit,
+) {
+    when {
+        error != null -> CollectionRetryStatus(stringResource(error), onRetry = onRetry)
+        history == null || busy -> InlineLoader(size = 48.dp)
+        else -> SearchHistorySection(
+            visible = history.queries.isNotEmpty(),
+            queries = history.queries,
+            title = title,
+            clearLabel = clear,
+            canDelete = history::canRemove,
+            clearAvailable = history.queries.any(history::canRemove),
+            onQueryClick = onSearch,
+            onQueryDelete = { confirm(Removal.One(it)) },
+            onQueryDeleteAll = { confirm(Removal.All) },
+        )
     }
 }

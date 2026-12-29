@@ -78,39 +78,8 @@ class AlbumInsightsViewModel(application: Application) : AndroidViewModel(applic
             }
 
             val deviceAlbum = isDeviceAlbumId(albumId)
-            val artist = withContext(NzikDispatchers.DATA) {
-                val authors = cleanPrefix(album.authorsText.orEmpty()).trim()
-                if (deviceAlbum) {
-                    authors.takeIf(String::isNotBlank)?.let {
-                        artistTable.allByNameIgnoreCase(it).singleOrNull { candidate -> isDeviceArtistId(candidate.id) }
-                    }
-                } else {
-                    val header = albumArtistId?.takeIf(String::isNotBlank)?.let { Artist(it, authors) }
-                    resolveAlbumCreditArtists(
-                        album.authorsText,
-                        listOfNotNull(header),
-                        getApplication<Application>().applicationContext.preferences
-                    ).singleOrNull()
-                }
-            }
-
-            // MusicBrainz-matched local albums carry an albumType ("Album", "Single",
-            // "EP", "Live", "Compilation", "Remix"); split on it so a local single/EP
-//
-            // lands in the same section as its online counterpart. Albums never matched
-            // against MusicBrainz have a null albumType and default to "Other albums".
-            val (localOtherAlbums, localSinglesAndEps) = withContext(NzikDispatchers.DATA) {
-                val artistName = album.authorsText?.trim().orEmpty()
-                if (artistName.isBlank()) {
-                    emptyList<Album>() to emptyList()
-                } else {
-                    val singleOrEpTypes = setOf("single", "ep")
-                    albumTable.getOtherAlbumsByArtistName(artistName, albumId, limit = Int.MAX_VALUE)
-                        .filter { !deviceAlbum || isDeviceAlbumId(it.id) }
-                        .partition { it.albumType?.lowercase() !in singleOrEpTypes }
-                }
-            }
-            val localAlbumsAll = localOtherAlbums + localSinglesAndEps
+            val artist = findAlbumArtist(album, albumArtistId, deviceAlbum)
+            val (localOtherAlbums, localSinglesAndEps) = relatedAlbums(album, albumId, deviceAlbum)
 
             val stats = withContext(NzikDispatchers.DATA) {
                 val likedSongs = tracks.count { it.likedAt != null }
@@ -133,68 +102,10 @@ class AlbumInsightsViewModel(application: Application) : AndroidViewModel(applic
 
             _state.value = localState
 
-            // Local library only tracks albums the user has already interacted with, so
-            // fetch the artist's YouTube Music page to fill in what's missing: full
-//
-            // albums go into "Other albums", singles/EPs into their own section
-            // (YTM bundles EPs with singles under "Singles & EPs", no way to split them).
-            val (missingAlbums, missingSinglesAndEps) = withContext(NzikDispatchers.DATA) {
-                val artistId = artist?.id?.removePrefix(MODIFIED_PREFIX)
-                    ?.takeIf { !deviceAlbum && it.isNotBlank() && !it.startsWith("local:") && !it.startsWith("LOCAL_ARTIST_") }
-                if (artistId == null) {
-                    Timber.tag("AlbumInsights").d(
-                        "missingAlbums skipped: no usable YouTube artist id (artist.id=${artist?.id})"
-                    )
-                    emptyList<Album>() to emptyList()
-                } else {
-                    val knownIds = localAlbumsAll.mapTo(mutableSetOf()) { it.id }
-                    val knownTitles = localAlbumsAll.mapNotNullTo(mutableSetOf()) {
-                        it.title?.let(::cleanPrefix)?.trim()?.lowercase()
-                    }
-
-                    fun mapSection(section: ArtistSection?): List<Album> = section
-                        ?.items
-                        ?.filterIsInstance<Innertube.AlbumItem>()
-                        ?.mapNotNull { item ->
-                            val id = item.info?.endpoint?.browseId
-                                ?.takeIf { it != albumId && it !in knownIds }
-                                ?: return@mapNotNull null
-                            val title = item.title
-                            if (title != null && cleanPrefix(title).trim().lowercase() in knownTitles) {
-                                return@mapNotNull null
-                            }
-                            Album(
-                                id = id,
-                                title = title,
-                                thumbnailUrl = item.thumbnail?.url,
-                                year = item.year,
-                                authorsText = album.authorsText
-                            )
-                        }
-                        ?.distinctBy { it.id }
-                        .orEmpty()
-
-                    val artistPageResult = YtMusic.getArtistPage(artistId)
-                    val artistPage = artistPageResult.getOrNull()
-                    val albumsSection = artistPage?.sections?.firstOrNull { it.title.equals("Albums", ignoreCase = true) }
-                    val singlesSection = artistPage?.sections?.firstOrNull { it.title.contains("Singles", ignoreCase = true) }
-
-                    val albumsResult = mapSection(albumsSection)
-                    val singlesResult = mapSection(singlesSection)
-
-                    Timber.tag("AlbumInsights").d(
-                        "missingAlbums: artistId=$artistId fetchSuccess=${artistPageResult.isSuccess} " +
-                            "sections=${artistPage?.sections?.map { it.title }} " +
-                            "localOther=${localOtherAlbums.size} localSingles=${localSinglesAndEps.size} " +
-                            "missing=${albumsResult.size} missingSingles=${singlesResult.size}"
-                    )
-                    if (artistPageResult.isFailure) {
-                        Timber.tag("AlbumInsights").e(artistPageResult.exceptionOrNull(), "getArtistPage failed")
-                    }
-
-                    albumsResult to singlesResult
-                }
-            }
+            // Offer local results immediately while the optional artist request runs.
+            val (missingAlbums, missingSinglesAndEps) = missingReleases(
+                albumId, album, artist, deviceAlbum, localOtherAlbums, localSinglesAndEps
+            )
 
             if (missingAlbums.isNotEmpty() || missingSinglesAndEps.isNotEmpty()) {
                 _state.value = localState.copy(
@@ -202,16 +113,111 @@ class AlbumInsightsViewModel(application: Application) : AndroidViewModel(applic
                     singlesAndEps = localSinglesAndEps + missingSinglesAndEps,
                 )
             }
-
-            // "Other albums"/"Singles & EPs" cards only get their rating badge once the
-            // user actually opens that specific album (AlbumScreen's own on-view sync) —
-//
-            // opening this Insights page must not itself fan out into fetching MusicBrainz
-//
-            // metadata for a dozen unrelated albums (missing=4 missingSingles=10 is not
-            // unusual), which is exactly the kind of bulk-fetch-on-a-single-view pattern
-//
-            // MusicBrainz's rate limiting is meant to discourage.
         }
     }
+
+    private suspend fun findAlbumArtist(album: Album, albumArtistId: String?, deviceAlbum: Boolean): Artist? =
+        withContext(NzikDispatchers.DATA) {
+            val authors = cleanPrefix(album.authorsText.orEmpty()).trim()
+            if (deviceAlbum) {
+                authors.takeIf(String::isNotBlank)?.let {
+                    artistTable.allByNameIgnoreCase(it).singleOrNull { candidate -> isDeviceArtistId(candidate.id) }
+                }
+            } else {
+                val header = albumArtistId?.takeIf(String::isNotBlank)?.let { Artist(it, authors) }
+                resolveAlbumCreditArtists(
+                    album.authorsText,
+                    listOfNotNull(header),
+                    getApplication<Application>().applicationContext.preferences
+                ).singleOrNull()
+            }
+        }
+
+    // Preserve the local MusicBrainz classification. Only opening a specific
+    // album should trigger its own rating request.
+    private suspend fun relatedAlbums(
+        album: Album,
+        albumId: String,
+        deviceAlbum: Boolean,
+    ): Pair<List<Album>, List<Album>> = withContext(NzikDispatchers.DATA) {
+        val artistName = album.authorsText?.trim().orEmpty()
+        if (artistName.isBlank()) {
+            emptyList<Album>() to emptyList()
+        } else {
+            val singleOrEpTypes = setOf("single", "ep")
+            albumTable.getOtherAlbumsByArtistName(artistName, albumId, limit = Int.MAX_VALUE)
+                .filter { !deviceAlbum || isDeviceAlbumId(it.id) }
+                .partition { it.albumType?.lowercase() !in singleOrEpTypes }
+        }
+    }
+
+    private suspend fun missingReleases(
+        albumId: String,
+        album: Album,
+        artist: Artist?,
+        deviceAlbum: Boolean,
+        localOtherAlbums: List<Album>,
+        localSinglesAndEps: List<Album>,
+    ): Pair<List<Album>, List<Album>> = withContext(NzikDispatchers.DATA) {
+        val artistId = artist?.id?.removePrefix(MODIFIED_PREFIX)
+            ?.takeIf { !deviceAlbum && it.isNotBlank() && !it.startsWith("local:") && !it.startsWith("LOCAL_ARTIST_") }
+        if (artistId == null) {
+            Timber.tag("AlbumInsights").d(
+                "missingAlbums skipped: no usable YouTube artist id (artist.id=${artist?.id})"
+            )
+            return@withContext emptyList<Album>() to emptyList()
+        }
+        val localAlbumsAll = localOtherAlbums + localSinglesAndEps
+        val knownIds = localAlbumsAll.mapTo(mutableSetOf()) { it.id }
+        val knownTitles = localAlbumsAll.mapNotNullTo(mutableSetOf()) {
+            it.title?.let(::cleanPrefix)?.trim()?.lowercase()
+        }
+        val artistPageResult = YtMusic.getArtistPage(artistId)
+        val artistPage = artistPageResult.getOrNull()
+        val albumsSection = artistPage?.sections?.firstOrNull { it.title.equals("Albums", ignoreCase = true) }
+        val singlesSection = artistPage?.sections?.firstOrNull { it.title.contains("Singles", ignoreCase = true) }
+
+        val albumsResult = missingInSection(albumsSection, albumId, album, knownIds, knownTitles)
+        val singlesResult = missingInSection(singlesSection, albumId, album, knownIds, knownTitles)
+
+        Timber.tag("AlbumInsights").d(
+            "missingAlbums: artistId=$artistId fetchSuccess=${artistPageResult.isSuccess} " +
+                "sections=${artistPage?.sections?.map { it.title }} " +
+                "localOther=${localOtherAlbums.size} localSingles=${localSinglesAndEps.size} " +
+                "missing=${albumsResult.size} missingSingles=${singlesResult.size}"
+        )
+        if (artistPageResult.isFailure) {
+            Timber.tag("AlbumInsights").e(artistPageResult.exceptionOrNull(), "getArtistPage failed")
+        }
+
+        albumsResult to singlesResult
+    }
+
+    private fun missingInSection(
+        section: ArtistSection?,
+        albumId: String,
+        album: Album,
+        knownIds: Set<String>,
+        knownTitles: Set<String>,
+    ): List<Album> = section
+        ?.items
+        ?.filterIsInstance<Innertube.AlbumItem>()
+        ?.mapNotNull { item ->
+            val id = item.info?.endpoint?.browseId
+                ?.takeIf { it != albumId && it !in knownIds }
+                ?: return@mapNotNull null
+            val title = item.title
+            if (title != null && cleanPrefix(title).trim().lowercase() in knownTitles) {
+                return@mapNotNull null
+            }
+            Album(
+                id = id,
+                title = title,
+                thumbnailUrl = item.thumbnail?.url,
+                year = item.year,
+                authorsText = album.authorsText
+            )
+        }
+        ?.distinctBy { it.id }
+        .orEmpty()
 }

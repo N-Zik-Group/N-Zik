@@ -23,22 +23,24 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+
 import app.n_zik.android.R
+import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.design.glass.backdrop.backdrops.rememberLayerBackdrop
-import app.n_zik.android.design.glass.material.surfaces.LocalSurfaceBackdropColor
+import app.n_zik.android.design.glass.feedback.LocalGlassRippleActive
 import app.n_zik.android.design.glass.material.capture.LocalGlassContainerBackdrop
 import app.n_zik.android.design.glass.material.capture.LocalGlassMaterialSource
+import app.n_zik.android.design.glass.material.surfaces.LocalSurfaceBackdropColor
 import app.n_zik.android.design.glass.policy.GlassArea
+import app.n_zik.android.design.loading.InlineCircularLoader
+import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.styling.thumbnailShape
+import app.n_zik.android.design.styling.typography
+import app.n_zik.android.feature.recognition.RecognizedTrack
 import app.n_zik.android.feature.search.components.overlay.searchOverlayAction
 import app.n_zik.android.feature.search.components.overlay.searchOverlayForegroundColor
 import app.n_zik.android.feature.search.components.overlay.searchOverlaySurface
 import app.n_zik.android.feature.search.components.overlay.searchOverlaySurfaceColor
-import app.n_zik.android.design.loading.InlineCircularLoader
-import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.feature.recognition.RecognizedTrack
-import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.styling.thumbnailShape
-import app.n_zik.android.design.styling.typography
 
 @Composable
 internal fun RecognizedTrackCard(
@@ -48,6 +50,7 @@ internal fun RecognizedTrackCard(
     onSearch: () -> Unit
 ) {
     val artworkShape = thumbnailShape()
+    val showHighlight = LocalGlassRippleActive.current
     val cardBackdrop = rememberLayerBackdrop()
     val cardFill = colorPalette().background2
     val cardSurface = searchOverlaySurfaceColor(cardFill, GlassArea.SettingsCards)
@@ -111,7 +114,7 @@ internal fun RecognizedTrackCard(
                     Box(
                         modifier = Modifier
                             .size(32.dp)
-                            .searchOverlayAction(CircleShape, colorPalette().accent, nativeIndication = false, onClick = onPlay),
+                            .searchOverlayAction(CircleShape, colorPalette().accent, nativeIndication = showHighlight, onClick = onPlay),
                         contentAlignment = Alignment.Center
                     ) {
                         if (isPlaying) {
@@ -130,7 +133,7 @@ internal fun RecognizedTrackCard(
                     }
                     Box(
                         modifier = Modifier
-                            .searchOverlayAction(RoundedCornerShape(10.dp), colorPalette().accent, nativeIndication = false, onClick = onSearch)
+                            .searchOverlayAction(RoundedCornerShape(10.dp), colorPalette().accent, nativeIndication = showHighlight, onClick = onSearch)
                             .padding(horizontal = 14.dp, vertical = 7.dp)
                     ) {
                         Text(

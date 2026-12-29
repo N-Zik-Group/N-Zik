@@ -1,5 +1,5 @@
 package app.n_zik.android.feature.search.results.screen
-import app.n_zik.android.design.layout.hideBarsInLandscapeMobile
+
 import android.annotation.SuppressLint
 import android.net.Uri
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -25,7 +25,6 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
@@ -33,7 +32,8 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import app.n_zik.android.R
-import app.n_zik.android.design.glass.controls.PageButtonFeedback
+import app.n_zik.android.design.layout.hideBarsInLandscapeMobile
+import app.n_zik.android.design.menu.dropdown.DropdownMenuItemFeedback
 import app.n_zik.android.design.menu.dropdown.GlassDropdownMenu
 import app.n_zik.android.design.menu.entries.menuSelectionSemantics
 import app.n_zik.android.app.navigation.dock.searchResultDockTabs
@@ -132,7 +132,7 @@ fun SearchResultScreen(
                                     ) {
                                         ContentType.entries.forEach { type ->
                                             val selected = type == filterContentType
-                                            PageButtonFeedback(false, true, RectangleShape, null) { feedback, source ->
+                                            DropdownMenuItemFeedback { feedback, source ->
                                                 DropdownMenuItem(
                                                     modifier = feedback.then(menuSelectionSemantics(selected)),
                                                     interactionSource = source,

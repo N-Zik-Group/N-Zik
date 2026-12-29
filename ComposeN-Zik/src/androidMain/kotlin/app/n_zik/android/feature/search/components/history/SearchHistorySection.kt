@@ -46,6 +46,7 @@ import app.n_zik.android.design.glass.controls.GlassControlOverflowColumn
 import app.n_zik.android.design.glass.controls.PageButton
 import app.n_zik.android.design.glass.material.indicators.glassOverflowFade
 import app.n_zik.android.design.glass.policy.GlassArea
+import app.n_zik.android.design.glass.policy.GlassSettings
 import app.n_zik.android.design.glass.policy.rememberGlassSettings
 import app.n_zik.android.design.glass.policy.usesGlassMaterial
 import app.n_zik.android.app.navigation.header.HeaderActionCanvasSize
@@ -101,6 +102,11 @@ fun SearchHistorySection(
                 rowCandidates.forEach { query ->
                     val matches = query in displayedQueries
                     val rowEnabled = canInteract && query in queries
+                    val runQuery: () -> Unit = {
+                        onQueryClick(query)
+                        keyboardController?.hide()
+                        focusManager.clearFocus(force = true)
+                    }
                     key(query) {
                         SearchHeaderVisibility(matches) {
                             GlassTitleActionRow(
@@ -108,22 +114,14 @@ fun SearchHistorySection(
                                 verticalPadding = 16.dp,
                                 contentPadding = PaddingValues(horizontal = 40.dp, vertical = 16.dp),
                                 hasTrailingActions = true,
-                                onClick = if (!rowEnabled) null else ({
-                                    onQueryClick(query)
-                                    keyboardController?.hide()
-                                    focusManager.clearFocus(force = true)
-                                }),
+                                onClick = runQuery.takeIf { rowEnabled },
                             ) {
                                 if (glassSettings.usesGlassMaterial(GlassArea.ActionButtons)) {
                                     GlassSectionActions(listOf(GlassSectionAction(
                                         icon = R.drawable.search_circle,
                                         contentDescription = query.takeIf { rowEnabled },
                                         enabled = rowEnabled,
-                                        onClick = {
-                                            onQueryClick(query)
-                                            keyboardController?.hide()
-                                            focusManager.clearFocus(force = true)
-                                        },
+                                        onClick = runQuery,
                                     )), settings = glassSettings)
                                 } else Spacer(
                                     modifier = Modifier
@@ -141,71 +139,99 @@ fun SearchHistorySection(
                                 if (shimmer) MeasuredMetadataPlaceholder(query, queryStyle, queryModifier)
                                 else BasicText(query, style = queryStyle, modifier = queryModifier)
 
-                                if (glassSettings.usesGlassMaterial(GlassArea.ActionButtons)) {
-                                    GlassSectionActions(
-                                        actions = buildList {
-                                            if (canDelete(query)) add(GlassSectionAction(
-                                                icon = R.drawable.trash,
-                                                contentDescription = stringResource(R.string.common_action_delete),
-                                                onLongClick = onQueryDeleteAll.takeIf { clearAvailable },
-                                                enabled = rowEnabled,
-                                                onClick = { onQueryDelete(query) },
-                                            ))
-                                            if (onQueryEdit != null) {
-                                                add(GlassSectionAction(
-                                                    icon = R.drawable.pencil,
-                                                    contentDescription = stringResource(R.string.search_title),
-                                                    enabled = rowEnabled,
-                                                    onClick = { onQueryEdit(query) },
-                                                ))
-                                            }
-                                        },
-                                        settings = glassSettings,
-                                    )
-                                } else {
-                                    if (canDelete(query)) NativeSectionIconAction(
-                                        icon = R.drawable.trash,
-                                        contentDescription = stringResource(R.string.common_action_delete),
-                                        canvasSize = HeaderActionCanvasSize,
-                                        color = colorPalette().textDisabled,
-                                        settings = glassSettings,
-                                        onClick = { onQueryDelete(query) },
-                                        onLongClick = onQueryDeleteAll.takeIf { clearAvailable },
-                                        enabled = rowEnabled,
-                                    )
-                                    if (onQueryEdit != null) {
-                                        NativeSectionIconAction(
-                                            icon = R.drawable.pencil,
-                                            contentDescription = stringResource(R.string.search_title),
-                                            canvasSize = HeaderActionCanvasSize,
-                                            color = colorPalette().textDisabled,
-                                            settings = glassSettings,
-                                            enabled = rowEnabled,
-                                            onClick = { onQueryEdit(query) },
-                                        )
-                                    }
-                                }
+                                HistoryQueryActions(
+                                    query, glassSettings, rowEnabled, clearAvailable,
+                                    canDelete, onQueryDelete, onQueryDeleteAll, onQueryEdit,
+                                )
                             }
                         }
                     }
                 }
                 if (clearAvailable && displayedQueries.isNotEmpty()) {
-                    val canClear = visible && queries.isNotEmpty() && !shimmer
-                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.Center) {
-                        PageButton(
-                            onClick = { if (canClear) onQueryDeleteAll() },
-                            enabled = canClear,
-                            settings = glassSettings,
-                            modifier = Modifier.testTag("search.history.clear.all"),
-                        ) {
-                            Text(
-                                clearLabel,
-                                style = typography().s.copy(color = LocalContentColor.current),
-                            )
-                        }
-                    }
+                    ClearHistoryAction(canInteract && queries.isNotEmpty(), clearLabel, glassSettings, onQueryDeleteAll)
                 }
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ClearHistoryAction(
+    canClear: Boolean,
+    clearLabel: String,
+    glassSettings: GlassSettings,
+    onQueryDeleteAll: () -> Unit,
+) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.Center) {
+        PageButton(
+            onClick = { if (canClear) onQueryDeleteAll() },
+            enabled = canClear,
+            settings = glassSettings,
+            modifier = Modifier.testTag("search.history.clear.all"),
+        ) {
+            Text(
+                clearLabel,
+                style = typography().s.copy(color = LocalContentColor.current),
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun HistoryQueryActions(
+    query: String,
+    glassSettings: GlassSettings,
+    rowEnabled: Boolean,
+    clearAvailable: Boolean,
+    canDelete: (String) -> Boolean,
+    onQueryDelete: (String) -> Unit,
+    onQueryDeleteAll: () -> Unit,
+    onQueryEdit: ((String) -> Unit)?,
+) {
+    if (glassSettings.usesGlassMaterial(GlassArea.ActionButtons)) {
+        GlassSectionActions(
+            actions = buildList {
+                if (canDelete(query)) add(GlassSectionAction(
+                    icon = R.drawable.trash,
+                    contentDescription = stringResource(R.string.common_action_delete),
+                    onLongClick = onQueryDeleteAll.takeIf { clearAvailable },
+                    enabled = rowEnabled,
+                    onClick = { onQueryDelete(query) },
+                ))
+                if (onQueryEdit != null) {
+                    add(GlassSectionAction(
+                        icon = R.drawable.pencil,
+                        contentDescription = stringResource(R.string.search_title),
+                        enabled = rowEnabled,
+                        onClick = { onQueryEdit(query) },
+                    ))
+                }
+            },
+            settings = glassSettings,
+        )
+    } else {
+        if (canDelete(query)) NativeSectionIconAction(
+            icon = R.drawable.trash,
+            contentDescription = stringResource(R.string.common_action_delete),
+            canvasSize = HeaderActionCanvasSize,
+            color = colorPalette().textDisabled,
+            settings = glassSettings,
+            onClick = { onQueryDelete(query) },
+            onLongClick = onQueryDeleteAll.takeIf { clearAvailable },
+            enabled = rowEnabled,
+        )
+        if (onQueryEdit != null) {
+            NativeSectionIconAction(
+                icon = R.drawable.pencil,
+                contentDescription = stringResource(R.string.search_title),
+                canvasSize = HeaderActionCanvasSize,
+                color = colorPalette().textDisabled,
+                settings = glassSettings,
+                enabled = rowEnabled,
+                onClick = { onQueryEdit(query) },
+            )
         }
     }
 }
