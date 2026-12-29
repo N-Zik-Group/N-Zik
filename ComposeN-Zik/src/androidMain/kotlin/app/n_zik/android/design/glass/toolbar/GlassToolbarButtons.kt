@@ -25,11 +25,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+
+import app.n_zik.android.app.navigation.header.TabToolBar
+import app.n_zik.android.app.navigation.tabs.toolbar.Button
+import app.n_zik.android.app.navigation.tabs.toolbar.EllipsisMenuComponent
+import app.n_zik.android.app.navigation.tabs.toolbar.RenderToolbarButtons
 import app.n_zik.android.design.glass.actions.GlassActionCellHeight
 import app.n_zik.android.design.glass.actions.GlassActionCellWidth
 import app.n_zik.android.design.glass.actions.GlassActionGroup
@@ -38,18 +42,15 @@ import app.n_zik.android.design.glass.actions.GlassActionIconSize
 import app.n_zik.android.design.glass.actions.GlassStandaloneActionSize
 import app.n_zik.android.design.glass.actions.LocalGlassActionGroupSurface
 import app.n_zik.android.design.glass.actions.glassActionFilmColor
-import app.n_zik.android.design.glass.backdrop.Backdrop
-import app.n_zik.android.design.glass.backdrop.backdrops.rememberCanvasBackdrop
 import app.n_zik.android.design.glass.controls.LiquidButton
 import app.n_zik.android.design.glass.feedback.glassGlobalIndication
-import app.n_zik.android.design.glass.material.surfaces.IconContrast
-import app.n_zik.android.design.glass.material.LocalGlassBackdrop
-import app.n_zik.android.design.glass.material.capture.LocalGlassContainerBackdrop
-import app.n_zik.android.design.glass.material.surfaces.effectiveSurfaceColor
+import app.n_zik.android.design.glass.material.capture.rememberGlassActionBackdrop
+import app.n_zik.android.design.glass.material.glassMaterial
 import app.n_zik.android.design.glass.material.indicators.glassActionGroupSeparators
+import app.n_zik.android.design.glass.material.surfaces.IconContrast
+import app.n_zik.android.design.glass.material.surfaces.effectiveSurfaceColor
 import app.n_zik.android.design.glass.material.surfaces.glassAreaContour
 import app.n_zik.android.design.glass.material.surfaces.glassFilmColor
-import app.n_zik.android.design.glass.material.glassMaterial
 import app.n_zik.android.design.glass.material.surfaces.glassPaneForeground
 import app.n_zik.android.design.glass.material.surfaces.surfaceBackdropColor
 import app.n_zik.android.design.glass.policy.GlassArea
@@ -58,16 +59,12 @@ import app.n_zik.android.design.glass.policy.forArea
 import app.n_zik.android.design.glass.policy.glassSurfaceDarkness
 import app.n_zik.android.design.glass.policy.rememberGlassSettings
 import app.n_zik.android.design.glass.policy.usesGlassMaterial
-import app.n_zik.android.app.navigation.header.TabToolBar
-import app.n_zik.android.app.navigation.tabs.toolbar.Button
-import app.n_zik.android.app.navigation.tabs.toolbar.EllipsisMenuComponent
-import app.n_zik.android.app.navigation.tabs.toolbar.RenderToolbarButtons
 import app.n_zik.android.design.icons.nativeControlIndication
 import app.n_zik.android.design.loading.InlineCircularLoader
-import app.n_zik.android.design.toolbar.ToolbarGlyph
-import app.n_zik.android.design.toolbar.toolbarInformation
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.uiRoundnessShape
+import app.n_zik.android.design.toolbar.ToolbarGlyph
+import app.n_zik.android.design.toolbar.toolbarInformation
 
 /** Individual toolbar controls use the same roundness policy as native short and long actions. */
 @Composable
@@ -248,7 +245,7 @@ fun GlassToolbarIcon(
     val style = LocalToolbarStyle.current ?: return false
     val holdAction = onLongClick ?: toolbarInformation(contentDescription)
     val holdLabel = onLongClickLabel ?: contentDescription
-    val backdrop = toolbarActionBackdrop()
+    val backdrop = rememberGlassActionBackdrop()
     val itemShape = toolbarItemShape(style.itemShape)
     val foreground = toolbarForeground(style, tint, enabled)
     val glyph: @Composable () -> Unit = {
@@ -303,14 +300,6 @@ private fun ToolbarItemGlyph(
     val iconSize = if (style.wide && !style.compact) (size - 8.dp).coerceIn(GlassActionIconSize, 24.dp) else GlassActionIconSize
     ToolbarGlyph(icon, contentDescription, Modifier.size(iconSize).then(if (modifierOnContainer || style.compact) Modifier else modifier),
         tint = if (enabled) foreground else foreground.copy(alpha = .5f), glyphKey = glyphKey)
-}
-
-@Composable
-internal fun toolbarActionBackdrop(): Backdrop {
-    val background = colorPalette().background0
-    val drawBackground: DrawScope.() -> Unit = remember(background) { { drawRect(background) } }
-    val fallback = rememberCanvasBackdrop(drawBackground)
-    return LocalGlassContainerBackdrop.current ?: LocalGlassBackdrop.current ?: fallback
 }
 
 /** Group cells inherit their capsule; only standalone controls composite another film. */

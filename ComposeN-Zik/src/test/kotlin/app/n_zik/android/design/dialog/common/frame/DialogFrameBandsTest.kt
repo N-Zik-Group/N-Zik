@@ -244,14 +244,12 @@ class DialogFrameBandsTest {
         listOf(false to false, true to false, false to true, true to true).forEach { (title, footer) ->
             composeRule.runOnIdle { bands.value = title to footer }
             composeRule.mainClock.advanceTimeByFrame()
-            listOf("dialogFrameHeader").forEach {
-                if (title) composeRule.onNodeWithTag(it).assertExists() else composeRule.onNodeWithTag(it).assertDoesNotExist()
-            }
+            val headerNode = composeRule.onNodeWithTag("dialogFrameHeader")
+            if (title) headerNode.assertExists() else headerNode.assertDoesNotExist()
             composeRule.onNodeWithTag("dialogFrameHeaderDivider").assertDoesNotExist()
             composeRule.onNodeWithTag("dialogFrameFooterDivider").assertDoesNotExist()
-            listOf("dialogFrameFooter").forEach {
-                if (footer) composeRule.onNodeWithTag(it).assertExists() else composeRule.onNodeWithTag(it).assertDoesNotExist()
-            }
+            val footerNode = composeRule.onNodeWithTag("dialogFrameFooter")
+            if (footer) footerNode.assertExists() else footerNode.assertDoesNotExist()
         }
     }
 

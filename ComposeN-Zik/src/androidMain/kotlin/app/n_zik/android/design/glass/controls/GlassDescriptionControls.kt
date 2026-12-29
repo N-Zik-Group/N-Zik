@@ -16,36 +16,37 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+
 import app.n_zik.android.R
-import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.glass.policy.GlassArea
-import app.n_zik.android.design.glass.policy.GlassSettings
 import app.n_zik.android.design.glass.actions.GlassStandaloneActionSize
 import app.n_zik.android.design.glass.actions.glassActionFilmColor
 import app.n_zik.android.design.glass.feedback.glassButtonFeedback
 import app.n_zik.android.design.glass.feedback.retainGlassButtonGesture
-import app.n_zik.android.design.glass.policy.forArea
-import app.n_zik.android.design.glass.policy.glassSurfaceDarkness
-import app.n_zik.android.design.glass.policy.isGlassMotionAllowed
-import app.n_zik.android.design.glass.material.surfaces.IconContrast
-import app.n_zik.android.design.glass.material.surfaces.TextContrast
 import app.n_zik.android.design.glass.material.capture.LocalGlassContainerBackdrop
 import app.n_zik.android.design.glass.material.capture.RenderedMaterialBackdrop
+import app.n_zik.android.design.glass.material.capture.rememberGlassActionBackdrop
+import app.n_zik.android.design.glass.material.surfaces.IconContrast
+import app.n_zik.android.design.glass.material.surfaces.TextContrast
 import app.n_zik.android.design.glass.material.surfaces.effectiveSurfaceColor
 import app.n_zik.android.design.glass.material.surfaces.glassAreaContour
 import app.n_zik.android.design.glass.material.surfaces.glassFilmColor
 import app.n_zik.android.design.glass.material.surfaces.glassPaneForeground
 import app.n_zik.android.design.glass.material.surfaces.surfaceBackdropColor
+import app.n_zik.android.design.glass.policy.GlassArea
+import app.n_zik.android.design.glass.policy.GlassSettings
+import app.n_zik.android.design.glass.policy.forArea
+import app.n_zik.android.design.glass.policy.glassSurfaceDarkness
+import app.n_zik.android.design.glass.policy.isGlassMotionAllowed
 import app.n_zik.android.design.glass.policy.rememberGlassSettings
-import app.n_zik.android.design.glass.toolbar.GlassToolbarIcon
-import app.n_zik.android.design.glass.toolbar.GlassToolbarRow
-import app.n_zik.android.design.glass.toolbar.toolbarActionBackdrop
-import app.n_zik.android.design.glass.toolbar.toolbarItemShape
 import app.n_zik.android.design.glass.policy.usesGlassContour
 import app.n_zik.android.design.glass.policy.usesGlassMaterial
+import app.n_zik.android.design.glass.toolbar.GlassToolbarIcon
+import app.n_zik.android.design.glass.toolbar.GlassToolbarRow
+import app.n_zik.android.design.glass.toolbar.toolbarItemShape
+import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.styling.semiBold
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.design.styling.semiBold
 
 /** Glass keeps the transparent mini-player glyph; Material retains its filled native badge. */
 @Composable
@@ -90,7 +91,7 @@ fun GlassDescriptionExpansion(
         val surface = effectiveSurfaceColor(surfaceBackdropColor(), glassFilmColor(actionSettings, film, menu = false))
         LiquidButton(
             onClick = onClick,
-            backdrop = toolbarActionBackdrop(),
+            backdrop = rememberGlassActionBackdrop(),
             modifier = modifier.padding(top = 8.dp),
             settings = actionSettings,
             filmColor = film,

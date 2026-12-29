@@ -1,5 +1,8 @@
 package app.n_zik.android.design.glass.actions
 
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
@@ -37,7 +40,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.layout
@@ -50,20 +52,17 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
-import kotlin.math.abs
-import kotlin.math.roundToInt
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+
 import app.n_zik.android.design.glass.artwork.GlassArtworkContent
 import app.n_zik.android.design.glass.backdrop.Backdrop
-import app.n_zik.android.design.glass.backdrop.backdrops.rememberCanvasBackdrop
 import app.n_zik.android.design.glass.feedback.GlassActionGroupMotionHost
 import app.n_zik.android.design.glass.feedback.LocalGlassGroupPressMotion
 import app.n_zik.android.design.glass.feedback.glassButtonFeedback
 import app.n_zik.android.design.glass.feedback.glassGroupPressMotion
 import app.n_zik.android.design.glass.feedback.retainGlassButtonGesture
-import app.n_zik.android.design.glass.material.LocalGlassBackdrop
-import app.n_zik.android.design.glass.material.capture.LocalGlassContainerBackdrop
+import app.n_zik.android.design.glass.material.capture.rememberGlassActionBackdrop
 import app.n_zik.android.design.glass.material.glassMaterial
 import app.n_zik.android.design.glass.material.indicators.glassActionGroupSeparators
 import app.n_zik.android.design.glass.material.surfaces.SurfaceForegroundContent
@@ -84,7 +83,6 @@ import app.n_zik.android.design.glass.policy.isGlassMotionAllowed
 import app.n_zik.android.design.glass.policy.usesGlassContour
 import app.n_zik.android.design.glass.policy.usesGlassMaterial
 import app.n_zik.android.design.glass.toolbar.toolbarItemShape
-import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.uiRoundnessShape
 
 private data class GlassGroupMenuMotion(
@@ -184,16 +182,6 @@ private fun rememberGroupTransition(
         transition.moveTo(targetShift, targetRightShift, transferred, motion && !singleMenuAction)
     }
     return transition
-}
-
-@Composable
-private fun rememberActionGroupBackdrop(): Backdrop {
-    val backgroundColor = colorPalette().background0
-    val drawBackground: DrawScope.() -> Unit = remember(backgroundColor) { { drawRect(backgroundColor) } }
-    // Home actions live inside the page capture. A themed canvas is safe to sample
-    // when no independent header backdrop is supplied, without capturing ourselves.
-    val fallbackBackdrop = rememberCanvasBackdrop(drawBackground)
-    return LocalGlassContainerBackdrop.current ?: LocalGlassBackdrop.current ?: fallbackBackdrop
 }
 
 @Composable
@@ -314,7 +302,7 @@ private class GlassGroupMenu(
 private fun rememberGroupPane(settings: GlassSettings, area: GlassArea, filmColor: Color?): GlassGroupPane {
     val cellSize = LocalGlassActionCellSize.current
     val shape = uiRoundnessShape()
-    val backdrop = rememberActionGroupBackdrop()
+    val backdrop = rememberGlassActionBackdrop()
     val actionFilm = filmColor ?: if (area == GlassArea.ActionButtons) glassActionFilmColor() else null
     val cellWidthPx = with(LocalDensity.current) { cellSize.width.toPx() }
     return remember(settings, area, shape, backdrop, actionFilm, cellSize, cellWidthPx) {
