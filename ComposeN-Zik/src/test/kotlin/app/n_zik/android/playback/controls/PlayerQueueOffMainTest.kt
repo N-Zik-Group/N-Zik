@@ -1,47 +1,35 @@
 package app.n_zik.android.playback.controls
 
+import java.util.concurrent.atomic.AtomicReference
+
 import android.content.Context
-import app.n_zik.android.R
-import app.n_zik.android.design.toast.Toaster
-import app.n_zik.android.design.toast.ToastRelay
-import io.mockk.mockkObject
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
-import java.util.concurrent.atomic.AtomicReference
 import io.mockk.Runs
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
+import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
-import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
-/**
- * Issue #606 H8 (+M10 at call sites that also feed `Song.asMediaItem` through here) --
- * `Player.addNext`/`enqueue` (`app.n_zik.android.utils.Player.kt`, legacy, out of scope for
- * editing per AD-4 tier 1) filter the incoming list through `excludeMediaItems`, which does up to
- * 3 `runBlocking` DB reads whenever the caller passes a non-null [Context]. Every legacy caller
- * used to pass that context straight through on whatever thread it was already on -- Main, for
- * every call site this lot fixes -- blocking the UI on those DB reads.
- *
- * [Player.addNextOffMain] / [Player.enqueueOffMain] are the caller-side fix: run the filtering on
- * `NzikDispatchers.DATA`, then call the legacy `addNext`/`enqueue` with `context = null` so its
- * own filtering branch is skipped (the list has already been filtered) and the queue mutation
- * itself happens exactly once. This test mocks the legacy `PlayerKt` top-level functions (the same
- * technique `ShufflerTest` uses for `forcePlayFromBeginning`) so it can assert, in isolation, that:
- * (1) the filtered list -- not the original -- is what reaches `addNext`/`enqueue`, (2) `context`
- * reaching `addNext`/`enqueue` is `null` (so `excludeMediaItems` cannot run a second time inside
- * it), and (3) the filtering step actually runs off the caller's thread.
- */
+import app.n_zik.android.R
+import app.n_zik.android.design.toast.ToastRelay
+import app.n_zik.android.design.toast.Toaster
+
+/** Selection filters run once on DATA before the live queue is edited. */
 class PlayerQueueOffMainTest {
 
     private fun mediaItem(id: String, title: String? = null) = MediaItem.Builder().setMediaId(id)
@@ -55,6 +43,22 @@ class PlayerQueueOffMainTest {
     @AfterEach
     fun teardown() {
         unmockkAll()
+    }
+
+    @Test
+    fun `playback preparation cleans each occurrence once and maps duplicates to the first track`() {
+        val items = List(2_000) { mediaItem("song-" + it % 50, title = "Track $it") }
+        var conversions = 0
+        val (queue, index) = preparePlaybackQueue(items, items.lastIndex) {
+            conversions++
+            it
+        }
+        assertEquals(items.size, conversions)
+        assertEquals(items.take(50), queue)
+        assertEquals(49, index)
+        assertSame(items[49], queue[index])
+        assertEquals(-1, preparePlaybackQueue(emptyList(), 0).second)
+        assertEquals(-1, preparePlaybackQueue(items.take(2), -1) { it }.second)
     }
 
     @Test
@@ -112,7 +116,7 @@ class PlayerQueueOffMainTest {
     }
 
     @Test
-    fun `addNextOffMain calls addNext with the filtered list and a null context`() = runBlocking {
+    fun `addNextOffMain calls addNext with the filtered list and a null context`() = runTest {
         val player = mockk<Player>(relaxed = true)
         val context = mockk<Context>()
         val original = listOf(mediaItem("a"), mediaItem("b"))
@@ -128,7 +132,7 @@ class PlayerQueueOffMainTest {
     }
 
     @Test
-    fun `enqueueOffMain appends only the filtered list`() = runBlocking {
+    fun `enqueueOffMain appends only the filtered list`() = runTest {
         mockkObject(ToastRelay)
         every {
             ToastRelay.successWithResourceIdentity(
@@ -145,6 +149,7 @@ class PlayerQueueOffMainTest {
         assertTrue(player.enqueueOffMain(original, context))
 
         verify(exactly = 1) { player.excludeMediaItems(original, context, reportAllExcluded = true) }
+        verify(exactly = 1) { player.playbackState }
         verify(exactly = 1) { player.addMediaItems(0, match { it.map(MediaItem::mediaId) == listOf("b") }) }
         verify(exactly = 1) {
             ToastRelay.successWithResourceIdentity(
@@ -154,7 +159,7 @@ class PlayerQueueOffMainTest {
     }
 
     @Test
-    fun `play next reports filtered count and idle enqueue reports published deduplicated count`() = runBlocking {
+    fun `play next reports filtered count and idle enqueue reports published deduplicated count`() = runTest {
         mockkObject(ToastRelay)
         every { ToastRelay.successWithPlural(any(), any(), any(), relayCount = false) } just Runs
         val player = mockk<Player>(relaxed = true)
@@ -186,7 +191,7 @@ class PlayerQueueOffMainTest {
     }
 
     @Test
-    fun `addNextOffMain runs excludeMediaItems off the caller's thread`() = runBlocking {
+    fun `addNextOffMain runs excludeMediaItems off the caller's thread`() = runTest {
         val player = mockk<Player>(relaxed = true)
         val context = mockk<Context>()
         val items = listOf(mediaItem("a"))
@@ -208,7 +213,7 @@ class PlayerQueueOffMainTest {
     }
 
     @Test
-    fun `enqueueOffMain runs excludeMediaItems off the caller's thread`() = runBlocking {
+    fun `enqueueOffMain runs excludeMediaItems off the caller's thread`() = runTest {
         val player = mockk<Player>(relaxed = true)
         val context = mockk<Context>()
         val items = listOf(mediaItem("a"))
@@ -230,7 +235,7 @@ class PlayerQueueOffMainTest {
     }
 
     @Test
-    fun `empty and filtered out selections do not mutate the queue`() = runBlocking {
+    fun `empty and filtered out selections do not mutate the queue`() = runTest {
         val player = mockk<Player>(relaxed = true)
         val context = mockk<Context>()
         val items = listOf(mediaItem("excluded"))
@@ -245,7 +250,7 @@ class PlayerQueueOffMainTest {
     }
 
     @Test
-    fun `queue edit targets the replacement player after filtering`() = runBlocking {
+    fun `queue edit targets the replacement player after filtering`() = runTest {
         val oldPlayer = mockk<Player>(relaxed = true)
         val replacement = mockk<Player>(relaxed = true)
         val activePlayer = AtomicReference(oldPlayer)

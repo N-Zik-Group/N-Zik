@@ -2,8 +2,6 @@ package app.n_zik.android.playback.controls
 
 import android.annotation.SuppressLint
 import android.content.Context
-import androidx.compose.ui.util.fastDistinctBy
-import androidx.compose.ui.util.fastMap
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -91,13 +89,7 @@ internal fun Player.launchForcePlayAtIndex(
     if (mediaItems.isEmpty()) return null
 
     return launchStoredDurationSelection(this) { selection ->
-        val cleanedMediaItems = mediaItems.fastMap(MediaItem::cleaned).fastDistinctBy(MediaItem::mediaId)
-        val targetMediaId = mediaItems.getOrNull(mediaItemIndex)?.cleaned?.mediaId
-        val foundIndex = if (targetMediaId != null) {
-            cleanedMediaItems.indexOfFirst { it.mediaId == targetMediaId }
-        } else {
-            -1
-        }
+        val (cleanedMediaItems, foundIndex) = preparePlaybackQueue(mediaItems, mediaItemIndex)
         val newIndex = if (foundIndex >= 0) {
             foundIndex
         } else {
