@@ -21,8 +21,8 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Install BeautifulSoup4 dependency
-        run: pip install beautifulsoup4 requests
+      - name: Install requests
+        run: pip install requests
 
       - uses: actions/checkout@v7
 
