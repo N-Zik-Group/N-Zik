@@ -39,9 +39,12 @@ import app.n_zik.android.components.settings.appearance.preview.submissions.requ
 import app.n_zik.android.components.settings.appearance.preview.submissions.submissionPreviewVariantSlots
 import app.n_zik.android.data.settings.colorPaletteNameKey
 import app.n_zik.android.data.settings.customColorKey
+import app.n_zik.android.data.settings.miniPlayerButtonOrderKey
 import app.n_zik.android.data.settings.playerActionBarButtonOrderKey
 import app.n_zik.android.data.settings.showButtonPlayerMenuKey
 import app.n_zik.android.data.settings.showTopActionsBarKey
+import app.n_zik.android.data.settings.statsExpandedKey
+import app.n_zik.android.data.settings.statsfornerdsKey
 import app.n_zik.android.design.glass.policy.GlassTintSource
 import app.n_zik.android.design.glass.policy.glassTintSourceKey
 import app.n_zik.android.design.theme.options.ColorPaletteName
@@ -62,6 +65,56 @@ import app.n_zik.android.feature.settings.components.ui.ToolbarSurface
 
 class ThemeSubmissionRegressionTest {
     @get:Rule val folder = TemporaryFolder()
+
+    @Test
+    fun `editing historical V3 validates old flags before omitting them from local and published revisions`() {
+        val current = defaultThemeAppearanceDocument(ThemeAppearanceV3)
+        val marker = "\"transparentActionBar\":"
+        val historical = current.replace(marker, "\"statsfornerds\":true,\"statsExpanded\":false,$marker")
+        val player = parseThemeAppearance(historical).getValue(ThemeCategory.PLAYER_AND_QUEUE).plain
+        assertEquals(true, player[statsfornerdsKey])
+        assertEquals(false, player[statsExpandedKey])
+        assertEquals(historical, compatibleThemeSubmissionDraftAppearance(historical))
+        assertEquals(current, themeAppearanceForPublication(historical, ThemeAppearanceV3))
+        for (version in listOf(100, 101)) {
+            val saved = localThemeAppearanceForVersion(historical, version)
+            assertEquals(current, saved)
+            assertEquals(101, themeAppearancePublicationMinimumVersionCode(saved))
+        }
+        for (invalid in listOf(
+            historical.replace("\"statsfornerds\":true", "\"statsfornerds\":1"),
+            historical.replace("\"statsExpanded\":false", "\"statsExpanded\":\"false\""),
+            historical.replace(marker, "\"futurePlayerOption\":true,$marker"),
+        )) {
+            assertNull(compatibleThemeSubmissionDraftAppearance(invalid))
+            assertThrows(IllegalArgumentException::class.java) { themeAppearanceForPublication(invalid, ThemeAppearanceV3) }
+            assertThrows(IllegalArgumentException::class.java) { localThemeAppearanceForVersion(invalid, 101) }
+        }
+    }
+
+    @Test
+    fun `publishing older players drops retired fields and keeps other action positions`() {
+        val preferences = mapOf(
+            statsfornerdsKey to true, statsExpandedKey to false, showTopActionsBarKey to false,
+            miniPlayerButtonOrderKey to """["play_pause","queue"]""", playerActionBarButtonOrderKey to """["lyrics","download"]""",
+        )
+        for (schema in 1..ThemeAppearanceV2) {
+            val encoded = encodeThemeAppearance(preferences, emptyMap<String, Any>(), schemaVersion = schema)
+            val source = if (schema == 1) encoded
+                .replace("\"buttonOrder\":[", "\"buttonOrder\":[\"video\",")
+                .replace("\"actionBarOrder\":[", "\"actionBarOrder\":[\"video\",") else encoded
+            val selected = selectThemeAppearanceCategories(source, setOf(ThemeCategory.PLAYER_AND_QUEUE))
+            val published = requireNotNull(themeAppearanceForPublication(selected, ThemeAppearanceV3))
+            assertFalse("statsfornerds" in published || "statsExpanded" in published || "\"video\"" in published)
+            val categories = parseThemeAppearance(published, allowEmptyCategories = false, advertisedMinVersionCode = 101)
+            assertEquals(setOf(ThemeCategory.PLAYER_AND_QUEUE), categories.keys)
+            val player = categories.getValue(ThemeCategory.PLAYER_AND_QUEUE).plain
+            assertEquals(preferences[miniPlayerButtonOrderKey], player[miniPlayerButtonOrderKey])
+            assertEquals(preferences[playerActionBarButtonOrderKey], player[playerActionBarButtonOrderKey])
+            assertEquals("""["none","none","none"]""", player[playerActionBarTopSlotsKey])
+            assertEquals(true, player[playerActionBarBottomAudioVideoKey])
+        }
+    }
 
     @Test
     fun compatibleSubsetCanSaveLocallyWithoutDeclaringSupportForV3Options() {

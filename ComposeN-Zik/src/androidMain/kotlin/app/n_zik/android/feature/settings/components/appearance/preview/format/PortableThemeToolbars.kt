@@ -40,9 +40,15 @@ private fun librarySortMenuLists() = mapOf(
 private fun PortableControlList.preferenceKeys(): List<String> =
     listOf(orderKey) + ids.map { visibilityPrefix + it + visibilitySuffix }
 
-internal fun stockLibraryToolbarKeys(): List<String> =
-    (libraryToolbarLists().values.flatMap { it.values } + LocalPlaylistToolbarSettingsDialog.portableList())
-        .flatMap(PortableControlList::preferenceKeys) + DockToolbarPreferences.orderKey
+internal fun stockLibraryToolbarKeys(includeLegacySize: Boolean = false): List<String> = buildList {
+    for (tabs in libraryToolbarLists().values) for (list in tabs.values) {
+        addAll(list.preferenceKeys())
+        // Display still inherits Size visibility when no explicit override exists.
+        if (includeLegacySize && "display" in list.ids) add(list.visibilityPrefix + "item_size" + list.visibilitySuffix)
+    }
+    addAll(LocalPlaylistToolbarSettingsDialog.portableList().preferenceKeys())
+    add(DockToolbarPreferences.orderKey)
+}
 
 internal fun stockSortMenuKeys(): List<String> =
     sortMenuLists().flatMap(PortableControlList::preferenceKeys)

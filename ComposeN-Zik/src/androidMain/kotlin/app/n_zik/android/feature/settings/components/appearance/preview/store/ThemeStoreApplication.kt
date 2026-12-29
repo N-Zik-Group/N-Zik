@@ -3,38 +3,20 @@ package app.n_zik.android.feature.settings.components.appearance.preview.store
 import android.content.SharedPreferences
 import androidx.core.content.edit
 
-import app.n_zik.android.data.settings.chromeCollapseDistanceKey
-import app.n_zik.android.data.settings.miniPlayerQualityKey
-import app.n_zik.android.data.settings.playerMenuQualityKey
-import app.n_zik.android.data.settings.playerTimelineQualityKey
-import app.n_zik.android.feature.settings.dialog.player.MiniPlayerButtonsSettingsDialog
 import app.n_zik.android.components.settings.appearance.preview.archive.BundledThemeId
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreCompatibility
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreTheme
 import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeLegacyMaxVersionCode
-import app.n_zik.android.feature.settings.components.appearance.preview.format.ThemeCategory
-import app.n_zik.android.feature.settings.components.appearance.preview.format.ThemeSettings
-import app.n_zik.android.feature.settings.components.appearance.preview.format.UseThemeDefault
-import app.n_zik.android.feature.settings.components.appearance.preview.format.portableBurgerKeys
-import app.n_zik.android.feature.settings.components.appearance.preview.format.portableLyricsKeys
-import app.n_zik.android.feature.settings.components.appearance.preview.format.stockDeviceSortVisibilityKeys
-import app.n_zik.android.feature.settings.components.appearance.preview.format.stockLibraryToolbarKeys
-import app.n_zik.android.feature.settings.components.appearance.preview.format.themeAppearancePublicationMinimumVersionCode
-import app.n_zik.android.feature.settings.components.appearance.preview.format.themeSchemaMinimumVersionCode
-import app.n_zik.android.feature.settings.components.ui.ToolbarAction
-import app.n_zik.android.feature.settings.components.ui.ToolbarSurface
-import app.n_zik.android.feature.player.components.actions.playerActionBarBottomAudioVideoKey
-import app.n_zik.android.feature.player.components.actions.playerActionBarTopSlotsKey
 import app.n_zik.android.data.settings.DataStoreUtils
 import app.n_zik.android.data.settings.Preference
 import app.n_zik.android.data.settings.actionExpandedKey
 import app.n_zik.android.data.settings.actionspacedevenlyKey
-import app.n_zik.android.data.settings.playbackFadeAudioDurationKey
 import app.n_zik.android.data.settings.albumCoverRotationKey
 import app.n_zik.android.data.settings.animatedGradientKey
 import app.n_zik.android.data.settings.applyFontPaddingKey
 import app.n_zik.android.data.settings.artistThumbnailRoundnessDpKey
 import app.n_zik.android.data.settings.buttonzoomoutKey
+import app.n_zik.android.data.settings.chromeCollapseDistanceKey
 import app.n_zik.android.data.settings.controlsExpandedKey
 import app.n_zik.android.data.settings.coverThumbnailAnimationKey
 import app.n_zik.android.data.settings.effectRotationKey
@@ -45,13 +27,17 @@ import app.n_zik.android.data.settings.hideStatusBarKey
 import app.n_zik.android.data.settings.lyricsCoverDimmingEnabledKey
 import app.n_zik.android.data.settings.lyricsCoverDimmingOpacityKey
 import app.n_zik.android.data.settings.m3eAlwaysShowShapesKey
+import app.n_zik.android.data.settings.miniPlayerQualityKey
 import app.n_zik.android.data.settings.miniQueueExpandedKey
 import app.n_zik.android.data.settings.multiFloatActionIconOffsetXkey
 import app.n_zik.android.data.settings.multiFloatActionIconOffsetYkey
 import app.n_zik.android.data.settings.nowPlayingIndicatorKey
+import app.n_zik.android.data.settings.playbackFadeAudioDurationKey
 import app.n_zik.android.data.settings.playerActionBarButtonOrderKey
 import app.n_zik.android.data.settings.playerActionBarFollowsTimelineKey
 import app.n_zik.android.data.settings.playerActionBarWidthKey
+import app.n_zik.android.data.settings.playerMenuQualityKey
+import app.n_zik.android.data.settings.playerTimelineQualityKey
 import app.n_zik.android.data.settings.queueDurationExpandedKey
 import app.n_zik.android.data.settings.rotatingAlbumCoverKey
 import app.n_zik.android.data.settings.showButtonPlayerLyricsKey
@@ -68,6 +54,21 @@ import app.n_zik.android.data.settings.titleExpandedKey
 import app.n_zik.android.data.settings.uiRoundnessDpKey
 import app.n_zik.android.data.settings.useSystemFontKey
 import app.n_zik.android.data.settings.visualizerCoverDimmingOpacityKey
+import app.n_zik.android.feature.player.components.actions.playerActionBarBottomAudioVideoKey
+import app.n_zik.android.feature.player.components.actions.playerActionBarTopSlotsKey
+import app.n_zik.android.feature.settings.components.appearance.preview.format.ThemeCategory
+import app.n_zik.android.feature.settings.components.appearance.preview.format.ThemeSettings
+import app.n_zik.android.feature.settings.components.appearance.preview.format.UseThemeDefault
+import app.n_zik.android.feature.settings.components.appearance.preview.format.clipAndLyricsAppearanceKeys
+import app.n_zik.android.feature.settings.components.appearance.preview.format.portableBurgerKeys
+import app.n_zik.android.feature.settings.components.appearance.preview.format.portableLyricsKeys
+import app.n_zik.android.feature.settings.components.appearance.preview.format.stockDeviceSortVisibilityKeys
+import app.n_zik.android.feature.settings.components.appearance.preview.format.stockLibraryToolbarKeys
+import app.n_zik.android.feature.settings.components.appearance.preview.format.themeAppearancePublicationMinimumVersionCode
+import app.n_zik.android.feature.settings.components.appearance.preview.format.themeSchemaMinimumVersionCode
+import app.n_zik.android.feature.settings.components.ui.ToolbarAction
+import app.n_zik.android.feature.settings.components.ui.ToolbarSurface
+import app.n_zik.android.feature.settings.dialog.player.MiniPlayerButtonsSettingsDialog
 
 internal enum class StoreGroup { Colors, PlayerAndQueue, Glass, Font, Navigation, PageLayout, Lyrics, Animations }
 
@@ -174,12 +175,14 @@ internal fun StoreAppearance.selectedSettings(
         if (StoreGroup.PageLayout in selection) addAll(Preference.libraryPresentationKeys)
         if (StoreGroup.Navigation in selection) {
             add(chromeCollapseDistanceKey)
-            addAll(stockLibraryToolbarKeys())
+            addAll(stockLibraryToolbarKeys(includeLegacySize = true))
             addAll(stockDeviceSortVisibilityKeys())
             addAll(DataStoreUtils.OPTIONAL_BURGER_MENU_SHORTCUTS.map(DataStoreUtils::burgerMenuToggleKey))
         }
         if (StoreGroup.PlayerAndQueue in selection) {
+            addAll(clipAndLyricsAppearanceKeys)
             addAll(MiniPlayerButtonsSettingsDialog.preferenceKeys())
+            add(showTopActionsBarKey)
             add(playerActionBarButtonOrderKey)
             add(actionspacedevenlyKey)
             add(playbackFadeAudioDurationKey)

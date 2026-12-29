@@ -1,6 +1,7 @@
 package app.n_zik.android.feature.settings.components.appearance.preview.format
 
 import kotlinx.serialization.json.JsonPrimitive
+
 import app.n_zik.android.data.settings.DEFAULT_HOLD_TO_SPEED_UP_RATE
 import app.n_zik.android.data.settings.DEFAULT_THUMBNAIL_SIZE_DP
 import app.n_zik.android.data.settings.DEFAULT_VIDEO_SUBTITLE_SIZE
@@ -219,7 +220,7 @@ internal fun ThemeFields.player(schemaVersion: Int) {
     playerPlaybackFields(schemaVersion)
     playerGestureFields()
     playerVisualFields(schemaVersion)
-    playerQueueFields()
+    playerQueueFields(schemaVersion)
     playerLyricFields(schemaVersion)
     miniPlayerFields(schemaVersion)
     playerLayoutFields()
@@ -319,19 +320,20 @@ private fun ThemeFields.playerVisualFields(schemaVersion: Int) {
     optional("thumbnailpause") { flag("thumbnailpause", thumbnailpauseKey, true) }
 }
 
-private fun ThemeFields.playerQueueFields() {
+private fun ThemeFields.playerQueueFields(schemaVersion: Int) {
     optional("cropVideoThumbnails") { flag("cropVideoThumbnails", cropVideoThumbnailsKey, true) }
     optional("showsongs") { option<SongsNumber>("showsongs", showsongsKey, SongsNumber.`2`) }
     optional("showalbumcover") { flag("showalbumcover", showalbumcoverKey, true) }
     optional("tapqueue") { flag("tapqueue", tapqueueKey, true) }
     optional("swipeUpQueue") { flag("swipeUpQueue", swipeUpQueueKey, true) }
-    optional("statsfornerds") { flag("statsfornerds", statsfornerdsKey, false) }
+    val includeLegacyStats = schemaVersion < ThemeAppearanceV3 || this !is ExportThemeFields
+    if (includeLegacyStats) optional(LEGACY_STATS_FIELD) { flag(LEGACY_STATS_FIELD, statsfornerdsKey, false) }
     optional("queueDurationExpanded") { flag("queueDurationExpanded", queueDurationExpandedKey, true) }
     optional("titleExpanded") { flag("titleExpanded", titleExpandedKey, true) }
     optional("timelineExpanded") { flag("timelineExpanded", timelineExpandedKey, true) }
     optional("controlsExpanded") { flag("controlsExpanded", controlsExpandedKey, true) }
     optional("miniQueueExpanded") { flag("miniQueueExpanded", miniQueueExpandedKey, true) }
-    optional("statsExpanded") { flag("statsExpanded", statsExpandedKey, true) }
+    if (includeLegacyStats) optional(LEGACY_EXPANDED_STATS_FIELD) { flag(LEGACY_EXPANDED_STATS_FIELD, statsExpandedKey, true) }
     optional("actionExpanded") { flag("actionExpanded", actionExpandedKey, true) }
     optional("showCoverThumbnailAnimation") { flag("showCoverThumbnailAnimation", showCoverThumbnailAnimationKey, false) }
     optional("coverThumbnailAnimation") { option<ThumbnailCoverType>("coverThumbnailAnimation", coverThumbnailAnimationKey, ThumbnailCoverType.Vinyl) }

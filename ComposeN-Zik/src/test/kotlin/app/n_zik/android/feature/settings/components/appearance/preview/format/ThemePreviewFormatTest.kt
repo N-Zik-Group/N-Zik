@@ -8,71 +8,73 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-import app.n_zik.android.feature.home.screen.feed.sections.showHomeHistoryKey
-import app.n_zik.android.feature.home.screen.feed.sections.showQuickAccessKey
-import app.n_zik.android.data.settings.quickPicksSectionOrderKey
-import app.n_zik.android.design.theme.options.FontType
-import app.n_zik.android.design.styling.typographyOf
-import app.n_zik.android.data.settings.fontTypeKey
+import app.n_zik.android.app.navigation.dock.DockToolbarPreferences
+import app.n_zik.android.components.settings.appearance.preview.archive.defaultThemeAppearanceDocument
+import app.n_zik.android.data.settings.DataStoreUtils
+import app.n_zik.android.data.settings.Preference
 import app.n_zik.android.data.settings.actionExpandedKey
-import app.n_zik.android.data.settings.showNextSongsInPlayerKey
-import app.n_zik.android.data.settings.useSystemFontKey
-import app.n_zik.android.design.glass.policy.GlassArea
-import app.n_zik.android.design.glass.policy.GlassQuality
-import app.n_zik.android.design.glass.policy.glassProfileDefaults
-import app.n_zik.android.design.glass.policy.glassSettingsFromPreferences
-import app.n_zik.android.design.glass.policy.glassEnabledKey
+import app.n_zik.android.data.settings.autoHideLyricsButtonsKey
+import app.n_zik.android.data.settings.autoHideVideoButtonsKey
+import app.n_zik.android.data.settings.blackBackgroundForVisThumbnailKey
+import app.n_zik.android.data.settings.chromeCollapseDistanceKey
 import app.n_zik.android.data.settings.colorPaletteModeKey
 import app.n_zik.android.data.settings.colorPaletteNameKey
-import app.n_zik.android.data.settings.hideStatusBarKey
 import app.n_zik.android.data.settings.customThemeDark_Background0Key
-import app.n_zik.android.data.settings.lyricsFontSizeKey
-import app.n_zik.android.data.settings.lyricsSizeKey
-import app.n_zik.android.data.settings.lyricsTypeKey
-import app.n_zik.android.data.settings.miniPlayerButtonOrderKey
-import app.n_zik.android.feature.player.options.PlayerOpeningMode
+import app.n_zik.android.data.settings.floatActionIconOffsetXkey
+import app.n_zik.android.data.settings.fontTypeKey
+import app.n_zik.android.data.settings.hideStatusBarKey
 import app.n_zik.android.data.settings.holdToSpeedUpKey
 import app.n_zik.android.data.settings.holdToSpeedUpRateKey
-import app.n_zik.android.data.settings.playbackFadeAudioDurationKey
-import app.n_zik.android.data.settings.chromeCollapseDistanceKey
-import app.n_zik.android.data.settings.miniPlayerQualityKey
-import app.n_zik.android.data.settings.playerMenuQualityKey
-import app.n_zik.android.data.settings.playerTimelineQualityKey
-import app.n_zik.android.data.settings.playerOpeningModeKey
-import app.n_zik.android.data.settings.playerLastModeWasVideoKey
-import app.n_zik.android.data.settings.nowPlayingIndicatorKey
-import app.n_zik.android.data.settings.playlistindicatorKey
-import app.n_zik.android.data.settings.Preference
-import app.n_zik.android.data.settings.playerBackdropKey
-import app.n_zik.android.data.settings.floatActionIconOffsetXkey
-import app.n_zik.android.data.settings.showMiniPlayerAudioOutputKey
-import app.n_zik.android.data.settings.uiRoundnessDpKey
-import app.n_zik.android.data.settings.homeTabsOrderKey
 import app.n_zik.android.data.settings.homeSongsHistorySortMenuOrderKey
 import app.n_zik.android.data.settings.homeSongsHistoryToolbarOrderKey
 import app.n_zik.android.data.settings.homeSongsOrderKey
-import app.n_zik.android.data.settings.showHistoryPlaylistKey
-import app.n_zik.android.data.settings.playerActionBarButtonOrderKey
-import app.n_zik.android.data.settings.thumbnailSizeDpKey
-import app.n_zik.android.data.settings.thumbnailSizeLDpKey
-import app.n_zik.android.data.settings.DataStoreUtils
-import app.n_zik.android.app.navigation.dock.DockToolbarPreferences
-import app.n_zik.android.design.glass.policy.glassBlurKey
-import app.n_zik.android.design.glass.policy.glassJellyEnabledKey
-import app.n_zik.android.data.settings.navigationBarPositionKey
-import app.n_zik.android.data.settings.m3eAlwaysShowShapesKey
-import app.n_zik.android.data.settings.blackBackgroundForVisThumbnailKey
+import app.n_zik.android.data.settings.homeTabsOrderKey
 import app.n_zik.android.data.settings.lyricsCoverDimmingEnabledKey
 import app.n_zik.android.data.settings.lyricsCoverDimmingOpacityKey
+import app.n_zik.android.data.settings.lyricsFontSizeKey
+import app.n_zik.android.data.settings.lyricsSizeKey
+import app.n_zik.android.data.settings.lyricsTypeKey
+import app.n_zik.android.data.settings.m3eAlwaysShowShapesKey
+import app.n_zik.android.data.settings.miniPlayerButtonOrderKey
+import app.n_zik.android.data.settings.miniPlayerQualityKey
+import app.n_zik.android.data.settings.navigationBarPositionKey
+import app.n_zik.android.data.settings.nowPlayingIndicatorKey
+import app.n_zik.android.data.settings.playbackFadeAudioDurationKey
+import app.n_zik.android.data.settings.playerActionBarButtonOrderKey
+import app.n_zik.android.data.settings.playerBackdropKey
+import app.n_zik.android.data.settings.playerLastModeWasVideoKey
+import app.n_zik.android.data.settings.playerMenuQualityKey
+import app.n_zik.android.data.settings.playerOpeningModeKey
+import app.n_zik.android.data.settings.playerTimelineQualityKey
+import app.n_zik.android.data.settings.playlistindicatorKey
+import app.n_zik.android.data.settings.quickPicksSectionOrderKey
+import app.n_zik.android.data.settings.showHistoryPlaylistKey
+import app.n_zik.android.data.settings.showMiniPlayerAudioOutputKey
+import app.n_zik.android.data.settings.showNextSongsInPlayerKey
+import app.n_zik.android.data.settings.statsExpandedKey
+import app.n_zik.android.data.settings.statsfornerdsKey
+import app.n_zik.android.data.settings.thumbnailSizeDpKey
+import app.n_zik.android.data.settings.thumbnailSizeLDpKey
+import app.n_zik.android.data.settings.uiRoundnessDpKey
+import app.n_zik.android.data.settings.useSystemFontKey
 import app.n_zik.android.data.settings.videoQualityKey
 import app.n_zik.android.data.settings.videoSubtitleBackgroundKey
 import app.n_zik.android.data.settings.videoSubtitleLanguageKey
-import app.n_zik.android.data.settings.autoHideLyricsButtonsKey
-import app.n_zik.android.data.settings.autoHideVideoButtonsKey
 import app.n_zik.android.data.settings.videoSubtitleSizeKey
 import app.n_zik.android.data.settings.videoSubtitlesEnabledKey
 import app.n_zik.android.data.settings.visualizerCoverDimmingOpacityKey
-import app.n_zik.android.components.settings.appearance.preview.archive.defaultThemeAppearanceDocument
+import app.n_zik.android.design.glass.policy.GlassArea
+import app.n_zik.android.design.glass.policy.GlassQuality
+import app.n_zik.android.design.glass.policy.glassBlurKey
+import app.n_zik.android.design.glass.policy.glassEnabledKey
+import app.n_zik.android.design.glass.policy.glassJellyEnabledKey
+import app.n_zik.android.design.glass.policy.glassProfileDefaults
+import app.n_zik.android.design.glass.policy.glassSettingsFromPreferences
+import app.n_zik.android.design.styling.typographyOf
+import app.n_zik.android.design.theme.options.FontType
+import app.n_zik.android.feature.home.screen.feed.sections.showHomeHistoryKey
+import app.n_zik.android.feature.home.screen.feed.sections.showQuickAccessKey
+import app.n_zik.android.feature.player.options.PlayerOpeningMode
 import app.n_zik.android.feature.settings.components.appearance.preview.rendering.ThemePreviewPlayerActionScenarios
 import app.n_zik.android.feature.settings.components.appearance.preview.rendering.themePreviewPreferences
 import app.n_zik.android.feature.settings.components.appearance.preview.store.StoreGroup
@@ -80,6 +82,24 @@ import app.n_zik.android.feature.settings.components.appearance.preview.store.to
 import app.n_zik.android.feature.settings.components.appearance.preview.submissions.submissionMinimumVersionCode
 
 class ThemePreviewFormatTest {
+    @Test
+    fun `V3 excludes retired statistics even for saved values while older exports retain them`() {
+        val empty = emptyMap<String, Any>()
+        val custom = mapOf(statsfornerdsKey to true, statsExpandedKey to false)
+        for (preferences in listOf(empty, custom)) {
+            val current = encodeThemeAppearance(preferences, empty, schemaVersion = ThemeAppearanceV3)
+            assertFalse("statsfornerds" in current)
+            assertFalse("statsExpanded" in current)
+            assertTrue(actionExpandedKey in parseThemeAppearance(current).getValue(ThemeCategory.PLAYER_AND_QUEUE).plain)
+            for (schema in 1..ThemeAppearanceV2) {
+                val legacy = encodeThemeAppearance(preferences, empty, schemaVersion = schema)
+                val values = parseThemeAppearance(legacy).getValue(ThemeCategory.PLAYER_AND_QUEUE).plain
+                assertEquals(preferences[statsfornerdsKey] ?: false, values[statsfornerdsKey])
+                assertEquals(preferences[statsExpandedKey] ?: true, values[statsExpandedKey])
+            }
+        }
+    }
+
     @Test
     fun `V3 preserves Home activity sections and their custom order`() {
         val plain = mapOf(
