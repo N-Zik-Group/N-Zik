@@ -1,6 +1,7 @@
 package app.n_zik.android.design.dialog.common.cover
 
 import java.io.File
+
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -41,11 +42,23 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import timber.log.Timber
+
 import app.n_zik.android.R
+import app.n_zik.android.core.coil.ImageCacheFactory
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.images.keepsOriginalArtwork
+import app.n_zik.android.data.images.ownedCoverMutationMutex
+import app.n_zik.android.data.images.restoreOwnedCover
+import app.n_zik.android.data.metadata.MODIFIED_PREFIX
+import app.n_zik.android.data.metadata.cleanPrefix
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.profiles.preferences.isLegacyStorageShared
+import app.n_zik.android.data.profiles.storage.ProfileDataItem
+import app.n_zik.android.data.profiles.storage.coversDir
 import app.n_zik.android.design.dialog.common.frame.ButtonRow
 import app.n_zik.android.design.dialog.common.frame.DialogButton
 import app.n_zik.android.design.dialog.common.presence.dialogInputEnabled
-import app.n_zik.android.feature.library.songs.dialog.library.RenameDialog
 import app.n_zik.android.design.glass.dialog.GlassDialogOutlinedButton
 import app.n_zik.android.design.glass.dialog.glassDialogButtonBackground
 import app.n_zik.android.design.glass.dialog.glassDialogButtonBorder
@@ -53,22 +66,11 @@ import app.n_zik.android.design.image.CoverImageExport
 import app.n_zik.android.design.image.CoverImageExportActivity
 import app.n_zik.android.design.image.PickedImageEditor
 import app.n_zik.android.design.image.PreparedImage
-import app.n_zik.android.data.images.keepsOriginalArtwork
-import app.n_zik.android.data.images.ownedCoverMutationMutex
-import app.n_zik.android.data.images.restoreOwnedCover
-import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.data.database.Database
-import app.n_zik.android.data.metadata.MODIFIED_PREFIX
-import app.n_zik.android.data.metadata.cleanPrefix
-import app.n_zik.android.data.profiles.storage.ProfileDataItem
-import app.n_zik.android.data.profiles.storage.coversDir
-import app.n_zik.android.data.profiles.preferences.isLegacyStorageShared
-import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.surfaceColor
 import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.design.toast.Toaster
+import app.n_zik.android.feature.library.songs.dialog.library.RenameDialog
 
 internal data class CoverEditTarget(
     val id: String,
@@ -153,14 +155,55 @@ abstract class StagedCoverDialog internal constructor(
             return
         }
         val edited = draft?.takeIf { it.uri.toString() == newValue }
+        val update = CoverUpdate(selected, profileId, token, edited)
         val customApply = applyDraft
         if (customApply != null) {
+            update.applyCustom(newValue, customApply)
+            return
+        }
+        val remoteCover = if (edited == null) {
+            parseCoverAddress(newValue, selected) ?: return
+        } else null
+        update.submit(remoteCover)
+    }
+
+    private fun parseCoverAddress(newValue: String, selected: CoverEditTarget): String? {
+        super.onSet(newValue)
+        if (errorMessage.isNotEmpty()) return null
+        val address = newValue.trim()
+        if (address == cleanPrefix(selected.currentUrl.orEmpty())) {
+            hideDialog()
+            return null
+        }
+        if (isTemporaryImageUri(context, address)) return null
+        val parsed = address.toHttpUrlOrNull()
+        if (parsed == null) {
+            errorMessage = context.getString(R.string.common_validation_invalid_input)
+            return null
+        }
+        return parsed.toString()
+    }
+
+    private inner class CoverUpdate(
+        private val selected: CoverEditTarget,
+        private val profileId: String,
+        token: Int,
+        private val edited: PreparedImage?,
+    ) {
+        private val isCurrent = { current(token, selected.id, profileId) }
+        private var replacedFile: File? = null
+        private var previousBytes: ByteArray? = null
+        private var committed = false
+
+        fun applyCustom(
+            newValue: String,
+            customApply: suspend (CoverEditTarget, Uri, () -> Boolean) -> Boolean,
+        ) {
             val remote = if (allowRemoteImport) httpsCoverUri(newValue) else null
             if (edited == null && remote == null) return
             saving = true
             scope.launch {
                 try {
-                    val isCurrent = { current(token, selected.id, profileId) }
                     val applied = if (edited != null) {
                         customApply(selected, edited.uri, isCurrent)
                     } else {
@@ -182,99 +225,95 @@ abstract class StagedCoverDialog internal constructor(
                     saving = false
                 }
             }
-            return
         }
-        val remoteCover = if (edited != null) null else {
-            super.onSet(newValue)
-            if (errorMessage.isNotEmpty()) return
-            val address = newValue.trim()
-            if (address == cleanPrefix(selected.currentUrl.orEmpty())) {
+
+        fun submit(remoteCover: String?) {
+            saving = true
+            scope.launch {
+                if (remoteCover != null && !validateRemoteCover(remoteCover)) return@launch
+                ownedCoverMutationMutex.withLock { persist(remoteCover) }
+            }
+        }
+
+        private suspend fun validateRemoteCover(remoteCover: String): Boolean {
+            try {
+                PickedImageEditor.prepareSource(context, Uri.parse(remoteCover)).close()
+                return true
+            } catch (cancelled: CancellationException) {
+                saving = false
+                throw cancelled
+            } catch (error: Exception) {
+                Timber.tag("StagedCoverDialog").w(error, "Could not validate the remote cover")
+                if (isCurrent()) {
+                    errorMessage = context.getString(R.string.common_validation_invalid_input)
+                }
+                saving = false
+                return false
+            }
+        }
+
+        private suspend fun persist(remoteCover: String?) {
+            try {
+                val permanent = preparePermanent(remoteCover) ?: run {
+                    Toaster.e(R.string.metadata_save_failed)
+                    return
+                }
+                if (!isCurrent()) return
+                commit(permanent)
+                Toaster.done()
                 hideDialog()
-                return
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Timber.tag("StagedCoverDialog").e(error, "Could not apply edited cover")
+                Toaster.e(R.string.metadata_save_failed)
+            } finally {
+                if (!committed) restorePreviousCover()
+                saving = false
             }
-            if (isTemporaryImageUri(context, address)) return
-            val parsed = address.toHttpUrlOrNull()
-            if (parsed == null) {
-                errorMessage = context.getString(R.string.common_validation_invalid_input)
-                return
-            }
-            parsed.toString()
         }
-        saving = true
-        scope.launch {
-            if (remoteCover != null) {
-                try {
-                    PickedImageEditor.prepareSource(context, Uri.parse(remoteCover)).close()
-                } catch (cancelled: CancellationException) {
-                    saving = false
-                    throw cancelled
-                } catch (error: Exception) {
-                    Timber.tag("StagedCoverDialog").w(error, "Could not validate the remote cover")
-                    if (current(token, selected.id, profileId)) {
-                        errorMessage = context.getString(R.string.common_validation_invalid_input)
-                    }
-                    saving = false
-                    return@launch
+
+        private suspend fun preparePermanent(remoteCover: String?): String? = withContext(NzikDispatchers.DATA) {
+            if (!isCurrent()) return@withContext null
+            if (edited == null) remoteCover else {
+                check(!isLegacyStorageShared(context, profileId, ProfileDataItem.IMAGES)) {
+                    "The historical shared cover directory is still protected"
+                }
+                val directory = coversDir(context, profileId)
+                val extension = if (keepsOriginalArtwork(context)) edited.file.extension else "jpg"
+                val file = File(directory, "cover_${selected.id}.$extension").canonicalFile
+                require(file.parentFile == directory.canonicalFile)
+                previousBytes = file.takeIf(File::exists)?.readBytes()
+                replacedFile = file
+                requireNotNull(save)(context, edited.uri, file, directory.name, file.name)?.toString()
+            }
+        }
+
+        private suspend fun commit(permanent: String) {
+            withContext(NonCancellable + NzikDispatchers.DATA) {
+                Database.transaction {
+                    check(isCurrent()) { "Cover target changed" }
+                    selected.update(this, "$MODIFIED_PREFIX$permanent")
+                }
+                committed = true
+                for (quality in ImageCacheFactory.NetworkQuality.entries) {
+                    ImageCacheFactory.clearCacheForKey(permanent, quality)
+                    Uri.parse(permanent).path?.let { ImageCacheFactory.clearCacheForKey(it, quality) }
                 }
             }
-            ownedCoverMutationMutex.withLock {
-                var replacedFile: File? = null
-                var previousBytes: ByteArray? = null
-                var committed = false
+        }
+
+        private suspend fun restorePreviousCover() {
+            val file = replacedFile ?: return
+            withContext(NonCancellable + NzikDispatchers.DATA) {
                 try {
-                    val permanent = withContext(NzikDispatchers.DATA) {
-                        if (!current(token, selected.id, profileId)) return@withContext null
-                        if (edited == null) remoteCover else {
-                            check(!isLegacyStorageShared(context, profileId, ProfileDataItem.IMAGES)) {
-                                "The historical shared cover directory is still protected"
-                            }
-                            val directory = coversDir(context, profileId)
-                            val extension = if (keepsOriginalArtwork(context)) edited.file.extension else "jpg"
-                            val file = File(directory, "cover_${selected.id}.$extension").canonicalFile
-                            require(file.parentFile == directory.canonicalFile)
-                            previousBytes = file.takeIf(File::exists)?.readBytes()
-                            replacedFile = file
-                            requireNotNull(save)(context, edited.uri, file, directory.name, file.name)?.toString()
-                        }
-                    } ?: run {
-                        Toaster.e(R.string.metadata_save_failed)
-                        return@withLock
+                    restoreOwnedCover(file, previousBytes)
+                    for (quality in ImageCacheFactory.NetworkQuality.entries) {
+                        ImageCacheFactory.clearCacheForKey(Uri.fromFile(file).toString(), quality)
+                        ImageCacheFactory.clearCacheForKey(file.absolutePath, quality)
                     }
-                    if (!current(token, selected.id, profileId)) return@withLock
-                    withContext(NonCancellable + NzikDispatchers.DATA) {
-                        Database.transaction {
-                            check(current(token, selected.id, profileId)) { "Cover target changed" }
-                            selected.update(this, "$MODIFIED_PREFIX$permanent")
-                        }
-                        committed = true
-                        for (quality in ImageCacheFactory.NetworkQuality.entries) {
-                            ImageCacheFactory.clearCacheForKey(permanent, quality)
-                            Uri.parse(permanent).path?.let { ImageCacheFactory.clearCacheForKey(it, quality) }
-                        }
-                    }
-                    Toaster.done()
-                    hideDialog()
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
                 } catch (error: Exception) {
-                    Timber.tag("StagedCoverDialog").e(error, "Could not apply edited cover")
-                    Toaster.e(R.string.metadata_save_failed)
-                } finally {
-                    if (!committed) {
-                        val file = replacedFile
-                        if (file != null) withContext(NonCancellable + NzikDispatchers.DATA) {
-                            try {
-                                restoreOwnedCover(file, previousBytes)
-                                for (quality in ImageCacheFactory.NetworkQuality.entries) {
-                                    ImageCacheFactory.clearCacheForKey(Uri.fromFile(file).toString(), quality)
-                                    ImageCacheFactory.clearCacheForKey(file.absolutePath, quality)
-                                }
-                            } catch (error: Exception) {
-                                Timber.tag("StagedCoverDialog").e(error, "Could not restore previous cover")
-                            }
-                        }
-                    }
-                    saving = false
+                    Timber.tag("StagedCoverDialog").e(error, "Could not restore previous cover")
                 }
             }
         }

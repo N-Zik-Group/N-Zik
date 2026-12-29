@@ -8,10 +8,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
@@ -26,9 +25,10 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
+
+import app.n_zik.android.design.layout.modifiers.shimmerEffect
 import app.n_zik.android.design.loading.rememberShimmerTransition
 import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.design.layout.modifiers.shimmerEffect
 
 /** From Innertune; https://stackoverflow.com/a/69780826. */
 @Composable
@@ -51,8 +51,8 @@ fun AutoResizeText(
     shimmer: Boolean = false,
     marquee: Boolean = false,
 ) {
-    var fontSizeValue by remember(text, fontSizeRange, marquee) { mutableStateOf(fontSizeRange.max.value) }
-    var readyToDraw by remember(text, fontSizeRange, marquee) { mutableStateOf(false) }
+    val fontSizeValue = remember(text, fontSizeRange, marquee) { mutableStateOf(fontSizeRange.max.value) }
+    val readyToDraw = remember(text, fontSizeRange, marquee) { mutableStateOf(false) }
 
     val transition = rememberShimmerTransition(shimmer)
     val bounds = if (shimmer && text.isBlank()) modifier.fillMaxWidth() else modifier
@@ -71,31 +71,38 @@ fun AutoResizeText(
             overflow = if (marquee) TextOverflow.Clip else overflow,
             softWrap = softWrap,
             style = style,
-            fontSize = fontSizeValue.sp,
-            onTextLayout = {
-                if (it.didOverflowHeight && !readyToDraw) {
-                    val nextFontSizeValue = fontSizeValue - fontSizeRange.step.value
-                    if (nextFontSizeValue <= fontSizeRange.min.value) {
-                        fontSizeValue = fontSizeRange.min.value
-                        readyToDraw = true
-                    } else {
-                        fontSizeValue = nextFontSizeValue
-                    }
-                } else {
-                    readyToDraw = true
-                }
-            },
+            fontSize = fontSizeValue.value.sp,
+            onTextLayout = { fitTextHeight(it.didOverflowHeight, fontSizeRange, fontSizeValue, readyToDraw) },
             modifier = if (shimmer) {
                 Modifier.clearAndSetSemantics {}.drawWithContent {}
             } else {
-                val fitted = if (marquee && readyToDraw) Modifier.basicMarquee(iterations = Int.MAX_VALUE)
+                val fitted = if (marquee && readyToDraw.value) Modifier.basicMarquee(iterations = Int.MAX_VALUE)
                     else Modifier
-                fitted.then(transition.contentModifier()).drawWithContent { if (readyToDraw) drawContent() }
+                fitted.then(transition.contentModifier()).drawWithContent { if (readyToDraw.value) drawContent() }
             }
         )
         transition.Placeholder(Modifier.matchParentSize()) {
             Spacer(Modifier.fillMaxSize().clip(uiRoundnessShape()).shimmerEffect())
         }
+    }
+}
+
+private fun fitTextHeight(
+    overflow: Boolean,
+    range: FontSizeRange,
+    size: MutableState<Float>,
+    ready: MutableState<Boolean>,
+) {
+    if (!overflow || ready.value) {
+        ready.value = true
+        return
+    }
+    val next = size.value - range.step.value
+    if (next <= range.min.value) {
+        size.value = range.min.value
+        ready.value = true
+    } else {
+        size.value = next
     }
 }
 

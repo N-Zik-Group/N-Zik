@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
 import app.n_zik.android.data.metadata.MODIFIED_PREFIX
 import app.n_zik.android.design.dialog.common.input.InputDialog
+import app.n_zik.android.design.feedback.shapedPressIndication
 import app.n_zik.android.design.glass.controls.GlassTextField
 import app.n_zik.android.design.glass.dialog.GlassDialogIconButton as IconButton
 import app.n_zik.android.design.glass.dialog.glassDialogButtonBackground
@@ -105,7 +106,11 @@ internal fun <T : Innertube.Item> BrowseIdSearchContent(
                         thumbnailUrl = item.thumbnail?.url,
                         title = item.title.orEmpty(),
                         subtitle = subtitle(item),
-                        modifier = rowFade.modifier(0).animateItem(fadeInSpec = null).clickable(enabled = !saving) {
+                        modifier = rowFade.modifier(0).animateItem(fadeInSpec = null).clickable(
+                            interactionSource = null,
+                            indication = shapedPressIndication(uiRoundnessShape()),
+                            enabled = !saving,
+                        ) {
                             val browseId = item.key.takeIf(String::isNotBlank) ?: return@clickable
                             val newId = "$MODIFIED_PREFIX$browseId"
                             onSelect(item, newId)

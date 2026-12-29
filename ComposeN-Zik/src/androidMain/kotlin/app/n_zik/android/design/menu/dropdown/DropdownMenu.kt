@@ -5,6 +5,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MenuItemColors
@@ -12,7 +13,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
@@ -20,14 +20,16 @@ import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+
+import app.n_zik.android.design.feedback.clipPressDrawing
 import app.n_zik.android.design.glass.controls.PageButtonFeedback
 import app.n_zik.android.design.glass.menu.GlassMenuTriggerState
 import app.n_zik.android.design.glass.menu.LocalGlassMenuTrigger
 import app.n_zik.android.design.icons.LeadingIconBadge
-import app.n_zik.android.design.toolbar.toolbarInformation
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.favoritesIcon
 import app.n_zik.android.design.styling.uiRoundnessShape
+import app.n_zik.android.design.toolbar.toolbarInformation
 
 class DropdownMenu(
     val expanded: Boolean,
@@ -100,7 +102,7 @@ class DropdownMenu(
                 )
             }
 
-            PageButtonFeedback(false, enabled, RectangleShape, null) { feedback, source ->
+            DropdownMenuItemFeedback(enabled) { feedback, source ->
                 DropdownMenuItem(
                     enabled = enabled,
                     colors = colors ?: colors(),
@@ -128,6 +130,18 @@ class DropdownMenu(
     }
 }
 
+/** Keep Material's native ripple when the shared Glass effect is off. */
+@Composable
+internal fun DropdownMenuItemFeedback(
+    enabled: Boolean = true,
+    content: @Composable (Modifier, MutableInteractionSource?) -> Unit,
+) {
+    val shape = uiRoundnessShape()
+    PageButtonFeedback(false, enabled, shape, null) { feedback, source ->
+        content(if (source == null) Modifier.clipPressDrawing(shape) else feedback, source)
+    }
+}
+
 /** Keeps the header menu's native click and long-click on the row that owns the halo. */
 @Composable
 internal fun DropdownMenuRowFeedback(
@@ -137,7 +151,7 @@ internal fun DropdownMenuRowFeedback(
     onLongClick: () -> Unit,
     content: @Composable (Modifier) -> Unit,
 ) {
-    PageButtonFeedback(false, true, RectangleShape, null) { feedback, source ->
+    DropdownMenuItemFeedback { feedback, source ->
         content(
             modifier.then(feedback).combinedClickable(
                 interactionSource = source,

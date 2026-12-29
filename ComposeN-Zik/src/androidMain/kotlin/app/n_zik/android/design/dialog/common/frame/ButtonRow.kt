@@ -2,6 +2,7 @@ package app.n_zik.android.design.dialog.common.frame
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -29,9 +31,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+
 import app.n_zik.android.R
 import app.n_zik.android.design.dialog.common.presence.LocalDialogInput
 import app.n_zik.android.design.dialog.common.presence.LocalDialogPresentation
@@ -46,13 +50,13 @@ import app.n_zik.android.design.glass.material.surfaces.glassPaneForeground
 import app.n_zik.android.design.glass.material.surfaces.surfaceBackdropColor
 import app.n_zik.android.design.glass.policy.glassSurfaceDarkness
 import app.n_zik.android.design.glass.policy.rememberGlassSettings
-import app.n_zik.android.design.theme.paletteDarkness
 import app.n_zik.android.design.styling.ColorPalette
 import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.styling.typography
-import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.design.styling.medium
 import app.n_zik.android.design.styling.semiBold
+import app.n_zik.android.design.styling.typography
+import app.n_zik.android.design.styling.uiRoundnessShape
+import app.n_zik.android.design.theme.paletteDarkness
 
 enum class DialogButtonPlacement { Auto, Start, Center, End }
 
@@ -107,16 +111,7 @@ fun ButtonRow(
     modifier: Modifier = Modifier,
     horizontalPadding: Dp = 16.dp,
 ) {
-    val lastPrimary = buttons.indexOfLast { it.primary }
-    val placements = buttons.mapIndexed { index, button ->
-        when {
-            buttons.size == 1 -> DialogButtonPlacement.Center
-            button.placement != DialogButtonPlacement.Auto -> button.placement
-            button.primary && index == lastPrimary -> DialogButtonPlacement.End
-            button.danger -> DialogButtonPlacement.Center
-            else -> DialogButtonPlacement.Start
-        }
-    }
+    val placements = buttonPlacements(buttons)
     val anchored = buttons.size > 1 && placements.any {
         it == DialogButtonPlacement.Center || it == DialogButtonPlacement.End
     }
@@ -138,22 +133,45 @@ fun ButtonRow(
             val bands = upperButtons.chunked(3) +
                 if (anchored) listOf(finalIndices.mapNotNull { buttons.getOrNull(it) }) else emptyList()
             for (band in bands) {
-                val needsSpace = band.size > 1 && band.any { it.icon != null && it.text.isNotEmpty() } &&
-                    (availableWidth - gap * (band.size - 1)) / band.size < comfortableIconPill
-                if (needsSpace) {
-                    val minimumTextPill = pillHorizontalPadding * 2 + 24.dp * LocalDensity.current.fontScale
-                    val columns = if (band.size > 2 && availableWidth >= minimumTextPill * 2 + gap) 2 else 1
-                    band.chunked(columns).forEach { row ->
-                        DialogButtonBand(row.map { button ->
-                            if (row.size > 1 && button.text.isNotEmpty()) button.copy(wrapLabel = true, icon = null)
-                            else button.copy(wrapLabel = true)
-                        }, gap)
-                    }
-                } else {
-                    DialogButtonBand(band, gap)
-                }
+                ResponsiveDialogButtonBand(band, availableWidth, gap, comfortableIconPill)
             }
         }
+    }
+}
+
+private fun buttonPlacements(buttons: List<DialogButton>): List<DialogButtonPlacement> {
+    val lastPrimary = buttons.indexOfLast { it.primary }
+    return buttons.mapIndexed { index, button ->
+        when {
+            buttons.size == 1 -> DialogButtonPlacement.Center
+            button.placement != DialogButtonPlacement.Auto -> button.placement
+            button.primary && index == lastPrimary -> DialogButtonPlacement.End
+            button.danger -> DialogButtonPlacement.Center
+            else -> DialogButtonPlacement.Start
+        }
+    }
+}
+
+@Composable
+private fun ResponsiveDialogButtonBand(
+    band: List<DialogButton>,
+    availableWidth: Dp,
+    gap: Dp,
+    comfortableIconPill: Dp,
+) {
+    val needsSpace = band.size > 1 && band.any { it.icon != null && it.text.isNotEmpty() } &&
+        (availableWidth - gap * (band.size - 1)) / band.size < comfortableIconPill
+    if (needsSpace) {
+        val minimumTextPill = pillHorizontalPadding * 2 + 24.dp * LocalDensity.current.fontScale
+        val columns = if (band.size > 2 && availableWidth >= minimumTextPill * 2 + gap) 2 else 1
+        band.chunked(columns).forEach { row ->
+            DialogButtonBand(row.map { button ->
+                if (row.size > 1 && button.text.isNotEmpty()) button.copy(wrapLabel = true, icon = null)
+                else button.copy(wrapLabel = true)
+            }, gap)
+        }
+    } else {
+        DialogButtonBand(band, gap)
     }
 }
 
@@ -170,7 +188,6 @@ private fun DialogButtonBand(buttons: List<DialogButton>, gap: Dp) {
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun DialogPill(button: DialogButton, modifier: Modifier) {
     val palette = colorPalette()
@@ -193,25 +210,31 @@ private fun DialogPill(button: DialogButton, modifier: Modifier) {
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            button.icon?.let { iconRes ->
-                Icon(
-                    painter = painterResource(iconRes),
-                    contentDescription = null,
-                    tint = button.iconColor ?: glyph,
-                    modifier = Modifier.size(pillIconSize),
-                )
-                if (!iconOnly) Spacer(Modifier.width(pillIconGap))
-            }
-            if (!iconOnly) {
-                val labelModifier = Modifier.weight(1f)
-                BasicText(
-                    text = button.text,
-                    maxLines = if (button.wrapLabel) Int.MAX_VALUE else 1,
-                    style = style,
-                    modifier = if (button.wrapLabel) labelModifier else labelModifier.basicMarquee(iterations = Int.MAX_VALUE),
-                )
-            }
+            DialogPillContent(button, iconOnly, glyph, style)
         }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun RowScope.DialogPillContent(button: DialogButton, iconOnly: Boolean, glyph: Color, style: TextStyle) {
+    button.icon?.let { iconRes ->
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            tint = button.iconColor ?: glyph,
+            modifier = Modifier.size(pillIconSize),
+        )
+        if (!iconOnly) Spacer(Modifier.width(pillIconGap))
+    }
+    if (!iconOnly) {
+        val labelModifier = Modifier.weight(1f)
+        BasicText(
+            text = button.text,
+            maxLines = if (button.wrapLabel) Int.MAX_VALUE else 1,
+            style = style,
+            modifier = if (button.wrapLabel) labelModifier else labelModifier.basicMarquee(iterations = Int.MAX_VALUE),
+        )
     }
 }
 
@@ -228,7 +251,7 @@ private fun pillModifier(button: DialogButton, palette: ColorPalette, modifier: 
             shape = shape,
         )
         .then(button.modifier)
-        .clickable(interactionSource = source, indication = if (source != null) null else androidx.compose.foundation.LocalIndication.current,
+        .clickable(interactionSource = source, indication = if (source != null) null else LocalIndication.current,
             enabled = button.enabled && dialogInputEnabled, role = Role.Button) {
             if (presentation?.interactive != false) button.onClick()
         }

@@ -239,7 +239,7 @@ class DialogFrameBandsTest {
         content {
             val (title, footer) = bands.value
             DialogFrame(onDismiss = {}, title = if (title) "Title" else null,
-                footer = if (footer) ({ BasicText("Action") }) else null) { BasicText("Body") }
+                footer = if (footer) { { BasicText("Action") } } else null) { BasicText("Body") }
         }
         listOf(false to false, true to false, false to true, true to true).forEach { (title, footer) ->
             composeRule.runOnIdle { bands.value = title to footer }

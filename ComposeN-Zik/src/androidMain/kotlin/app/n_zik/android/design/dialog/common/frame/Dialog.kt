@@ -54,7 +54,7 @@ interface Dialog {
                     onDismiss = ::requestDismiss,
                     title = dialogTitle,
                     bodyPadding = bodyPadding,
-                    footer = if (this@Dialog is InteractiveDialog) ({ Buttons() }) else null
+                    footer = if (this@Dialog is InteractiveDialog) { { Buttons() } } else null
                 ) {
                     Box(modifier = Modifier.weight(1f, fill = false)) {
                         DialogBody()

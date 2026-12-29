@@ -404,7 +404,7 @@ internal class MenuEntryActionScenarios(
                 openImport = {},
                 openPicker = {},
                 canExport = exportVisible.value,
-                openExport = if (exportSupported.value) ({}) else null,
+                openExport = if (exportSupported.value) { {} } else null,
             )
             SideEffect { if (initialAction == null) initialAction = action }
         }

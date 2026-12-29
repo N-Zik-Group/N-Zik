@@ -36,17 +36,19 @@ fun InProgressDialog(
     DefaultDialog(
         onDismiss = { if (onDismiss != null) { onDismiss() } },
         title = text,
-        footer = if (onCancel != null) ({
-            ButtonRow(
-                buttons = listOf(
-                    DialogButton(
-                        text = stringResource(R.string.common_action_cancel),
-                        onClick = onCancel,
-                        danger = true
+        footer = if (onCancel != null) {
+            {
+                ButtonRow(
+                    buttons = listOf(
+                        DialogButton(
+                            text = stringResource(R.string.common_action_cancel),
+                            onClick = onCancel,
+                            danger = true
+                        )
                     )
                 )
-            )
-        }) else null
+            }
+        } else null
     ) {
         InProgressDialogContent(total, done, message, progressLabel)
     }

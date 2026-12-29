@@ -1,38 +1,33 @@
 package app.n_zik.android.design.dialog.common.selection
 
-import app.n_zik.android.design.dialog.common.confirmation.ConfirmDialog
-import app.n_zik.android.design.glass.feedback.glassGlobalIndication
-
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-
 import androidx.compose.foundation.basicMarquee
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+
 import app.n_zik.android.R
 import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
+import app.n_zik.android.design.dialog.common.confirmation.ConfirmDialog
+import app.n_zik.android.design.feedback.selectionCheckbox
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
 
@@ -89,29 +84,23 @@ abstract class CheckboxDialog(activeState: MutableState<Boolean>): ConfirmDialog
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth()
-                                   .padding( vertical = 3.dp )
-                                   .toggleable(
-                                       value = selected,
-                                       interactionSource = remember { MutableInteractionSource() },
-                                       indication = glassGlobalIndication(null),
-                                       role = Role.Checkbox,
-                                       onValueChange = { onClick() },
-                                   )
+                    .padding(vertical = 3.dp)
+                    .selectionCheckbox(selected, onClick)
             ) {
                 Icon(
                     painter = painterResource(if (selected) R.drawable.checked_filled else R.drawable.unchecked_outline),
                     contentDescription = null,
                     tint = if (selected) colorPalette().accent else colorPalette().textDisabled,
-                    modifier = Modifier.size( 20.dp )
+                    modifier = Modifier.size(20.dp)
                 )
 
-                Spacer( Modifier.width( 5.dp ) )
+                Spacer(Modifier.width(5.dp))
 
                 BasicText(
                     text = label,
                     maxLines = 1,
                     modifier = Modifier.weight(1f).basicMarquee(iterations = Int.MAX_VALUE),
-                    style = typography().xs.copy( color = colorPalette().text )
+                    style = typography().xs.copy(color = colorPalette().text)
                 )
             }
         }

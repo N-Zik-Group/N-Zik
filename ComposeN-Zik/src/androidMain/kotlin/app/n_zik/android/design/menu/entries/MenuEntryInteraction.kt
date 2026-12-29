@@ -81,7 +81,7 @@ internal fun LazyGridScope.animatedMenuItem(
     fullWidth: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    item(key = key, span = if (fullWidth) ({ GridItemSpan(maxLineSpan) }) else null) {
+    item(key = key, span = if (fullWidth) { { GridItemSpan(maxLineSpan) } } else null) {
         AnimatedMenuGridContent(content)
     }
 }

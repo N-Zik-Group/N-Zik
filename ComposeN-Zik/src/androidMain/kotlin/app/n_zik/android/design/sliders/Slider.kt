@@ -1,35 +1,37 @@
 package app.n_zik.android.design.sliders
 
+import kotlin.math.abs
+import kotlin.math.round
+import kotlin.math.roundToInt
+
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsDraggedAsState
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.ui.Alignment
-import androidx.compose.material3.ExperimentalMaterial3Api
-import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.styling.exactUiRoundnessShape
-import kotlin.math.abs
-import kotlin.math.round
-import kotlin.math.roundToInt
-import androidx.compose.animation.core.Spring
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.foundation.Canvas
-import androidx.compose.material3.Slider
+import androidx.compose.ui.unit.dp
+
+import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.styling.exactUiRoundnessShape
 
 /** Shared linear slider. Step snapping is independent of the visual default marker. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -86,29 +88,12 @@ fun Slider(
         )
     )
 
-    fun normalize(value: Float): Float {
-        if (stepSize <= 0f) return value.coerceIn(range.start, range.endInclusive)
-        val fraction = (value - range.start) / stepSize
-        return (range.start + round(fraction) * stepSize)
-            .coerceIn(range.start, range.endInclusive)
-    }
-
     Slider(
         enabled = isEnabled,
         state = rememberControlledSliderState(animatedValue, range, steps = if (snapToSteps) actualSteps else 0),
         onValueChange = { newValue ->
-            val normalized = normalize(newValue)
-            var finalValue = if (abs(newValue - normalized) <= magneticThreshold) normalized else newValue
-
-            if (snapToDefault && defaultValue != null) {
-                val defaultThreshold = rangeSize * 0.02f
-                if (abs(newValue - defaultValue) <= defaultThreshold) {
-                    finalValue = defaultValue
-                }
-            }
-            // Material emits this for pointer, keyboard and accessibility actions alike.
-            // Requiring a pressed pointer silently drops keyboard and SetProgress changes.
-            setState(finalValue)
+            // Keyboard and accessibility actions can change the value without a pressed pointer.
+            setState(sliderValue(newValue, range, rangeSize, stepSize, magneticThreshold, snapToDefault, defaultValue))
         },
         onValueChangeFinished = {
             onSlideComplete()
@@ -126,52 +111,83 @@ fun Slider(
             )
         },
         track = {
-            Box(contentAlignment = Alignment.CenterStart) {
-                val fraction = if (range.endInclusive > range.start) {
-                    ((state - range.start) / (range.endInclusive - range.start)).coerceIn(0f, 1f)
-                } else 0f
+            SliderTrack(state, range, rangeSize, isEnabled, drawValuePoints, defaultValue)
+        }
+    )
+}
 
-                // Track Container
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(24.dp)
-                        .clip(exactUiRoundnessShape())
-                        .background(if (isEnabled) colorPalette().text.copy(alpha = 0.2f) else colorPalette().text.copy(alpha = 0.1f)),
-                    contentAlignment = Alignment.CenterStart
-                ) {
-                    // Active Track
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(fraction)
-                            .height(24.dp)
-                            .clip(exactUiRoundnessShape())
-                            .background(if (isEnabled) colorPalette().accent else colorPalette().text.copy(alpha = 0.4f))
+private fun sliderValue(
+    newValue: Float,
+    range: ClosedFloatingPointRange<Float>,
+    rangeSize: Float,
+    stepSize: Float,
+    magneticThreshold: Float,
+    snapToDefault: Boolean,
+    defaultValue: Float?,
+): Float {
+    val normalized = if (stepSize <= 0f) {
+        newValue.coerceIn(range.start, range.endInclusive)
+    } else {
+        val fraction = (newValue - range.start) / stepSize
+        (range.start + round(fraction) * stepSize).coerceIn(range.start, range.endInclusive)
+    }
+    val stepped = if (abs(newValue - normalized) <= magneticThreshold) normalized else newValue
+    return if (snapToDefault && defaultValue != null && abs(newValue - defaultValue) <= rangeSize * 0.02f) {
+        defaultValue
+    } else stepped
+}
+
+@Composable
+private fun SliderTrack(
+    state: Float,
+    range: ClosedFloatingPointRange<Float>,
+    rangeSize: Float,
+    isEnabled: Boolean,
+    drawValuePoints: Boolean,
+    defaultValue: Float?,
+) {
+    Box(contentAlignment = Alignment.CenterStart) {
+        val fraction = if (range.endInclusive > range.start) {
+            ((state - range.start) / (range.endInclusive - range.start)).coerceIn(0f, 1f)
+        } else 0f
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(24.dp)
+                .clip(exactUiRoundnessShape())
+                .background(if (isEnabled) colorPalette().text.copy(alpha = 0.2f) else colorPalette().text.copy(alpha = 0.1f)),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(fraction)
+                    .height(24.dp)
+                    .clip(exactUiRoundnessShape())
+                    .background(if (isEnabled) colorPalette().accent else colorPalette().text.copy(alpha = 0.4f))
+            )
+
+            if (drawValuePoints && defaultValue != null && defaultValue in range && rangeSize > 0f) {
+                val defaultFraction = (defaultValue - range.start) / rangeSize
+                val markerColor = if (defaultFraction <= fraction || !isEnabled) {
+                    colorPalette().text.copy(alpha = 0.5f)
+                } else colorPalette().accent
+                Canvas(modifier = Modifier.fillMaxWidth().height(24.dp)) {
+                    val markerFraction = if (layoutDirection == LayoutDirection.Rtl) {
+                        1f - defaultFraction
+                    } else defaultFraction
+                    // Keep the whole dot inside the thin track at either endpoint.
+                    val radius = minOf(3.dp.toPx(), size.height / 2f, size.width / 2f)
+                    val x = (markerFraction * size.width).coerceIn(radius, size.width - radius)
+                    drawCircle(
+                        color = markerColor,
+                        radius = radius,
+                        center = Offset(x, center.y),
                     )
-
-                    if (drawValuePoints && defaultValue != null && defaultValue in range && rangeSize > 0f) {
-                        val defaultFraction = (defaultValue - range.start) / rangeSize
-                        val markerColor = if (defaultFraction <= fraction || !isEnabled) {
-                            colorPalette().text.copy(alpha = 0.5f)
-                        } else colorPalette().accent
-                        Canvas(modifier = Modifier.fillMaxWidth().height(24.dp)) {
-                            val markerFraction = if (layoutDirection == LayoutDirection.Rtl) {
-                                1f - defaultFraction
-                            } else defaultFraction
-                            // Keep the whole dot inside the thin track at either endpoint.
-                            val radius = minOf(3.dp.toPx(), size.height / 2f, size.width / 2f)
-                            val x = (markerFraction * size.width).coerceIn(radius, size.width - radius)
-                            drawCircle(
-                                color = markerColor,
-                                radius = radius,
-                                center = Offset(x, center.y),
-                            )
-                        }
-                    }
                 }
             }
         }
-    )
+    }
 }
 
 @Composable

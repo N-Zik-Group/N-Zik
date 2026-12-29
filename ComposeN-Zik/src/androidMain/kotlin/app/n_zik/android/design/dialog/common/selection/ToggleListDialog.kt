@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -50,23 +51,27 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.ReorderableLazyListState
 import sh.calvin.reorderable.rememberReorderableLazyListState
+
 import app.n_zik.android.R
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.design.dialog.common.frame.ButtonRow
 import app.n_zik.android.design.dialog.common.frame.DialogButton
 import app.n_zik.android.design.dialog.common.frame.DialogFrame
+import app.n_zik.android.design.feedback.shapedPressIndication
 import app.n_zik.android.design.glass.dialog.GlassDialogIconButton as IconButton
 import app.n_zik.android.design.glass.dialog.glassDialogButtonBackground
+import app.n_zik.android.design.menu.dropdown.DropdownMenuItemFeedback
 import app.n_zik.android.design.menu.dropdown.GlassDropdownMenu
-import app.n_zik.android.feature.settings.components.common.search.LocalSettingsTargets
-import app.n_zik.android.feature.settings.components.common.search.settingsSearchTarget
 import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.styling.semiBold
 import app.n_zik.android.design.styling.surfaceColor
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.design.styling.semiBold
+import app.n_zik.android.feature.settings.components.common.search.LocalSettingsTargets
+import app.n_zik.android.feature.settings.components.common.search.settingsSearchTarget
 
 data class ToggleItem(
     val id: String,
@@ -111,15 +116,7 @@ fun ToggleListDialog(
     val itemIds = items.map { it.id }
     val movableIds = itemIds.drop(pinnedItemCount.coerceAtLeast(0))
         .dropLast(pinnedTrailingItemCount.coerceAtLeast(0)).filterNot(unavailableIds::contains)
-    val reorderableState = if (onMove != null) {
-        rememberReorderableLazyListState(lazyListState) { from, to ->
-            val fromKey = from.key
-            val toKey = to.key
-            if (fromKey is String && toKey is String && fromKey in movableIds && toKey in movableIds) {
-                onMove(fromKey, toKey)
-            }
-        }
-    } else null
+    val reorderableState = rememberToggleReordering(lazyListState, onMove, movableIds)
     val nestedIndex = itemIds.indexOf(nestedItemId)
     var nestedScrollComplete by remember(nestedTarget, lazyListState) { mutableStateOf(false) }
     LaunchedEffect(nestedTarget, nestedIndex, lazyListState) {
@@ -128,19 +125,17 @@ fun ToggleListDialog(
             nestedScrollComplete = true
         }
     }
-    val effectiveCheckedStates = checkedStatesOverride?.let { override ->
-        items.mapIndexed { index, item ->
-            item.id !in unavailableIds && (item.id in lockedCheckedIds || override[index])
-        }
-    } ?: items.map { item ->
-        if (item.id in unavailableIds) false
-        else if (item.id in lockedCheckedIds) true
-        else key(item.id) {
-            val isChecked by rememberPreference(item.preferenceKey, item.defaultValue)
-            isChecked
-        }
-    }
-    val checkedCount = effectiveCheckedStates.count { it }
+    val selection = ToggleSelection(
+        checked = toggleCheckedStates(items, checkedStatesOverride, unavailableIds, lockedCheckedIds),
+        useLocalState = checkedStatesOverride != null,
+        enforceMinOneChecked = enforceMinOneChecked,
+        maxChecked = maxChecked,
+        lockedCheckedIds = lockedCheckedIds,
+        unavailableIds = unavailableIds,
+        onCheckedChange = onCheckedChange,
+        onRowAction = onRowAction,
+        isRowActionEnabled = isRowActionEnabled,
+    )
     val hasButtons =
         onReset != null || onCancel != null || onConfirm != null || extraFooterButton != null
 
@@ -157,56 +152,10 @@ fun ToggleListDialog(
                 items = items,
                 key = { _, item -> item.id }
             ) { index, item ->
-                val isLocked = item.id in lockedCheckedIds
-                val isAvailable = item.id !in unavailableIds
-                val isChecked = effectiveCheckedStates[index]
-                val isLastChecked = enforceMinOneChecked && isChecked && checkedCount <= 1
-                val isMaxReached = !isChecked && checkedCount >= maxChecked
-                val enabled = isAvailable && !isLocked && !isLastChecked && !isMaxReached
-
-                val position = movableIds.indexOf(item.id)
-                if (reorderableState != null && onMove != null && position >= 0) {
-                    fun moveTo(target: String) {
-                        if (!reorderableState.isAnyItemDragging) onMove(item.id, target)
-                    }
-                    ReorderableItem(reorderableState, key = item.id) { isDragging ->
-                        ToggleRow(
-                            modifier = Modifier.testTag("toggleListDialogItem.$index")
-                                .then(if (item.id == nestedItemId && nestedTarget != null) Modifier.settingsSearchTarget(nestedTarget.id) else Modifier),
-                            icon = item.iconRes,
-                            label = item.label,
-                            isChecked = isChecked,
-                            preferenceKey = item.preferenceKey,
-                            showReorder = true,
-                            isDragging = isDragging,
-                            dragModifier = Modifier.draggableHandle(),
-                            onMoveUp = movableIds.getOrNull(position - 1)?.let { target -> { moveTo(target) } },
-                            onMoveDown = movableIds.getOrNull(position + 1)?.let { target -> { moveTo(target) } },
-                            description = item.description,
-                            enabled = enabled,
-                            useLocalState = checkedStatesOverride != null,
-                            onCheckedChange = if (onCheckedChange != null) { { onCheckedChange(index, it) } } else null,
-                            onRowAction = if (onRowAction != null && !isLocked && isRowActionEnabled(index)) { { onRowAction(index) } } else null
-                        )
-                    }
-                } else {
-                    ToggleRow(
-                        modifier = Modifier.testTag("toggleListDialogItem.$index")
-                            .then(if (item.id == nestedItemId && nestedTarget != null) Modifier.settingsSearchTarget(nestedTarget.id) else Modifier),
-                        icon = item.iconRes,
-                        label = item.label,
-                        isChecked = isChecked,
-                        preferenceKey = item.preferenceKey,
-                        showReorder = false,
-                        isDragging = false,
-                        dragModifier = Modifier,
-                        description = item.description,
-                        enabled = enabled,
-                        useLocalState = checkedStatesOverride != null,
-                        onCheckedChange = if (onCheckedChange != null) { { onCheckedChange(index, it) } } else null,
-                        onRowAction = if (onRowAction != null && !isLocked && isAvailable && isRowActionEnabled(index)) { { onRowAction(index) } } else null
-                    )
-                }
+                ToggleListEntry(
+                    index, item, selection, movableIds, reorderableState, onMove,
+                    targetId = if (item.id == nestedItemId) nestedTarget.id else null,
+                )
             }
         }
     }
@@ -233,39 +182,9 @@ fun ToggleListDialog(
             }
         }
     }
-    val footer: (@Composable ColumnScope.() -> Unit)? = if (hasButtons) ({
-        ButtonRow(
-            buttons = buildList {
-                extraFooterButton?.let { add(it) }
-                onReset?.let { reset ->
-                    add(
-                        DialogButton(
-                            text = stringResource(R.string.common_action_reset),
-                            onClick = reset
-                        )
-                    )
-                }
-                onCancel?.let { cancel ->
-                    add(
-                        DialogButton(
-                            text = stringResource(if (checkedStatesOverride != null || onConfirm != null) R.string.common_action_cancel else R.string.common_action_close),
-                            onClick = cancel,
-                            danger = true
-                        )
-                    )
-                }
-                onConfirm?.let { confirm ->
-                    add(
-                        DialogButton(
-                            text = stringResource(R.string.common_action_apply),
-                            onClick = confirm,
-                            primary = true
-                        )
-                    )
-                }
-            }
-        )
-    }) else null
+    val footer: (@Composable ColumnScope.() -> Unit)? = if (hasButtons) {
+        { ToggleListFooter(extraFooterButton, onReset, onCancel, onConfirm, checkedStatesOverride != null) }
+    } else null
 
     if (onDismiss != null) {
         DialogFrame(
@@ -285,6 +204,171 @@ fun ToggleListDialog(
             }
         }
     }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun rememberToggleReordering(
+    lazyListState: LazyListState,
+    onMove: ((String, String) -> Unit)?,
+    movableIds: List<String>,
+): ReorderableLazyListState? = if (onMove != null) {
+    rememberReorderableLazyListState(lazyListState) { from, to ->
+        val fromKey = from.key
+        val toKey = to.key
+        if (fromKey is String && toKey is String && fromKey in movableIds && toKey in movableIds) {
+            onMove(fromKey, toKey)
+        }
+    }
+} else null
+
+@Composable
+private fun toggleCheckedStates(
+    items: List<ToggleItem>,
+    checkedStatesOverride: List<Boolean>?,
+    unavailableIds: Set<String>,
+    lockedCheckedIds: Set<String>,
+): List<Boolean> {
+    return checkedStatesOverride?.let { override ->
+        items.mapIndexed { index, item ->
+            item.id !in unavailableIds && (item.id in lockedCheckedIds || override[index])
+        }
+    } ?: items.map { item ->
+        if (item.id in unavailableIds) false
+        else if (item.id in lockedCheckedIds) true
+        else key(item.id) {
+            val isChecked by rememberPreference(item.preferenceKey, item.defaultValue)
+            isChecked
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun LazyItemScope.ToggleListEntry(
+    index: Int,
+    item: ToggleItem,
+    selection: ToggleSelection,
+    movableIds: List<String>,
+    reorderableState: ReorderableLazyListState?,
+    onMove: ((String, String) -> Unit)?,
+    targetId: String?,
+) {
+    val position = movableIds.indexOf(item.id)
+    if (reorderableState == null || onMove == null || position < 0) {
+        selection.Choice(index, item, targetId)
+        return
+    }
+    fun moveTo(target: String) {
+        if (!reorderableState.isAnyItemDragging) onMove(item.id, target)
+    }
+    ReorderableItem(reorderableState, key = item.id) { isDragging ->
+        selection.Choice(
+            index, item, targetId,
+            showReorder = true,
+            isDragging = isDragging,
+            dragModifier = Modifier.draggableHandle(),
+            onMoveUp = movableIds.getOrNull(position - 1)?.let { target -> { moveTo(target) } },
+            onMoveDown = movableIds.getOrNull(position + 1)?.let { target -> { moveTo(target) } },
+        )
+    }
+}
+
+private class ToggleSelection(
+    private val checked: List<Boolean>,
+    private val useLocalState: Boolean,
+    private val enforceMinOneChecked: Boolean,
+    private val maxChecked: Int,
+    private val lockedCheckedIds: Set<String>,
+    private val unavailableIds: Set<String>,
+    private val onCheckedChange: ((Int, Boolean) -> Unit)?,
+    private val onRowAction: ((Int) -> Unit)?,
+    private val isRowActionEnabled: (Int) -> Boolean,
+) {
+    private val checkedCount = checked.count { it }
+
+    private fun canToggle(isChecked: Boolean, isLocked: Boolean, isAvailable: Boolean): Boolean {
+        val isLastChecked = enforceMinOneChecked && isChecked && checkedCount <= 1
+        val isMaxReached = !isChecked && checkedCount >= maxChecked
+        return isAvailable && !isLocked && !isLastChecked && !isMaxReached
+    }
+
+    @Composable
+    fun Choice(
+        index: Int,
+        item: ToggleItem,
+        targetId: String?,
+        showReorder: Boolean = false,
+        isDragging: Boolean = false,
+        dragModifier: Modifier = Modifier,
+        onMoveUp: (() -> Unit)? = null,
+        onMoveDown: (() -> Unit)? = null,
+    ) {
+        val isLocked = item.id in lockedCheckedIds
+        val isAvailable = item.id !in unavailableIds
+        val isChecked = checked[index]
+        ToggleRow(
+            modifier = Modifier.testTag("toggleListDialogItem.$index")
+                .then(if (targetId != null) Modifier.settingsSearchTarget(targetId) else Modifier),
+            icon = item.iconRes,
+            label = item.label,
+            isChecked = isChecked,
+            preferenceKey = item.preferenceKey,
+            showReorder = showReorder,
+            isDragging = isDragging,
+            dragModifier = dragModifier,
+            onMoveUp = onMoveUp,
+            onMoveDown = onMoveDown,
+            description = item.description,
+            enabled = canToggle(isChecked, isLocked, isAvailable),
+            useLocalState = useLocalState,
+            onCheckedChange = if (onCheckedChange != null) { { onCheckedChange(index, it) } } else null,
+            onRowAction = if (onRowAction != null && !isLocked && (showReorder || isAvailable) && isRowActionEnabled(index)) {
+                { onRowAction(index) }
+            } else null,
+        )
+    }
+}
+
+@Composable
+private fun ToggleListFooter(
+    extraFooterButton: DialogButton?,
+    onReset: (() -> Unit)?,
+    onCancel: (() -> Unit)?,
+    onConfirm: (() -> Unit)?,
+    useLocalState: Boolean,
+) {
+    ButtonRow(
+        buttons = buildList {
+            extraFooterButton?.let { add(it) }
+            onReset?.let { reset ->
+                add(
+                    DialogButton(
+                        text = stringResource(R.string.common_action_reset),
+                        onClick = reset
+                    )
+                )
+            }
+            onCancel?.let { cancel ->
+                add(
+                    DialogButton(
+                        text = stringResource(if (useLocalState || onConfirm != null) R.string.common_action_cancel else R.string.common_action_close),
+                        onClick = cancel,
+                        danger = true
+                    )
+                )
+            }
+            onConfirm?.let { confirm ->
+                add(
+                    DialogButton(
+                        text = stringResource(R.string.common_action_apply),
+                        onClick = confirm,
+                        primary = true
+                    )
+                )
+            }
+        }
+    )
 }
 
 @Composable
@@ -423,7 +507,11 @@ private fun ToggleRowReorderHandle(
         modifier = Modifier.size(24.dp).then(dragModifier).then(
             if (hasMoveActions) Modifier
                 .semantics { contentDescription = handleLabel }
-                .clickable(role = Role.Button) { menuOpen = true }
+                .clickable(
+                    interactionSource = null,
+                    indication = shapedPressIndication(uiRoundnessShape()),
+                    role = Role.Button,
+                ) { menuOpen = true }
             else Modifier,
         ),
         contentAlignment = Alignment.Center,
@@ -441,23 +529,29 @@ private fun ToggleRowReorderHandle(
             containerColor = surfaceColor(colorPalette().background2),
         ) {
             if (onMoveUp != null) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.common_reorder_move_up), color = colorPalette().text) },
-                    onClick = {
-                        menuOpen = false
-                        onMoveUp()
-                    },
-                )
+                ReorderMenuItem(stringResource(R.string.common_reorder_move_up)) {
+                    menuOpen = false
+                    onMoveUp()
+                }
             }
             if (onMoveDown != null) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.common_reorder_move_down), color = colorPalette().text) },
-                    onClick = {
-                        menuOpen = false
-                        onMoveDown()
-                    },
-                )
+                ReorderMenuItem(stringResource(R.string.common_reorder_move_down)) {
+                    menuOpen = false
+                    onMoveDown()
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun ReorderMenuItem(label: String, onClick: () -> Unit) {
+    DropdownMenuItemFeedback { feedback, source ->
+        DropdownMenuItem(
+            text = { Text(label, color = colorPalette().text) },
+            onClick = onClick,
+            modifier = feedback,
+            interactionSource = source,
+        )
     }
 }

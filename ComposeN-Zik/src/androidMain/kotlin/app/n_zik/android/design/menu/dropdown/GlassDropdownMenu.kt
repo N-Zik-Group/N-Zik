@@ -23,11 +23,14 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
+
+import app.n_zik.android.data.settings.colorPaletteModeKey
+import app.n_zik.android.data.settings.rememberPreference
+import app.n_zik.android.design.glass.material.glassMaterial
 import app.n_zik.android.design.glass.material.surfaces.SurfaceForegroundContent
 import app.n_zik.android.design.glass.material.surfaces.effectiveSurfaceColor
 import app.n_zik.android.design.glass.material.surfaces.glassAreaContour
 import app.n_zik.android.design.glass.material.surfaces.glassFilmColor
-import app.n_zik.android.design.glass.material.glassMaterial
 import app.n_zik.android.design.glass.material.surfaces.surfaceBackdropColor
 import app.n_zik.android.design.glass.menu.GlassMenuTriggerState
 import app.n_zik.android.design.glass.menu.LocalGlassMenuTrigger
@@ -39,11 +42,9 @@ import app.n_zik.android.design.glass.policy.forArea
 import app.n_zik.android.design.glass.policy.glassSurfaceDarkness
 import app.n_zik.android.design.glass.policy.rememberGlassSettings
 import app.n_zik.android.design.glass.policy.usesGlassMaterial
+import app.n_zik.android.design.styling.isPitchBlackSurface
 import app.n_zik.android.design.theme.LocalNativeSurfaceMix
 import app.n_zik.android.design.theme.options.ColorPaletteMode
-import app.n_zik.android.design.styling.isPitchBlackSurface
-import app.n_zik.android.data.settings.colorPaletteModeKey
-import app.n_zik.android.data.settings.rememberPreference
 
 /** Native black coverage must not replace Glass film or explicitly transparent hosts. */
 internal fun dropdownContainerColor(
@@ -81,16 +82,7 @@ fun GlassDropdownMenu(
     val currentDismiss = rememberUpdatedState(onDismissRequest)
     var anchor by remember { mutableStateOf<Rect?>(null) }
     val glassEnabled = settings.usesGlassMaterial(GlassArea.Dropdowns)
-    val paletteMode by rememberPreference(colorPaletteModeKey, ColorPaletteMode.Dark)
-    val base = if (containerColor.isSpecified) containerColor else MenuDefaults.containerColor
-    val surfaceMix = LocalNativeSurfaceMix.current
-    val originalContainerColor = if (surfaceMix == null || glassEnabled || base.alpha == 0f) {
-        dropdownContainerColor(base, paletteMode, glassEnabled, blackPalette = isPitchBlackSurface())
-    } else surfaceMix.color(
-        base,
-        dropdownContainerColor(base, ColorPaletteMode.PitchBlack, glassEnabled = false),
-        dropdownContainerColor(base, ColorPaletteMode.PureBlack, glassEnabled = false),
-    )
+    val originalContainerColor = dropdownSurfaceColor(containerColor, glassEnabled)
     if (host != null) {
         Box(Modifier.size(0.dp).onGloballyPositioned { coordinates ->
             val parent = coordinates.parentLayoutCoordinates ?: coordinates
@@ -135,5 +127,19 @@ fun GlassDropdownMenu(
             val darkness = if (glassEnabled) glassSurfaceDarkness(settings.forArea(GlassArea.Dropdowns)) else null
             SurfaceForegroundContent(effectiveSurfaceColor(surfaceBackdropColor(), fill), glassInkDarkness = darkness) { content() }
         },
+    )
+}
+
+@Composable
+private fun dropdownSurfaceColor(containerColor: Color, glassEnabled: Boolean): Color {
+    val paletteMode by rememberPreference(colorPaletteModeKey, ColorPaletteMode.Dark)
+    val base = if (containerColor.isSpecified) containerColor else MenuDefaults.containerColor
+    val surfaceMix = LocalNativeSurfaceMix.current
+    return if (surfaceMix == null || glassEnabled || base.alpha == 0f) {
+        dropdownContainerColor(base, paletteMode, glassEnabled, blackPalette = isPitchBlackSurface())
+    } else surfaceMix.color(
+        base,
+        dropdownContainerColor(base, ColorPaletteMode.PitchBlack, glassEnabled = false),
+        dropdownContainerColor(base, ColorPaletteMode.PureBlack, glassEnabled = false),
     )
 }

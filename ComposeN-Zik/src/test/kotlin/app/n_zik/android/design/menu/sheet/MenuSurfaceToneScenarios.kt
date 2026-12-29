@@ -223,12 +223,12 @@ internal class MenuSurfaceToneScenarios(
                         if (grid) {
                             GridMenu.Menu(
                                 showDragHandle = false,
-                                headerTrailing = if (hasHeader) ({ Box(Modifier.size(48.dp)) }) else null,
+                                headerTrailing = if (hasHeader) { { Box(Modifier.size(48.dp)) } } else null,
                             ) {}
                         } else {
                             ListMenu.Menu(
                                 showDragHandle = false,
-                                headerTrailing = if (hasHeader) ({ Box(Modifier.size(48.dp)) }) else null,
+                                headerTrailing = if (hasHeader) { { Box(Modifier.size(48.dp)) } } else null,
                             ) {}
                         }
                     }
