@@ -1,6 +1,7 @@
 package app.n_zik.android.feature.library.playlists.actions
 
 import kotlin.coroutines.CoroutineContext
+
 import android.content.Context
 import androidx.media3.common.MediaItem
 import kotlinx.coroutines.CancellationException
@@ -14,6 +15,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+
 import app.n_zik.android.R
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.core.coroutines.NzikDispatchers
@@ -21,6 +23,7 @@ import app.n_zik.android.core.database.PlaylistSourceState
 import app.n_zik.android.core.media.asMediaItem
 import app.n_zik.android.core.media.asPodcastMediaItem
 import app.n_zik.android.core.media.asSong
+import app.n_zik.android.core.media.normalizedSongId
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.mappings.canRefreshPlaylist
 import app.n_zik.android.data.database.mappings.isPodcastBrowseId
@@ -40,6 +43,7 @@ import app.n_zik.android.data.sync.youtubePlaylistMirrorLock
 import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.feature.library.playlists.components.loadCompletePodcastEpisodes
 import app.n_zik.android.models.Playlist
+import app.n_zik.android.models.Song
 import app.n_zik.android.models.SongPlaylistMap
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.innertube.Innertube
@@ -155,8 +159,7 @@ private suspend fun publishPlaylistSource(
     caller.ensureActive()
     if (loaded == null) return false
     val source = loaded.items
-    if (source.any(MediaItem::isLocal)) return false
-    if ((source.isEmpty() && !loaded.explicitlyEmpty) || source.any { it.mediaId.isBlank() }) return false
+    if (source.isEmpty() && !loaded.explicitlyEmpty) return false
     return publishCompletePlaylistSource(context, owner, playlist, source, requestAllowed = {
         caller.isActive && requestAllowed()
     }) == PlaylistMirrorSyncResult.Refreshed
@@ -275,7 +278,7 @@ private class PlaylistMirrorRefresh(
 private fun PlaylistPage.completeMirrorItems(): List<MediaItem>? {
     if (!hasCompleteMembership()) return null
     val items = songs.map(Innertube.SongItem::asMediaItem)
-    if ((items.isEmpty() && !explicitlyEmpty) || items.any { it.mediaId.isBlank() || it.isLocal }) return null
+    if (items.isEmpty() && !explicitlyEmpty) return null
     return items
 }
 
@@ -289,8 +292,14 @@ private suspend fun publishCompletePlaylistSource(
     automatic: Boolean = false,
     update: ((Playlist?) -> Playlist)? = null,
 ): PlaylistMirrorSyncResult = withContext(NonCancellable) {
-    val sourceById = source.groupBy(MediaItem::mediaId)
-    val occurrences = sourceById.mapValues { (_, items) -> items.map(MediaItem::playlistOccurrenceId) }
+    val grouped = source.groupBy { item ->
+        val id = item.normalizedSongId
+        if (id.isBlank() || item.isLocal) return@withContext PlaylistMirrorSyncResult.Failed
+        id
+    }
+    val occurrences = grouped.mapValues { (_, items) -> items.map(MediaItem::playlistOccurrenceId) }
+    // Preserve first-seen order and prefer the canonical item's metadata when aliases coexist.
+    val sourceById = grouped.mapValues { (id, items) -> items.firstOrNull { it.mediaId == id } ?: items.first() }
     Database.awaitWriteBatch {
         var result = PlaylistMirrorSyncResult.Failed
         transaction {
@@ -343,7 +352,7 @@ private fun Playlist.initialSourceState(mirror: PlaylistMirrorIdentity?) =
 
 private suspend fun Database.mergePlaylistSource(
     playlist: Playlist,
-    sourceById: Map<String, List<MediaItem>>,
+    sourceById: Map<String, MediaItem>,
     occurrences: Map<String, List<String?>>,
     snapshot: PlaylistSourceSnapshot,
     preserveEdits: Boolean,
@@ -365,23 +374,19 @@ private suspend fun Database.mergePlaylistSource(
         previousById.keys.filterNot(removedIds::contains) + sourceById.keys.filterNot(knownIds::contains)
     } else sourceById.keys.toList()
 
-    val storedSongs =
-        sourceById.values
-            .map { it.first().asSong.id }
-            .readInBatches(songTable::findByIdsDirect)
-            .associateByTo(mutableMapOf()) { it.id }
-    sourceById.values.forEach { representations ->
-        val mediaItem = representations.first()
-        val fetched = mediaItem.asSong
-        fetched.podcastBrowseId?.let { songTable.setPodcastSourceIfMissing(fetched.id, it) }
-        val sourceTitle = mediaItem.mediaMetadata.title?.toString()
-        if (!sourceTitle.isNullOrBlank() && sourceTitle != "null") {
-            val existing = storedSongs[fetched.id]
-            if (existing != null && !existing.title.startsWith(MODIFIED_PREFIX, ignoreCase = true) &&
-                existing.title != fetched.title) {
-                songTable.updateTitle(existing.id, fetched.title)
-                storedSongs[existing.id] = existing.copy(title = fetched.title)
-            }
+    val storedSongs = sourceById.keys.readInBatches(songTable::findByIdsDirect).associateBy(Song::id)
+    for ((songId, item) in sourceById) {
+        val existing = storedSongs[songId] ?: continue
+        val fetched = item.asSong
+        val podcast = fetched.podcastBrowseId
+        if (existing.podcastBrowseId == null && podcast != null) {
+            songTable.setPodcastSourceIfMissing(songId, podcast)
+        }
+        val sourceTitle = item.mediaMetadata.title?.toString()
+        if (!sourceTitle.isNullOrBlank() && sourceTitle != "null" &&
+            !existing.title.startsWith(MODIFIED_PREFIX, ignoreCase = true) && existing.title != fetched.title
+        ) {
+            songTable.updateTitle(songId, fetched.title)
         }
     }
     for (ids in removedIds.intersect(previousById.keys).chunked(500)) {
@@ -390,13 +395,12 @@ private suspend fun Database.mergePlaylistSource(
     val mappingUpdates = mutableListOf<SongPlaylistMap>()
     orderedIds.forEachIndexed { index, songId ->
         val previous = previousById[songId]
-        val representations = sourceById[songId]
         val currentOccurrences = occurrences[songId]
         val occurrence = pendingAdds[songId] ?: currentOccurrences?.let {
             resolvePlaylistOccurrence(previous?.setVideoId, it)
         }
         if (previous == null) {
-            songTable.insertIgnore(checkNotNull(representations).first().asSong)
+            if (songId !in storedSongs) songTable.insertIgnore(sourceById.getValue(songId).asSong)
             songPlaylistMapTable.mapAtPosition(songId, playlist.id, index, occurrence)
         } else {
             val updated = previous.copy(position = index, setVideoId = occurrence ?: previous.setVideoId)

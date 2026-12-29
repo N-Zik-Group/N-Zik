@@ -9,25 +9,30 @@ import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import kotlinx.coroutines.runBlocking
+
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
-import app.n_zik.android.data.sync.isYouTubeSyncEnabled
 import app.n_zik.android.core.database.DatabaseInitializer
-import app.n_zik.android.models.Playlist
 import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.data.sync.isYouTubeSyncEnabled
+import app.n_zik.android.models.Playlist
 
 internal class PlaylistSourceRefreshFixture {
     val context: Context = ApplicationProvider.getApplicationContext()
     lateinit var db: DatabaseInitializer
         private set
 
-    fun setup() {
+    fun setup(onQuery: ((String) -> Unit)? = null) {
         val application = mockk<MainApplication>()
         every { application.applicationContext } returns context
         Dependencies.init(application)
         context.preferences.edit().clear().commit()
         db = Room.inMemoryDatabaseBuilder(context, DatabaseInitializer::class.java)
-            .allowMainThreadQueries().build()
+            .allowMainThreadQueries()
+            .apply {
+                if (onQuery != null) setQueryCallback({ sql, _ -> onQuery(sql) }, { it.run() })
+            }
+            .build()
         mockkObject(DatabaseInitializer.Companion)
         every { DatabaseInitializer.Instance } returns db
         mockkStatic(::isYouTubeSyncEnabled)
