@@ -78,10 +78,7 @@ internal fun toggleAlbumMenuFavorite(
                 if (!request.isCurrent()) return@withLock
                 if (change == null) return@withLock Toaster.e(R.string.library_collection_favorites_update_failed)
                 val syncFailed = !onlineEntry && request.pushSavedFavoriteFailed(playlistId, change.previous, allowDislike)
-                if (!request.isCurrent()) return@withLock
-                if (change.current == true) MyDownloadHelper.downloadBookmarkedAlbum(request.app, album.id, change.previousFetch)
-                if (syncFailed) Toaster.w(R.string.library_collection_favorites_sync_failed)
-                else showFavoriteChange(change.previous, change.current, album.title)
+                request.finishAlbumFavorite(album, change, syncFailed)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
@@ -90,6 +87,13 @@ internal fun toggleAlbumMenuFavorite(
             }
         }
     }
+}
+
+private fun PlaylistBookmarkRequest.finishAlbumFavorite(album: Album, change: AlbumMenuFavoriteChange, syncFailed: Boolean) {
+    if (!isCurrent()) return
+    if (change.current == true) MyDownloadHelper.downloadBookmarkedAlbum(app, album.id, change.previousFetch)
+    if (syncFailed) Toaster.w(R.string.library_collection_favorites_sync_failed)
+    else showFavoriteChange(change.previous, change.current, album.title)
 }
 
 private fun Album.sourcePlaylistId(): String? = shareUrl?.let {

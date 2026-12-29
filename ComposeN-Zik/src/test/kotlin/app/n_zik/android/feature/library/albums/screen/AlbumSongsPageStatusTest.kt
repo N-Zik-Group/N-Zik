@@ -37,6 +37,7 @@ import app.n_zik.android.design.styling.Appearance
 import app.n_zik.android.design.styling.DefaultDarkColorPalette
 import app.n_zik.android.design.styling.LocalAppearance
 import app.n_zik.android.design.styling.Typography
+import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.catalogue.AlbumPage
 
 @RunWith(RobolectricTestRunner::class)
@@ -51,6 +52,23 @@ class AlbumSongsPageStatusTest {
         assertFalse(albumTrackLoadFailed(loading = false, result = offline, cachedCompleteAt = 100L))
         assertTrue(albumTrackLoadFailed(loading = false, result = offline, cachedCompleteAt = null))
         assertFalse(albumTrackLoadFailed(loading = true, result = offline, cachedCompleteAt = null))
+    }
+
+    @Test
+    fun `only usable track pages keep the album waiting for stored tracks`() {
+        val partial = AlbumPage(
+            album = Innertube.AlbumItem(null, null, null, thumbnail = null),
+            songs = listOf(Innertube.SongItem(null, null, null, null, null)),
+            otherVersions = emptyList(),
+            url = null,
+            description = null,
+        )
+        assertFalse(albumExpectsTracks(null, null))
+        assertFalse(albumExpectsTracks(Result.failure(IOException("Offline")), null))
+        assertFalse(albumExpectsTracks(Result.success(partial.copy(songs = emptyList())), null))
+        assertTrue(albumExpectsTracks(Result.success(partial), null))
+        assertFalse(albumExpectsTracks(Result.success(partial), cachedCompleteAt = 100L))
+        assertTrue(albumExpectsTracks(Result.success(partial.copy(songsComplete = true)), cachedCompleteAt = 100L))
     }
 
     @Test

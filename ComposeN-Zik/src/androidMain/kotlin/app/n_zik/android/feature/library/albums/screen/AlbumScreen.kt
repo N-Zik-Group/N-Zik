@@ -158,6 +158,11 @@ internal fun albumTrackLoadFailed(
 ): Boolean = !loading && cachedCompleteAt == null && result != null &&
     result.getOrNull()?.songsComplete != true
 
+internal fun albumExpectsTracks(result: Result<AlbumPage>?, cachedCompleteAt: Long?): Boolean =
+    result?.getOrNull()?.let { page ->
+        page.songs.isNotEmpty() && (page.songsComplete || cachedCompleteAt == null)
+    } == true
+
 @AndroidOptIn(UnstableApi::class)
 @OptIn(ExperimentalAnimationApi::class, ExperimentalFoundationApi::class)
 @ExperimentalTextApi
@@ -209,8 +214,7 @@ fun AlbumScreen(
         val progress: (Int) -> Unit = { count -> launch(NzikDispatchers.UI) { loadedSongsCount = count } }
 
         songLoadResult = withContext(NzikDispatchers.DATA) {
-            if (previous != null) YtMusic.resumeAlbumTracks(previous, progress, ownsBrowse)
-            else YtMusic.getAlbum(cleanedBrowseId, onProgress = progress, canContinue = ownsBrowse)
+            loadAlbumTracks(cleanedBrowseId, previous, progress, ownsBrowse)
         }
             .mapCatching { online ->
                 val canonicalArtistId = storeAlbumPage(app, owner, browseId, online, ownsBrowse)
@@ -274,9 +278,7 @@ fun AlbumScreen(
                             tracksLoading = true
                             retryTracks++
                         },
-                        expectsTracks = songLoadResult?.getOrNull()?.let { page ->
-                            page.songs.isNotEmpty() && (page.songsComplete || album?.lastFetch == null)
-                        } == true,
+                        expectsTracks = albumExpectsTracks(songLoadResult, album?.lastFetch),
                         mbSyncing = mbSyncing,
                         onMbSyncingChange = { mbSyncing = it },
                         mbPausedSeconds = mbPausedSeconds,
@@ -301,6 +303,15 @@ fun AlbumScreen(
         }
     }
 }
+
+private suspend fun loadAlbumTracks(
+    browseId: String,
+    previous: AlbumPage?,
+    progress: (Int) -> Unit,
+    ownsBrowse: () -> Boolean,
+): Result<AlbumPage> =
+    if (previous != null) YtMusic.resumeAlbumTracks(previous, progress, ownsBrowse)
+    else YtMusic.getAlbum(browseId, onProgress = progress, canContinue = ownsBrowse)
 
 private suspend fun storeAlbumPage(
     app: Context,

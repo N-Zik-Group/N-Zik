@@ -197,9 +197,7 @@ fun AlbumDetails(
 
     val bookmark = AlbumBookmark(browseId)
     val albumSongIds = remember(items) { items.map(Song::id) }
-    val likeStates = remember(albumSongIds, preview) {
-        if (preview != null) flowOf(emptyMap()) else LikeStateManager.getLikeStates(albumSongIds)
-    }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
+    val likeStates = rememberAlbumLikes(albumSongIds, preview)
     val likeStatesMap by likeStates
     val favorites = rememberAlbumFavorites(
         itemSelector, visibleSongs, browseId, songsLoading, songsLoadFailed, forceSongPlaceholders, preview, likeStates,
@@ -270,12 +268,8 @@ fun AlbumDetails(
             if (items.isEmpty() && !initialSongsLoading) {
                 AlbumSongsPageStatus(loadedSongsCount, forceSongPlaceholders, songsLoadFailed, onRetrySongs)
             } else {
-                val playlistStatesMap by remember(albumSongIds) {
-                    if (preview != null) flowOf(emptyMap()) else PlaylistStateManager.getPlaylistStates(albumSongIds)
-                }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
-
+                val playlistStatesMap by rememberAlbumPlaylists(albumSongIds, preview)
                 val downloadStatesMap by rememberAlbumDownloads(items)
-
                 val (albumSwipeLeftAction, albumSwipeRightAction) = rememberAlbumSwipeActions(preview != null)
 
                 CompositionLocalProvider(LocalDownloadStatesMap provides downloadStatesMap) {
@@ -428,6 +422,18 @@ private fun albumLocator(
 ) {
     trackRows.mapNotNull { it.recommendation ?: it.original?.value?.value }
 }
+
+@Composable
+private fun rememberAlbumLikes(songIds: List<String>, preview: ThemePreviewSession?) =
+    remember(songIds, preview) {
+        if (preview != null) flowOf(emptyMap()) else LikeStateManager.getLikeStates(songIds)
+    }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
+
+@Composable
+private fun rememberAlbumPlaylists(songIds: List<String>, preview: ThemePreviewSession?) =
+    remember(songIds) {
+        if (preview != null) flowOf(emptyMap()) else PlaylistStateManager.getPlaylistStates(songIds)
+    }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
 
 @Composable
 private fun rememberAlbumDownloads(items: List<Song>): State<Map<String, DownloadedStateMedia>> {

@@ -219,21 +219,11 @@ class AlbumItemMenu private constructor(
             ))
             val linkedArtists = if (onDevice) deviceArtists else creditedArtists
             linkedArtists.forEach { artist ->
-                add(object : MenuIcon, Descriptive, Clickable {
-                    override val iconId: Int = R.drawable.people
-                    override val messageId: Int = R.string.library_artists_title
-                    @get:Composable
-                    override val menuIconTitle: String get() = artistMoreFromTitle(artist.name)
-                    override fun onShortClick() {
-                        if (onDevice) {
-                            navigateToMenuEntity(navController, menuState, NavRoutes.artist, artist.id)
-                        } else {
-                            navigateToAlbumMenuArtist(
-                                artist, album.authorsText, headerArtists.orEmpty(), profilePreferences,
-                                menuState, navController, coroutineScope,
-                            )
-                        }
-                    }
+                add(artistButton(artist, onDevice) {
+                    navigateToAlbumMenuArtist(
+                        artist, album.authorsText, headerArtists.orEmpty(), profilePreferences,
+                        menuState, navController, coroutineScope,
+                    )
                 })
             }
 
@@ -263,12 +253,28 @@ class AlbumItemMenu private constructor(
             changeArtistId.Render()
             SavedAlbumMenuHeader(album = album, ownerProfile = this@AlbumItemMenu.snapshot.profile)
 
-            if (menuStyle == MenuStyle.List)
-                ListMenu(updatedButtons, updatedTrailingManagementActions)
-            else
-                GridMenu(updatedButtons, updatedTrailingManagementActions)
+            AlbumMenuButtons(updatedButtons, updatedTrailingManagementActions)
         }
     }
+
+    @Composable
+    private fun AlbumMenuButtons(items: List<Button>, trailingActions: Int) {
+        if (menuStyle == MenuStyle.List) ListMenu(items, trailingActions)
+        else GridMenu(items, trailingActions)
+    }
+
+    private fun artistButton(artist: Artist, onDevice: Boolean, openOnline: () -> Unit): MenuIcon =
+        object : MenuIcon, Descriptive, Clickable {
+            override val iconId: Int = R.drawable.people
+            override val messageId: Int = R.string.library_artists_title
+            @get:Composable
+            override val menuIconTitle: String get() = artistMoreFromTitle(artist.name)
+
+            override fun onShortClick() {
+                if (onDevice) navigateToMenuEntity(navController, menuState, NavRoutes.artist, artist.id)
+                else openOnline()
+            }
+        }
 
     private fun albumMediaItem(song: Song, deviceGroup: Boolean) = song.asMediaItem
         .withHistorySource("album", album.id, album.cleanTitle(), album.thumbnailUrl)
