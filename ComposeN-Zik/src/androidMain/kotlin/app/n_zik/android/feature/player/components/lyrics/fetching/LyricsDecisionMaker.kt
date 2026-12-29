@@ -3,9 +3,7 @@ package app.n_zik.android.feature.player.components.lyrics.fetching
 import app.n_zik.android.feature.lyrics.options.LyricsType
 import app.n_zik.android.models.Lyrics
 
-/**
- * Encapsulates the logic for determining which lyrics to display and whether a network fetch is needed.
- */
+/** Cached selection and provider eligibility for one lookup. */
 data class FetchNeeds(
     val currentLyrics: Lyrics?,
     val needKaraokeFetch: Boolean,
@@ -30,13 +28,36 @@ object LyricsDecisionMaker {
         hasTrackTitle: Boolean = true,
         canFetchTimedById: Boolean = false,
     ): FetchNeeds {
-        val karaoke = allLyrics.find { it.type == LyricsType.Karaoke.name && !it.data.isNullOrBlank() }
-        val synced = allLyrics.find { it.type == LyricsType.Synced.name && !it.data.isNullOrBlank() }
-        val unsynced = allLyrics.find { it.type == LyricsType.Unsynced.name && !it.data.isNullOrBlank() }
+        val karaoke = allLyrics.availableRow(LyricsType.Karaoke)
+        val synced = allLyrics.availableRow(LyricsType.Synced)
+        val unsynced = allLyrics.availableRow(LyricsType.Unsynced)
         val karaokeNotAttempted = globalLastKaraokeAttemptMediaId != mediaId
         val syncedNotAttempted = globalLastSyncedAttemptMediaId != mediaId
         val unsyncedNotAttempted = globalLastUnSyncedAttemptMediaId != mediaId
-        val currentLyrics = when (lyricsType) {
+        val currentLyrics = selectLyrics(lyricsType, karaoke, synced, unsynced)
+
+        val allowTimed = hasTrackTitle || canFetchTimedById
+
+        if (lyricsType == LyricsType.Auto) {
+            val eligible = FetchNeeds(
+                currentLyrics, hasTrackTitle && karaokeNotAttempted,
+                allowTimed && syncedNotAttempted, hasTrackTitle && unsyncedNotAttempted,
+            )
+            if (currentLyrics == null || forceAutoRetry) return eligible
+            return autoRefresh(eligible, currentLyrics, now)
+        }
+
+        return manualNeeds(
+            lyricsType, currentLyrics, karaoke, synced, unsynced, hasTrackTitle, allowTimed,
+            karaokeNotAttempted, syncedNotAttempted, unsyncedNotAttempted, now, forceAutoRetry,
+        )
+    }
+
+    private fun List<Lyrics>.availableRow(type: LyricsType) =
+        find { it.type == type.name && !it.data.isNullOrBlank() }
+
+    private fun selectLyrics(lyricsType: LyricsType, karaoke: Lyrics?, synced: Lyrics?, unsynced: Lyrics?): Lyrics? =
+        when (lyricsType) {
             LyricsType.Auto -> {
                 // Old releases sometimes stored a line-only response as Karaoke.
                 karaoke?.takeIf { it.isEdited || hasWordTimings(it.data) } ?: synced ?: karaoke ?: unsynced
@@ -46,31 +67,34 @@ object LyricsDecisionMaker {
             LyricsType.Unsynced -> unsynced
         }
 
-        val allowTimed = hasTrackTitle || canFetchTimedById
+    private fun autoRefresh(eligible: FetchNeeds, currentLyrics: Lyrics, now: Long): FetchNeeds {
+        val refresh = !currentLyrics.isEdited && isTtlExpired(currentLyrics.lastFetchedAt, now)
+        val searchHigherFormats = !currentLyrics.isEdited
+        val isKaraoke = currentLyrics.type == LyricsType.Karaoke.name && hasWordTimings(currentLyrics.data)
+        val isPlain = currentLyrics.type == LyricsType.Unsynced.name
+        return eligible.copy(
+            needKaraokeFetch = eligible.needKaraokeFetch && if (isKaraoke) refresh else searchHigherFormats,
+            needSyncedFetch = eligible.needSyncedFetch && if (isPlain) searchHigherFormats else
+                refresh && currentLyrics.type == LyricsType.Synced.name,
+            needUnsyncedFetch = eligible.needUnsyncedFetch && refresh && isPlain,
+        )
+    }
 
-        if (lyricsType == LyricsType.Auto) {
-            if (currentLyrics == null || forceAutoRetry) {
-                return FetchNeeds(
-                    currentLyrics,
-                    hasTrackTitle && karaokeNotAttempted,
-                    allowTimed && syncedNotAttempted,
-                    hasTrackTitle && unsyncedNotAttempted,
-                )
-            }
-            val refresh = !currentLyrics.isEdited && isTtlExpired(currentLyrics.lastFetchedAt, now)
-            val searchHigherFormats = !currentLyrics.isEdited
-            val isKaraoke = currentLyrics.type == LyricsType.Karaoke.name && hasWordTimings(currentLyrics.data)
-            val isPlain = currentLyrics.type == LyricsType.Unsynced.name
-            return FetchNeeds(
-                currentLyrics = currentLyrics,
-                needKaraokeFetch = hasTrackTitle && karaokeNotAttempted && if (isKaraoke) refresh else searchHigherFormats,
-                needSyncedFetch = allowTimed && syncedNotAttempted && if (isPlain) searchHigherFormats else
-                    refresh && currentLyrics.type == LyricsType.Synced.name,
-                needUnsyncedFetch = hasTrackTitle && refresh && unsyncedNotAttempted && isPlain,
-            )
-        }
-
-        // Manual modes look up their requested format even if displaying a fallback.
+    // Manual modes look up their requested format even if displaying a fallback.
+    private fun manualNeeds(
+        lyricsType: LyricsType,
+        currentLyrics: Lyrics?,
+        karaoke: Lyrics?,
+        synced: Lyrics?,
+        unsynced: Lyrics?,
+        hasTrackTitle: Boolean,
+        allowTimed: Boolean,
+        karaokeNotAttempted: Boolean,
+        syncedNotAttempted: Boolean,
+        unsyncedNotAttempted: Boolean,
+        now: Long,
+        forceAutoRetry: Boolean,
+    ): FetchNeeds {
         val needKaraokeFetch = hasTrackTitle && (lyricsType == LyricsType.Karaoke || lyricsType == LyricsType.Synced) &&
             fetchNeededFor(
                 row = karaoke,

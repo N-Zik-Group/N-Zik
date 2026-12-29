@@ -1,6 +1,7 @@
 package app.n_zik.android.feature.player.components.lyrics.provider
 
 import kotlin.time.Duration.Companion.seconds
+
 import android.content.res.Configuration
 import android.widget.Toast
 import androidx.annotation.DrawableRes
@@ -19,6 +20,7 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -31,27 +33,28 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import timber.log.Timber
+
 import app.n_zik.android.R
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.settings.menuStyleKey
+import app.n_zik.android.data.settings.rememberPreference
+import app.n_zik.android.design.buttons.icon.IconButton
+import app.n_zik.android.design.feedback.PressFeedbackHorizontalInset
 import app.n_zik.android.design.glass.controls.GlassTextField as TextField
+import app.n_zik.android.design.icons.LeadingIconBadge
 import app.n_zik.android.design.menu.GridMenu
 import app.n_zik.android.design.menu.ListMenu
 import app.n_zik.android.design.menu.MenuConstants
 import app.n_zik.android.design.menu.entries.LocalListMenuRowOutset
 import app.n_zik.android.design.menu.state.LocalMenuBack
 import app.n_zik.android.design.menu.state.LocalMenuState
-import app.n_zik.android.design.feedback.PressFeedbackHorizontalInset
-import app.n_zik.android.design.icons.LeadingIconBadge
-import app.n_zik.android.data.database.Database
-import app.n_zik.android.design.toast.Toaster
-import app.n_zik.android.design.theme.options.MenuStyle
-import app.n_zik.android.feature.lyrics.options.LyricsType
-import app.n_zik.android.models.Lyrics
-import app.n_zik.android.design.buttons.icon.IconButton
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.surfaceColor
 import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.data.settings.menuStyleKey
-import app.n_zik.android.data.settings.rememberPreference
+import app.n_zik.android.design.theme.options.MenuStyle
+import app.n_zik.android.design.toast.Toaster
+import app.n_zik.android.feature.lyrics.options.LyricsType
+import app.n_zik.android.models.Lyrics
 import app.n_zik.lrclib.LrcLib
 import app.n_zik.lrclib.models.Track
 
@@ -104,33 +107,9 @@ internal fun LyricsTrackSelector(
     var title by remember { mutableStateOf(initialTitle) }
     var artistName by remember { mutableStateOf(initialArtistName) }
     var searchRequest by remember { mutableIntStateOf(0) }
-    var tracks by remember { mutableStateOf<List<Track>>(emptyList()) }
-    var loading by remember { mutableStateOf(true) }
-    var resultMessage by remember { mutableStateOf<Int?>(null) }
-
+    val results = remember { TrackSearchResults() }
     LaunchedEffect(searchRequest) {
-        tracks = emptyList()
-        resultMessage = null
-        try {
-            val found = searchTracks(artistName, title)
-            tracks = found.filter { canPick(it, lyricsType) }
-            if (tracks.isEmpty()) {
-                resultMessage = R.string.lyrics_provider_missing_format
-                if (showProviderMessages) Toaster.e(R.string.lyrics_provider_missing_format, providerName, duration = Toast.LENGTH_LONG)
-            } else if (showProviderMessages) {
-                Toaster.s(R.string.lyrics_provider_tracks_found_format, providerName, duration = Toast.LENGTH_LONG)
-            }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: Exception) {
-            Timber.tag("LyricsTrackSelector").e(error, "Lyrics search failed")
-            resultMessage = R.string.common_load_failed
-            if (showProviderMessages) {
-                Toaster.e(R.string.lyrics_provider_fetch_error_message, duration = Toast.LENGTH_LONG)
-            }
-        } finally {
-            loading = false
-        }
+        results.search(artistName, title, lyricsType, showProviderMessages, providerName, searchTracks)
     }
 
     val style by rememberPreference(menuStyleKey, MenuStyle.List)
@@ -157,7 +136,7 @@ internal fun LyricsTrackSelector(
                 value = title,
                 onValueChange = { title = it },
                 singleLine = true,
-                enabled = !loading,
+                enabled = !results.loading,
                 label = { Text(stringResource(R.string.metadata_title)) },
                 colors = trackSelectorTextFieldColors,
                 modifier = Modifier.padding(horizontal = 6.dp).weight(1f),
@@ -166,7 +145,7 @@ internal fun LyricsTrackSelector(
                 value = artistName,
                 onValueChange = { artistName = it },
                 singleLine = true,
-                enabled = !loading,
+                enabled = !results.loading,
                 label = { Text(stringResource(R.string.metadata_artist)) },
                 colors = trackSelectorTextFieldColors,
                 modifier = Modifier.padding(horizontal = 6.dp).weight(1f),
@@ -174,10 +153,10 @@ internal fun LyricsTrackSelector(
             IconButton(
                 icon = R.drawable.search,
                 contentDescription = stringResource(R.string.search_title),
-                enabled = !loading,
+                enabled = !results.loading,
                 color = colorPalette().text,
                 onClick = {
-                    loading = true
+                    results.loading = true
                     onSearch(title, artistName)
                     searchRequest++
                 },
@@ -189,21 +168,7 @@ internal fun LyricsTrackSelector(
             )
         }
     }
-    val searchStatus: @Composable () -> Unit = {
-        if (loading) {
-            repeat(4) {
-                ListMenu.Entry(text = "", icon = { SettingIcon(R.drawable.text) }, loading = true)
-            }
-        }
-        resultMessage?.let { message ->
-            Text(
-                if (message == R.string.lyrics_provider_missing_format) stringResource(message, providerName)
-                else stringResource(message),
-                color = colorPalette().text,
-                modifier = Modifier.padding(12.dp),
-            )
-        }
-    }
+    val searchStatus: @Composable () -> Unit = { TrackSearchStatus(results, providerName) }
     val selectTrack: (Track) -> Unit = { track ->
         pickedLyrics(mediaId, track, lyricsType)?.let { row ->
             Database.asyncTransaction { lyricsTable.upsert(row) }
@@ -222,7 +187,7 @@ internal fun LyricsTrackSelector(
         ListMenu.Menu(title = menuTitle, bodyHeader = searchHeader) {
             if (!pinSearch) searchFields()
             searchStatus()
-            tracks.forEach { track ->
+            results.tracks.forEach { track ->
                 ListMenu.Entry(
                     text = "${track.artistName} - ${track.trackName}",
                     icon = { SettingIcon(R.drawable.text) },
@@ -233,7 +198,7 @@ internal fun LyricsTrackSelector(
         }
     } else {
         GridMenu.Menu(title = menuTitle, bodyHeader = searchHeader) {
-            if (!pinSearch || loading || resultMessage != null) {
+            if (!pinSearch || results.loading || results.resultMessage != null) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     Column(modifier = Modifier.fillMaxWidth()) {
                         if (!pinSearch) searchFields()
@@ -241,7 +206,7 @@ internal fun LyricsTrackSelector(
                     }
                 }
             }
-            items(tracks) { track ->
+            items(results.tracks) { track ->
                 GridMenu.Entry(
                     text = "${track.artistName} - ${track.trackName}",
                     icon = { SettingIcon(R.drawable.text) },
@@ -262,4 +227,64 @@ private fun trackSubtitle(track: Track): String {
     val durationLabel = stringResource(R.string.library_sort_duration)
     val idLabel = stringResource(R.string.player_statistics_media_id_label)
     return "($durationLabel $duration $idLabel ${track.id})"
+}
+
+@Stable
+private class TrackSearchResults {
+    var tracks by mutableStateOf<List<Track>>(emptyList())
+        private set
+    var loading by mutableStateOf(true)
+    var resultMessage by mutableStateOf<Int?>(null)
+        private set
+
+    suspend fun search(
+        artistName: String,
+        title: String,
+        lyricsType: LyricsType,
+        showProviderMessages: Boolean,
+        providerName: String,
+        searchTracks: suspend (String, String) -> List<Track>,
+    ) {
+        tracks = emptyList()
+        resultMessage = null
+        try {
+            val found = searchTracks(artistName, title)
+            tracks = found.filter { canPick(it, lyricsType) }
+            if (tracks.isEmpty()) {
+                resultMessage = R.string.lyrics_provider_missing_format
+                if (showProviderMessages) Toaster.e(R.string.lyrics_provider_missing_format, providerName, duration = Toast.LENGTH_LONG)
+            } else if (showProviderMessages) {
+                Toaster.s(R.string.lyrics_provider_tracks_found_format, providerName, duration = Toast.LENGTH_LONG)
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Timber.tag("LyricsTrackSelector").e(error, "Lyrics search failed")
+            resultMessage = R.string.common_load_failed
+            if (showProviderMessages) {
+                Toaster.e(R.string.lyrics_provider_fetch_error_message, duration = Toast.LENGTH_LONG)
+            }
+        } finally {
+            loading = false
+        }
+    }
+}
+
+@Composable
+private fun TrackSearchStatus(results: TrackSearchResults, providerName: String) {
+    val loading = results.loading
+    val resultMessage = results.resultMessage
+    if (loading) {
+        repeat(4) {
+            ListMenu.Entry(text = "", icon = { SettingIcon(R.drawable.text) }, loading = true)
+        }
+    }
+    resultMessage?.let { message ->
+        Text(
+            if (message == R.string.lyrics_provider_missing_format) stringResource(message, providerName)
+            else stringResource(message),
+            color = colorPalette().text,
+            modifier = Modifier.padding(12.dp),
+        )
+    }
 }

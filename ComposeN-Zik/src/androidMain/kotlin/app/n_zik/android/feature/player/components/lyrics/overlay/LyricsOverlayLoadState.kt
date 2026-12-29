@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+
 import app.n_zik.android.design.loading.rememberShimmerTransition
 import app.n_zik.android.feature.lyrics.options.LyricsAlignment
 import app.n_zik.android.feature.lyrics.options.LyricsFontSize
@@ -43,11 +44,7 @@ internal fun BoxScope.LyricsOverlayLoadState(
     val hasText = !text.isNullOrEmpty()
     // Keep previously parsed lines visible while the renderer refreshes its text.
     var parsed by remember(hasText, requiresParsing) { mutableStateOf(false) }
-    val loading = if (hasText) {
-        requiresParsing && !parsed
-    } else {
-        forceShimmer || fetching || (text == null && !isError() && !noLyricsFound)
-    }
+    val loading = lyricsLoading(text, requiresParsing, parsed, forceShimmer, fetching, isError, noLyricsFound)
     val transition = rememberShimmerTransition(loading)
 
     if (text?.isEmpty() == true && noSyncedSourcesChecked()) {
@@ -58,8 +55,7 @@ internal fun BoxScope.LyricsOverlayLoadState(
         transition.Content {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 LyricsFetchErrorBanner(
-                    visible = ((!forceShimmer && isError() && text == null) || invalidSyncedLyrics()) &&
-                        !noLyricsFound && !fetching,
+                    visible = showLyricsError(text, forceShimmer, isError, invalidSyncedLyrics, noLyricsFound, fetching),
                     showlyricsthumbnail = lyricsOnCover,
                 )
                 if (!text.isNullOrEmpty()) {
@@ -73,3 +69,26 @@ internal fun BoxScope.LyricsOverlayLoadState(
         }
     }
 }
+
+private fun lyricsLoading(
+    text: String?,
+    requiresParsing: Boolean,
+    parsed: Boolean,
+    forceShimmer: Boolean,
+    fetching: Boolean,
+    isError: () -> Boolean,
+    noLyricsFound: Boolean,
+): Boolean = if (!text.isNullOrEmpty()) {
+    requiresParsing && !parsed
+} else {
+    forceShimmer || fetching || text == null && !isError() && !noLyricsFound
+}
+
+private fun showLyricsError(
+    text: String?,
+    forceShimmer: Boolean,
+    isError: () -> Boolean,
+    invalidSyncedLyrics: () -> Boolean,
+    noLyricsFound: Boolean,
+    fetching: Boolean,
+): Boolean = (!forceShimmer && isError() && text == null || invalidSyncedLyrics()) && !noLyricsFound && !fetching

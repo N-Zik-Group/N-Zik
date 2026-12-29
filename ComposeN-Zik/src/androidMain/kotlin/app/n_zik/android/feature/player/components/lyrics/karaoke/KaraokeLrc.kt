@@ -4,13 +4,12 @@ import java.util.TreeMap
 import kotlin.math.roundToLong
 
 import androidx.compose.runtime.Immutable
+
 import app.n_zik.android.feature.player.components.lyrics.fetching.LYRICSFILE_WORD_TIMINGS_PREFIX
 import app.n_zik.android.feature.player.components.lyrics.fetching.parseLyricsFileLineText
 import app.n_zik.android.feature.player.components.lyrics.fetching.unescapeLyricsFileWord
 
-/**
- * A single word with its start and end time in milliseconds.
- */
+/** Word timing and character offset in the displayed line. */
 @Immutable
 data class KaraokeWord(
     val text: String,
@@ -31,13 +30,7 @@ data class KaraokeLine(
     val endMs: Long? = null
 )
 
-/**
- * Parse the extended LRC format produced by TTMLParser.toLRC().
- *
- * Format: `[MM:SS.cc]{agent:v1|bg}Line text` followed by a word line
- * `<word1:startSec:endSec|word2:startSec:endSec>`.
- * Imported Lyricsfile can use millisecond line tags and escaped word text.
- */
+/** Parses extended LRC including multiline word timings and escaped imported text. */
 fun parseKaraokeLrc(text: String, preserveText: Boolean = false): List<KaraokeLine> {
     val lines = if (preserveText) text.lines() else text.trim().lines()
     val result = mutableListOf<KaraokeLine>()
@@ -47,69 +40,68 @@ fun parseKaraokeLrc(text: String, preserveText: Boolean = false): List<KaraokeLi
 
     var i = 0
     while (i < lines.size) {
-        val line = lines[i]
-        if (line.startsWith("[")) {
-            // Parse [MM:SS.cc]text
-            val closeBracket = line.indexOf(']')
-            if (closeBracket < 0) { i++; continue }
-            val timeStr = line.substring(1, closeBracket)
-            var lineText = line.substring(closeBracket + 1)
-            val importedLine = parseLyricsFileLineText(lineText)
-
-            // Parse agent tag
-            val agentMatch = if (importedLine == null) agentRegex.find(lineText) else null
-            val agent = agentMatch?.groupValues?.get(1)
-            if (agentMatch != null) {
-                lineText = lineText.replaceFirst(agentRegex, "")
-            }
-
-            // Parse background tag
-            val isBg = importedLine == null && bgRegex.containsMatchIn(lineText)
-            if (isBg) {
-                lineText = lineText.replaceFirst(bgRegex, "")
-            }
-
-            val untaggedText = importedLine?.text ?: lineText
-            val cleanText = if (preserveText) untaggedText else untaggedText.trim()
-            val timeMs = parseLrcTime(timeStr)
-            if (timeMs == null) {
-                i++
-                continue
-            }
-
-            // Check if next lines are word-timing lines (can be multiline)
-            var words = emptyList<KaraokeWord>()
+        val line = parseKaraokeHeader(lines[i], preserveText, agentRegex, bgRegex)
+        if (line != null) {
             if (i + 1 < lines.size && lines[i + 1].trim().startsWith("<")) {
-                val wordsRawBuilder = StringBuilder()
-                i++ // Move to the first word timing line
-                while (i < lines.size) {
-                    val lineTrim = lines[i].trim()
-                    wordsRawBuilder.append(lineTrim)
-                    if (lineTrim.endsWith(">")) {
-                        break
-                    }
-                    i++
-                }
-                words = parseWordTimings(wordsRawBuilder.toString())
-                var searchIndex = 0
-                words = words.map { w ->
-                    val idx = cleanText.indexOf(w.text, searchIndex)
-                    if (idx >= 0) {
-                        searchIndex = idx + w.text.length
-                        w.copy(charStartIndex = idx)
-                    } else {
-                        w
-                    }
-                }
+                val (words, lastLine) = readKaraokeWords(lines, i + 1, line.text)
+                i = lastLine
+                result.add(line.copy(words = words))
+            } else {
+                result.add(line)
             }
-
-            result.add(KaraokeLine(timeMs, cleanText, words, agent, isBg, importedLine?.endMs))
         }
         i++
     }
     return result
 }
 
+private fun parseKaraokeHeader(line: String, preserveText: Boolean, agentRegex: Regex, bgRegex: Regex): KaraokeLine? {
+    if (!line.startsWith("[")) return null
+    val closeBracket = line.indexOf(']')
+    if (closeBracket < 0) return null
+    val timeStr = line.substring(1, closeBracket)
+    var lineText = line.substring(closeBracket + 1)
+    val importedLine = parseLyricsFileLineText(lineText)
+    val agentMatch = if (importedLine == null) agentRegex.find(lineText) else null
+    val agent = agentMatch?.groupValues?.get(1)
+    if (agentMatch != null) {
+        lineText = lineText.replaceFirst(agentRegex, "")
+    }
+    val isBg = importedLine == null && bgRegex.containsMatchIn(lineText)
+    if (isBg) {
+        lineText = lineText.replaceFirst(bgRegex, "")
+    }
+
+    val untaggedText = importedLine?.text ?: lineText
+    val cleanText = if (preserveText) untaggedText else untaggedText.trim()
+    val timeMs = parseLrcTime(timeStr)
+    if (timeMs == null) return null
+    return KaraokeLine(timeMs, cleanText, emptyList(), agent, isBg, importedLine?.endMs)
+}
+
+private fun readKaraokeWords(lines: List<String>, start: Int, cleanText: String): Pair<List<KaraokeWord>, Int> {
+    val wordsRawBuilder = StringBuilder()
+    var i = start
+    while (i < lines.size) {
+        val lineTrim = lines[i].trim()
+        wordsRawBuilder.append(lineTrim)
+        if (lineTrim.endsWith(">")) {
+            break
+        }
+        i++
+    }
+    var searchIndex = 0
+    val words = parseWordTimings(wordsRawBuilder.toString()).map { w ->
+        val idx = cleanText.indexOf(w.text, searchIndex)
+        if (idx >= 0) {
+            searchIndex = idx + w.text.length
+            w.copy(charStartIndex = idx)
+        } else {
+            w
+        }
+    }
+    return words to i
+}
 private val karaokeTimestamp = Regex("""(\d{1,9}):([0-5]\d)(?:[.:](\d{1,3}))?""")
 
 private fun parseLrcTime(timeStr: String): Long? {

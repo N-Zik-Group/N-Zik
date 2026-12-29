@@ -1,6 +1,9 @@
 package app.n_zik.android.feature.player.components.lyrics
 
 import java.util.Locale
+
+import android.graphics.Color as AndroidColor
+import android.view.View
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.with
@@ -12,6 +15,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -34,65 +39,18 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.UnstableApi
 import dev.rebelonion.translator.Translator
 import kotlinx.coroutines.flow.emptyFlow
+
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.design.dialog.common.frame.LocalRequireNativeDialogWindow
-import app.n_zik.android.feature.player.dialog.ShowOffsetDialog
-import app.n_zik.android.feature.library.songs.dialog.lyrics.EditLyricsDialog
-import app.n_zik.android.design.glass.dialog.canHostGlassMenuSheet
-import app.n_zik.android.design.glass.overlay.LocalGlassMenuHost
-import app.n_zik.android.design.glass.overlay.OverlayFade
-import app.n_zik.android.design.glass.overlay.glassOverlayCanvasViewport
-import app.n_zik.android.design.glass.overlay.overlayViewportShape
-import app.n_zik.android.design.glass.policy.glassRenderer
-import app.n_zik.android.design.glass.policy.rememberGlassSettings
-import app.n_zik.android.design.menu.state.LocalMenuState
-import app.n_zik.android.design.menu.state.MenuState
-import app.n_zik.android.feature.player.components.actions.rememberOverlayButtons
-import app.n_zik.android.feature.player.components.artwork.LocalPlayerCoverOverlay
-import app.n_zik.android.feature.player.components.artwork.coverDimmingAlpha
-import app.n_zik.android.feature.player.components.lyrics.fetching.LyricsFetcher
-import app.n_zik.android.feature.player.components.lyrics.fetching.resetGlobalAttemptForType
-import app.n_zik.android.feature.player.components.lyrics.karaoke.karaokeClipRectsDebugKey
-import app.n_zik.android.feature.player.components.lyrics.overlay.LyricsCopyEffect
-import app.n_zik.android.feature.player.components.lyrics.overlay.LyricsGlassScene
-import app.n_zik.android.feature.player.components.lyrics.overlay.LyricsOverlayLoadState
-import app.n_zik.android.feature.player.components.lyrics.overlay.LyricsOverlaySettings
-import app.n_zik.android.feature.player.components.lyrics.overlay.LyricsOverlayTransportControls
-import app.n_zik.android.feature.player.components.lyrics.overlay.LyricsSizeDialogPresence
-import app.n_zik.android.feature.lyrics.options.LyricsProvider
-import app.n_zik.android.feature.player.components.lyrics.provider.LyricsProviderPreferenceDialog
-import app.n_zik.android.feature.player.components.lyrics.provider.LyricsTrackSelector
-import app.n_zik.android.feature.player.components.lyrics.rendering.LyricsRenderer
-import app.n_zik.android.feature.player.components.lyrics.rendering.rememberLyricsArtwork
-import app.n_zik.android.feature.settings.components.appearance.preview.rendering.LocalThemePreview
-import app.n_zik.android.design.theme.LocalNativeSurfaceMix
-import app.n_zik.android.design.loading.forceLoadingShimmerPreview
-import app.n_zik.android.data.database.Database
-import app.n_zik.android.design.theme.options.ColorPaletteMode
-import app.n_zik.android.design.theme.options.ColorPaletteName
-import app.n_zik.android.data.settings.options.Languages
-import app.n_zik.android.feature.player.options.PlayerBackgroundColors
-import app.n_zik.android.feature.lyrics.options.LyricsAlignment
-import app.n_zik.android.feature.lyrics.options.LyricsBackground
-import app.n_zik.android.feature.lyrics.options.LyricsColor
-import app.n_zik.android.feature.lyrics.options.LyricsFontSize
-import app.n_zik.android.feature.lyrics.options.LyricsHighlight
-import app.n_zik.android.feature.lyrics.options.LyricsOutline
-import app.n_zik.android.feature.lyrics.options.LyricsType
-import app.n_zik.android.models.Lyrics
-import app.n_zik.android.playback.services.streaming.isCanonicalLocalPlaybackKey
-import app.n_zik.android.design.state.saveable.TolerantBoolStateSaver
-import app.n_zik.android.design.state.saveable.TolerantStringStateSaver
-import app.n_zik.android.design.styling.Dimensions
-import app.n_zik.android.design.styling.thumbnailShape
-import app.n_zik.android.playback.controls.LocalPlaybackPositionClock
-import app.n_zik.android.data.settings.autoHideLyricsButtonsKey
-import app.n_zik.android.data.settings.colorPaletteModeKey
-import app.n_zik.android.data.settings.colorPaletteNameKey
 import app.n_zik.android.core.configuration.contentTranslationLanguage
 import app.n_zik.android.core.configuration.contentTranslationTarget
 import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.media.resolvePlayerTrackName
+import app.n_zik.android.core.media.resolveTrackArtistName
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.settings.autoHideLyricsButtonsKey
+import app.n_zik.android.data.settings.colorPaletteModeKey
+import app.n_zik.android.data.settings.colorPaletteNameKey
 import app.n_zik.android.data.settings.defaultLyricsCoverDimmingOpacity
 import app.n_zik.android.data.settings.effectRotationKey
 import app.n_zik.android.data.settings.jumpPreviousKey
@@ -112,17 +70,64 @@ import app.n_zik.android.data.settings.lyricsSizeAnimateKey
 import app.n_zik.android.data.settings.lyricsSizeKey
 import app.n_zik.android.data.settings.lyricsSizeLKey
 import app.n_zik.android.data.settings.lyricsTypeKey
+import app.n_zik.android.data.settings.options.Languages
 import app.n_zik.android.data.settings.otherLanguageAppLyricsKey
 import app.n_zik.android.data.settings.playerBackgroundColorsKey
 import app.n_zik.android.data.settings.playerEnableLyricsPopupMessageKey
 import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.core.media.resolvePlayerTrackName
-import app.n_zik.android.core.media.resolveTrackArtistName
 import app.n_zik.android.data.settings.romanizationEnabledKey
 import app.n_zik.android.data.settings.showBackgroundLyricsKey
 import app.n_zik.android.data.settings.showSecondLineKey
 import app.n_zik.android.data.settings.showlyricsthumbnailKey
-
+import app.n_zik.android.design.dialog.common.frame.LocalRequireNativeDialogWindow
+import app.n_zik.android.design.glass.dialog.canHostGlassMenuSheet
+import app.n_zik.android.design.glass.overlay.LocalGlassMenuHost
+import app.n_zik.android.design.glass.overlay.OverlayFade
+import app.n_zik.android.design.glass.overlay.glassOverlayCanvasViewport
+import app.n_zik.android.design.glass.overlay.overlayViewportShape
+import app.n_zik.android.design.glass.policy.glassRenderer
+import app.n_zik.android.design.glass.policy.rememberGlassSettings
+import app.n_zik.android.design.loading.forceLoadingShimmerPreview
+import app.n_zik.android.design.menu.state.LocalMenuState
+import app.n_zik.android.design.menu.state.MenuState
+import app.n_zik.android.design.state.saveable.TolerantBoolStateSaver
+import app.n_zik.android.design.state.saveable.TolerantStringStateSaver
+import app.n_zik.android.design.styling.Dimensions
+import app.n_zik.android.design.styling.thumbnailShape
+import app.n_zik.android.design.theme.LocalNativeSurfaceMix
+import app.n_zik.android.design.theme.options.ColorPaletteMode
+import app.n_zik.android.design.theme.options.ColorPaletteName
+import app.n_zik.android.feature.library.songs.dialog.lyrics.EditLyricsDialog
+import app.n_zik.android.feature.lyrics.options.LyricsAlignment
+import app.n_zik.android.feature.lyrics.options.LyricsBackground
+import app.n_zik.android.feature.lyrics.options.LyricsColor
+import app.n_zik.android.feature.lyrics.options.LyricsFontSize
+import app.n_zik.android.feature.lyrics.options.LyricsHighlight
+import app.n_zik.android.feature.lyrics.options.LyricsOutline
+import app.n_zik.android.feature.lyrics.options.LyricsProvider
+import app.n_zik.android.feature.lyrics.options.LyricsType
+import app.n_zik.android.feature.player.components.actions.rememberOverlayButtons
+import app.n_zik.android.feature.player.components.artwork.LocalPlayerCoverOverlay
+import app.n_zik.android.feature.player.components.artwork.coverDimmingAlpha
+import app.n_zik.android.feature.player.components.lyrics.fetching.LyricsFetcher
+import app.n_zik.android.feature.player.components.lyrics.fetching.resetGlobalAttemptForType
+import app.n_zik.android.feature.player.components.lyrics.karaoke.karaokeClipRectsDebugKey
+import app.n_zik.android.feature.player.components.lyrics.overlay.LyricsCopyEffect
+import app.n_zik.android.feature.player.components.lyrics.overlay.LyricsGlassScene
+import app.n_zik.android.feature.player.components.lyrics.overlay.LyricsOverlayLoadState
+import app.n_zik.android.feature.player.components.lyrics.overlay.LyricsOverlaySettings
+import app.n_zik.android.feature.player.components.lyrics.overlay.LyricsOverlayTransportControls
+import app.n_zik.android.feature.player.components.lyrics.overlay.LyricsSizeDialogPresence
+import app.n_zik.android.feature.player.components.lyrics.provider.LyricsProviderPreferenceDialog
+import app.n_zik.android.feature.player.components.lyrics.provider.LyricsTrackSelector
+import app.n_zik.android.feature.player.components.lyrics.rendering.LyricsRenderer
+import app.n_zik.android.feature.player.components.lyrics.rendering.rememberLyricsArtwork
+import app.n_zik.android.feature.player.dialog.ShowOffsetDialog
+import app.n_zik.android.feature.player.options.PlayerBackgroundColors
+import app.n_zik.android.feature.settings.components.appearance.preview.rendering.LocalThemePreview
+import app.n_zik.android.models.Lyrics
+import app.n_zik.android.playback.controls.LocalPlaybackPositionClock
+import app.n_zik.android.playback.services.streaming.isCanonicalLocalPlaybackKey
 
 @UnstableApi
 @Composable
@@ -144,20 +149,14 @@ fun LyricsScreen(
         val coroutineScope = rememberCoroutineScope()
         val forceShimmer = forceLoadingShimmerPreview()
         val menuState = LocalMenuState.current
-        val ownedLyricsMenu = remember(menuState, mediaId) { mutableStateOf<MenuState.Entry?>(null) }
-        DisposableEffect(menuState, mediaId) {
-            onDispose {
-                if (ownedLyricsMenu.value?.let(menuState::containsEntry) == true) menuState.hide()
-            }
-        }
+        val ownedLyricsMenu = rememberOwnedLyricsMenu(menuState, mediaId)
         val currentView = LocalView.current
         val binder = LocalPlayerServiceBinder.current
         val preview = LocalThemePreview.current
         val playback = preview?.player ?: binder?.player
         val positionClock = LocalPlaybackPositionClock.current?.takeIf { it.player === playback }
 
-        val savedLyricsOnCover by rememberPreference(showlyricsthumbnailKey, true)
-        val showlyricsthumbnail = onCover ?: (LocalPlayerCoverOverlay.current || savedLyricsOnCover)
+        val showlyricsthumbnail = lyricsOnCover(onCover)
         val currentLyricsOnCover = rememberUpdatedState(showlyricsthumbnail)
         val coverDimmingEnabled by rememberPreference(lyricsCoverDimmingEnabledKey, true)
         val coverDimmingOpacity by rememberPreference(lyricsCoverDimmingOpacityKey, defaultLyricsCoverDimmingOpacity)
@@ -190,35 +189,20 @@ fun LyricsScreen(
         var isFetching by remember(mediaId, checkLyrics, lyricsType) { mutableStateOf(true) }
         var lyrics by remember(mediaId) { mutableStateOf<Lyrics?>(null) }
 
-        val actualLyricsType = remember(lyrics, mediaId) {
-            lyrics?.takeIf { it.songId == mediaId }?.type
-                ?.let { runCatching { LyricsType.valueOf(it) }.getOrNull() }
-        }
-        val requestedLyricsType = if (lyricsType == LyricsType.Auto) LyricsType.Karaoke else lyricsType
+        val actualLyricsType = remember(lyrics, mediaId) { lyrics?.resolvedType(mediaId) }
+        val displayType = displayLyricsType(lyricsType, actualLyricsType)
 
         val mediaMetadata = mediaMetadataProvider()
-        val storedSong by remember(mediaId, preview) {
-            if (preview == null) Database.songTable.findById(mediaId.substringAfterLast('/')) else emptyFlow()
-        }.collectAsStateWithLifecycle(null, context = NzikDispatchers.DATA)
-        val unknownTitle = stringResource(R.string.metadata_unknown_title)
-        val unknownArtist = stringResource(R.string.metadata_unknown_artist)
-        val local = mediaId.substringAfterLast('/').isCanonicalLocalPlaybackKey()
-        val resolvedTitle = resolvePlayerTrackName(
-            mediaMetadata.title?.toString(), storedSong?.title, unknownTitle, isLocal = local,
-        )
-        val resolvedArtist = resolveTrackArtistName(
-            mediaMetadata.artist?.toString(), storedSong?.artistsText, emptyList(), unknownArtist, isLocal = local,
-        )
+        val (resolvedTitle, resolvedArtist) = rememberTrackLabels(mediaId, mediaMetadata)
         val editLyricsDialog = EditLyricsDialog(
             mediaId = mediaId,
-            lyricsType = actualLyricsType ?: requestedLyricsType,
+            lyricsType = displayType,
             getLyrics = { lyrics },
             ensureSongInserted = ensureSongInserted,
             title = resolvedTitle,
             artist = resolvedArtist,
             activeMode = lyricsType,
         )
-
 
         val text = lyrics?.data
 
@@ -246,10 +230,7 @@ fun LyricsScreen(
         val showBackgroundLyrics by rememberPreference(showBackgroundLyricsKey, false)
         val playerEnableLyricsPopupMessage by rememberPreference(playerEnableLyricsPopupMessageKey, true)
 
-        var checkedLyricsLrc by remember { mutableStateOf(false) }
-        var checkedLyricsKugou by remember { mutableStateOf(false) }
-        var checkedLyricsInnertube by remember { mutableStateOf(false) }
-
+        val checks = remember { LyricsSourceChecks() }
 
         var lyricsHighlight by rememberPreference(lyricsHighlightKey, LyricsHighlight.None)
         var lyricsAlignment by rememberPreference(lyricsAlignmentKey, LyricsAlignment.Center)
@@ -273,7 +254,7 @@ fun LyricsScreen(
             isAutoScrollEnabled = true
         }
         val lyricsOffsetState = rememberPreference("lyricsOffset_$mediaId", 0L)
-        val lightTheme = colorPaletteMode == ColorPaletteMode.Light || (colorPaletteMode == ColorPaletteMode.System && !isSystemInDarkTheme())
+        val lightTheme = colorPaletteMode.isLyricsLightTheme()
         val translator = remember { Translator() }
         val effectRotationEnabled by rememberPreference(effectRotationKey, false)
         var landscapeControls by rememberPreference(landscapeControlsKey, true)
@@ -281,9 +262,7 @@ fun LyricsScreen(
         // Issue #881 (gh-881): tolerant saver (spec M5).
         var isRotated by rememberSaveable(saver = TolerantBoolStateSaver("lyrics.isRotated")) { mutableStateOf(false) }
         val rotationAngle by animateFloatAsState(targetValue = if (isRotated) 360F else 0f, animationSpec = tween(durationMillis = 200), label = "")
-        val colorPaletteName by rememberPreference(colorPaletteNameKey, ColorPaletteName.Dynamic)
-        val lyricsBlackInk = LocalNativeSurfaceMix.current?.lyricsBlackInk
-            ?: if (colorPaletteName == ColorPaletteName.PureBlack) 1f else 0f
+        val lyricsBlackInk = lyricsBlackInk()
 
         val showOffsetDialog = ShowOffsetDialog(mediaId = mediaId)
         val glass = rememberGlassSettings()
@@ -309,12 +288,10 @@ fun LyricsScreen(
             editedArtistName = null
             editedTitle = null
             lyrics = null
-            checkedLyricsLrc = false
-            checkedLyricsKugou = false
-            checkedLyricsInnertube = false
+            checks.reset()
         }
 
-        var lyricsCustomColor by rememberPreference(lyricsCustomColorKey, android.graphics.Color.WHITE)
+        var lyricsCustomColor by rememberPreference(lyricsCustomColorKey, AndroidColor.WHITE)
         val lyricsArtwork = rememberLyricsArtwork(
             lyricsColor, showBackgroundLyrics, showlyricsthumbnail, mediaMetadata, lightTheme,
         )
@@ -331,28 +308,19 @@ fun LyricsScreen(
             playerEnableLyricsPopupMessage = playerEnableLyricsPopupMessage,
             onLyricsUpdated = { lyrics = it },
             onErrorUpdated = { isError = it },
-            onCheckedLrcUpdated = { checkedLyricsLrc = checkedLyricsLrc || it },
-            onCheckedKugouUpdated = { checkedLyricsKugou = checkedLyricsKugou || it },
-            onCheckedInnertubeUpdated = { checkedLyricsInnertube = checkedLyricsInnertube || it },
+            onCheckedLrcUpdated = checks::markLrc,
+            onCheckedKugouUpdated = checks::markKugou,
+            onCheckedInnertubeUpdated = checks::markInnertube,
             onFetchingStateChanged = { isFetching = it },
             enabledProviders = enabledProviders,
             onProviderSelectionChanged = {
                 isError = false
                 isErrorSync = false
-                checkedLyricsLrc = false
-                checkedLyricsKugou = false
-                checkedLyricsInnertube = false
+                checks.reset()
             }
         )
 
-        if (lyricsType != LyricsType.Unsynced) {
-            DisposableEffect(Unit) {
-                currentView.keepScreenOn = true
-                onDispose {
-                    currentView.keepScreenOn = false
-                }
-            }
-        }
+        KeepLyricsScreenOn(lyricsType, currentView)
 
         val autoHide by rememberPreference(autoHideLyricsButtonsKey, true)
         val buttons = rememberOverlayButtons(autoHide, menuState.isDisplayed || !isAutoScrollEnabled)
@@ -367,28 +335,25 @@ fun LyricsScreen(
                 .then(overlayCanvasViewport)
                 .clip(overlayViewportShape(showlyricsthumbnail, thumbnailShape())),
             transportHeight = with(LocalDensity.current) { transportHeightPx.toDp() },
-            transportShade = if (!showlyricsthumbnail && isLandscape && landscapeControls)
-                (if (lightTheme) Color.White else Color.Black).copy(alpha = .5f) else Color.Transparent,
+            transportShade = lyricsTransportShade(showlyricsthumbnail, isLandscape, lightTheme) { landscapeControls },
             scene = {
                 LyricsOverlayLoadState(
                     text = text,
-                    allSyncedSourcesChecked = { checkedLyricsLrc && checkedLyricsKugou && checkedLyricsInnertube },
-                    noSyncedSourcesChecked = { !checkedLyricsLrc && !checkedLyricsKugou && !checkedLyricsInnertube },
+                    allSyncedSourcesChecked = checks::allChecked,
+                    noSyncedSourcesChecked = checks::noneChecked,
                     forceShimmer = forceShimmer,
                     isError = { isError },
                     invalidSyncedLyrics = { invalidLrc && lyricsType != LyricsType.Unsynced },
                     isFetching = { isFetching },
-                    statusType = actualLyricsType ?: requestedLyricsType,
-                    requiresParsing = actualLyricsType == LyricsType.Synced || actualLyricsType == LyricsType.Karaoke,
+                    statusType = displayType,
+                    requiresParsing = needsTimedParsing(actualLyricsType),
                     lyricsOnCover = showlyricsthumbnail,
                     fontSize = { lyricsFontSize },
                     customSize = customSize,
                     alignment = { lyricsAlignment },
                     onEmptyUnchecked = { checkLyrics = !checkLyrics },
                     onRetry = {
-                        checkedLyricsLrc = false
-                        checkedLyricsKugou = false
-                        checkedLyricsInnertube = false
+                        checks.reset()
                         resetGlobalAttemptForType(lyricsType)
                         checkLyrics = !checkLyrics
                     },
@@ -465,9 +430,7 @@ fun LyricsScreen(
                 onCopyLyrics = { copyToClipboard = true },
                 onRefetchLyrics = {
                     resetGlobalAttemptForType(lyricsType)
-                    checkedLyricsLrc = false
-                    checkedLyricsKugou = false
-                    checkedLyricsInnertube = false
+                    checks.reset()
                     checkLyrics = !checkLyrics
                 },
                 onPickFromLrcLib = {
@@ -488,4 +451,102 @@ fun LyricsScreen(
             )
         })
     }
+}
+
+@Stable
+private class LyricsSourceChecks {
+    private var lrc by mutableStateOf(false)
+    private var kugou by mutableStateOf(false)
+    private var innertube by mutableStateOf(false)
+
+    fun markLrc(checked: Boolean) { lrc = lrc || checked }
+    fun markKugou(checked: Boolean) { kugou = kugou || checked }
+    fun markInnertube(checked: Boolean) { innertube = innertube || checked }
+    fun allChecked() = lrc && kugou && innertube
+    fun noneChecked() = !lrc && !kugou && !innertube
+
+    fun reset() {
+        lrc = false
+        kugou = false
+        innertube = false
+    }
+}
+
+@Composable
+private fun rememberOwnedLyricsMenu(menuState: MenuState, mediaId: String): MutableState<MenuState.Entry?> {
+    val ownedLyricsMenu = remember(menuState, mediaId) { mutableStateOf<MenuState.Entry?>(null) }
+    DisposableEffect(menuState, mediaId) {
+        onDispose {
+            if (ownedLyricsMenu.value?.let(menuState::containsEntry) == true) menuState.hide()
+        }
+    }
+    return ownedLyricsMenu
+}
+
+@Composable
+private fun lyricsOnCover(onCover: Boolean?): Boolean {
+    val savedLyricsOnCover by rememberPreference(showlyricsthumbnailKey, true)
+    return onCover ?: (LocalPlayerCoverOverlay.current || savedLyricsOnCover)
+}
+
+private fun Lyrics.resolvedType(mediaId: String): LyricsType? =
+    takeIf { it.songId == mediaId }?.type?.let { runCatching { LyricsType.valueOf(it) }.getOrNull() }
+
+@UnstableApi
+@Composable
+private fun rememberTrackLabels(mediaId: String, mediaMetadata: MediaMetadata): Pair<String?, String?> {
+    val preview = LocalThemePreview.current
+    val storedSong by remember(mediaId, preview) {
+        if (preview == null) Database.songTable.findById(mediaId.substringAfterLast('/')) else emptyFlow()
+    }.collectAsStateWithLifecycle(null, context = NzikDispatchers.DATA)
+    val unknownTitle = stringResource(R.string.metadata_unknown_title)
+    val unknownArtist = stringResource(R.string.metadata_unknown_artist)
+    val local = mediaId.substringAfterLast('/').isCanonicalLocalPlaybackKey()
+    val resolvedTitle = resolvePlayerTrackName(
+        mediaMetadata.title?.toString(), storedSong?.title, unknownTitle, isLocal = local,
+    )
+    val resolvedArtist = resolveTrackArtistName(
+        mediaMetadata.artist?.toString(), storedSong?.artistsText, emptyList(), unknownArtist, isLocal = local,
+    )
+    return resolvedTitle to resolvedArtist
+}
+
+@Composable
+private fun ColorPaletteMode.isLyricsLightTheme(): Boolean =
+    this == ColorPaletteMode.Light || (this == ColorPaletteMode.System && !isSystemInDarkTheme())
+
+@Composable
+private fun lyricsBlackInk(): Float {
+    val colorPaletteName by rememberPreference(colorPaletteNameKey, ColorPaletteName.Dynamic)
+    return LocalNativeSurfaceMix.current?.lyricsBlackInk
+        ?: if (colorPaletteName == ColorPaletteName.PureBlack) 1f else 0f
+}
+
+@Composable
+private fun KeepLyricsScreenOn(lyricsType: LyricsType, currentView: View) {
+    if (lyricsType != LyricsType.Unsynced) {
+        DisposableEffect(Unit) {
+            currentView.keepScreenOn = true
+            onDispose {
+                currentView.keepScreenOn = false
+            }
+        }
+    }
+}
+
+private fun lyricsTransportShade(
+    onCover: Boolean,
+    isLandscape: Boolean,
+    lightTheme: Boolean,
+    landscapeControls: () -> Boolean,
+): Color = if (!onCover && isLandscape && landscapeControls())
+    (if (lightTheme) Color.White else Color.Black).copy(alpha = .5f) else Color.Transparent
+
+private fun displayLyricsType(lyricsType: LyricsType, actualLyricsType: LyricsType?): LyricsType {
+    val requestedLyricsType = if (lyricsType == LyricsType.Auto) LyricsType.Karaoke else lyricsType
+    return actualLyricsType ?: requestedLyricsType
+}
+
+private fun needsTimedParsing(type: LyricsType?): Boolean {
+    return type == LyricsType.Synced || type == LyricsType.Karaoke
 }

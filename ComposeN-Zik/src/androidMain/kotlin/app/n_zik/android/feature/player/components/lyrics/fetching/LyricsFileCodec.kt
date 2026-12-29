@@ -1,10 +1,6 @@
 package app.n_zik.android.feature.player.components.lyrics.fetching
 
-import app.n_zik.android.feature.player.components.lyrics.karaoke.KaraokeLine
-import app.n_zik.android.feature.player.components.lyrics.karaoke.parseKaraokeLrc
-import app.n_zik.android.feature.player.components.lyrics.rendering.parseSyncedSentences
-import app.n_zik.android.feature.lyrics.options.LyricsType
-import app.n_zik.android.models.Lyrics
+import com.metrolist.innertubex.pages.SyncedLyrics
 import org.snakeyaml.engine.v2.api.Dump
 import org.snakeyaml.engine.v2.api.DumpSettings
 import org.snakeyaml.engine.v2.api.Load
@@ -17,6 +13,12 @@ import org.snakeyaml.engine.v2.events.ScalarEvent
 import org.snakeyaml.engine.v2.exceptions.YamlEngineException
 import org.snakeyaml.engine.v2.nodes.Tag
 import org.snakeyaml.engine.v2.schema.CoreSchema
+
+import app.n_zik.android.feature.lyrics.options.LyricsType
+import app.n_zik.android.feature.player.components.lyrics.karaoke.KaraokeLine
+import app.n_zik.android.feature.player.components.lyrics.karaoke.parseKaraokeLrc
+import app.n_zik.android.feature.player.components.lyrics.rendering.parseSyncedSentences
+import app.n_zik.android.models.Lyrics
 
 /** Lyricsfile decoded into the stored format consumed by the corresponding lyrics view. */
 internal data class ImportedLyrics(val type: LyricsType, val text: String)
@@ -80,27 +82,8 @@ internal object LyricsFileCodec {
     )
 
     fun decode(yaml: String): ImportedLyrics {
-        requireFits(yaml)
-        val document = try {
-            validateYamlStructure(yaml)
-            Load(loadSettings).loadFromString(yaml)
-        } catch (error: YamlEngineException) {
-            throw IllegalArgumentException("Invalid Lyricsfile YAML", error)
-        }
-
-        validateYamlValues(document)
-        val root = document as? Map<*, *> ?: throw IllegalArgumentException("Expected a Lyricsfile mapping")
-        require(root["version"] == VERSION) { "Unsupported Lyricsfile version" }
-
-        val metadata = root["metadata"] as? Map<*, *> ?: throw IllegalArgumentException("Expected Lyricsfile metadata")
-        for (key in listOf("title", "artist")) metadata.string(key)
-        for (key in listOf("album", "language")) {
-            if (key in metadata) metadata.string(key)
-        }
-        if ("duration_ms" in metadata) metadata.time("duration_ms")
-        if ("offset_ms" in metadata) metadata.integer("offset_ms")
-        val instrumental = if ("instrumental" in metadata) metadata["instrumental"] else false
-        require(instrumental is Boolean) { "Expected an instrumental flag" }
+        val root = readDocument(yaml)
+        val instrumental = validateMetadata(root)
 
         val plain = if ("plain" in root) root.string("plain") else null
         val lines = root.list("lines").map(::readLine).sortedBy(TimedLine::startMs)
@@ -117,6 +100,33 @@ internal object LyricsFileCodec {
         }
     }
 
+    private fun readDocument(yaml: String): Map<*, *> {
+        requireFits(yaml)
+        val document = try {
+            validateYamlStructure(yaml)
+            Load(loadSettings).loadFromString(yaml)
+        } catch (error: YamlEngineException) {
+            throw IllegalArgumentException("Invalid Lyricsfile YAML", error)
+        }
+
+        validateYamlValues(document)
+        val root = document as? Map<*, *> ?: throw IllegalArgumentException("Expected a Lyricsfile mapping")
+        require(root["version"] == VERSION) { "Unsupported Lyricsfile version" }
+        return root
+    }
+
+    private fun validateMetadata(root: Map<*, *>): Boolean {
+        val metadata = root["metadata"] as? Map<*, *> ?: throw IllegalArgumentException("Expected Lyricsfile metadata")
+        for (key in listOf("title", "artist")) metadata.string(key)
+        for (key in listOf("album", "language")) {
+            if (key in metadata) metadata.string(key)
+        }
+        if ("duration_ms" in metadata) metadata.time("duration_ms")
+        if ("offset_ms" in metadata) metadata.integer("offset_ms")
+        val instrumental = if ("instrumental" in metadata) metadata["instrumental"] else false
+        require(instrumental is Boolean) { "Expected an instrumental flag" }
+        return instrumental
+    }
     fun encode(lyrics: Lyrics, title: String?, artist: String?): String {
         val text = lyrics.data.orEmpty()
         requireFits(text)
@@ -222,7 +232,7 @@ internal object LyricsFileCodec {
             null
         }
 
-    fun fromYouTubeMusic(lyrics: com.metrolist.innertubex.pages.SyncedLyrics): String =
+    fun fromYouTubeMusic(lyrics: SyncedLyrics): String =
         renderTimedLyrics(lyrics.lines.filter { it.startMillis >= 0 }.map { line ->
             TimedLine(
                 line.text.lineSequence().joinToString(" "),

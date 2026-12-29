@@ -18,17 +18,20 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.feature.lyrics.options.LyricsProvider
+
 import app.n_zik.android.R
 import app.n_zik.android.design.dialog.common.frame.ButtonRow
 import app.n_zik.android.design.dialog.common.frame.DefaultDialog
 import app.n_zik.android.design.dialog.common.frame.DialogButton
 import app.n_zik.android.design.dialog.common.presence.dialogInputEnabled
-import app.n_zik.android.design.toggles.NzikCheckbox
-import app.n_zik.android.feature.lyrics.options.LyricsType
+import app.n_zik.android.design.feedback.shapedPressIndication
 import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.semiBold
+import app.n_zik.android.design.styling.typography
+import app.n_zik.android.design.styling.uiRoundnessShape
+import app.n_zik.android.design.toggles.NzikCheckbox
+import app.n_zik.android.feature.lyrics.options.LyricsProvider
+import app.n_zik.android.feature.lyrics.options.LyricsType
 
 /** Edits each lyrics mode's provider selection and applies the selections together. */
 @Composable
@@ -124,6 +127,8 @@ private fun ProviderCheckbox(
             .fillMaxWidth()
             .toggleable(
                 value = checked,
+                interactionSource = null,
+                indication = shapedPressIndication(uiRoundnessShape()),
                 enabled = enabled,
                 role = Role.Checkbox,
                 onValueChange = onCheckedChange

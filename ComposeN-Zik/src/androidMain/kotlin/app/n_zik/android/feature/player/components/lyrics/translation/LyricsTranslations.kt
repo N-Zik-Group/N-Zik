@@ -13,6 +13,9 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 import app.n_zik.android.R
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.network.offline.OfflineMode
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.feature.player.components.lyrics.rendering.LyricsTextTransition
 import app.n_zik.android.feature.player.components.lyrics.rendering.LyricsTextVariants
 import app.n_zik.android.feature.player.components.lyrics.rendering.alignLyricsResponse
@@ -20,9 +23,6 @@ import app.n_zik.android.feature.player.components.lyrics.rendering.buildRomaniz
 import app.n_zik.android.feature.player.components.lyrics.rendering.formatAlignedLyricsLine
 import app.n_zik.android.feature.player.components.lyrics.rendering.lyricsResponseMatchesSource
 import app.n_zik.android.feature.player.components.lyrics.rendering.rememberLyricsTextTransition
-import app.n_zik.android.core.network.offline.OfflineMode
-import app.n_zik.android.design.toast.Toaster
-import app.n_zik.android.core.coroutines.NzikDispatchers
 
 internal data class PreparedLyricsRows(
     val rows: Map<Int, String> = emptyMap(),
@@ -63,45 +63,7 @@ internal fun <T> rememberLyricsTranslations(
             }
 
             try {
-                val romanizationOnly = !translateEnabled
-                val requestText = if (romanizationOnly) {
-                    buildRomanizationRequest(linesToTranslate.map { it.second })
-                } else {
-                    linesToTranslate.joinToString("\n") { it.second }
-                }
-
-                val (response, sourcePronunciation, supportsSecondLine) = translateLyricsRequest(
-                    translator, requestText, languageDestination, translateEnabled, romanizationEnabled,
-                )
-                val responseRows = alignLyricsResponse(response, linesToTranslate.size)
-                val primaryRows = if (supportsSecondLine && translateEnabled && romanizationEnabled) {
-                    alignLyricsResponse(sourcePronunciation, linesToTranslate.size)
-                } else {
-                    null
-                }
-
-                if (responseRows == null) return@withContext null
-                val singleLine = buildMap {
-                    linesToTranslate.forEachIndexed { responseIndex, (sentenceIndex, sourceText) ->
-                        val replacement = responseRows[responseIndex]
-                        if (replacement.isNotBlank() && replacement != sourceText) put(sentenceIndex, replacement)
-                    }
-                }
-                val single = PreparedLyricsRows(singleLine)
-                if (!supportsSecondLine) return@withContext LyricsTextVariants(single)
-
-                val secondLine = buildMap {
-                    linesToTranslate.forEachIndexed { responseIndex, (sentenceIndex, sourceText) ->
-                        val displayed = formatAlignedLyricsLine(
-                            original = sourceText,
-                            replacement = responseRows[responseIndex],
-                            showSecondLine = true,
-                            primary = primaryRows?.get(responseIndex),
-                        )
-                        if (displayed != sourceText) put(sentenceIndex, displayed)
-                    }
-                }
-                LyricsTextVariants(single, PreparedLyricsRows(secondLine, showSecondLine = true))
+                translateTimedRows(linesToTranslate, translator, languageDestination, translateEnabled, romanizationEnabled)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (e: Exception) {
@@ -122,6 +84,60 @@ internal fun <T> rememberLyricsTranslations(
     return rememberLyricsTextTransition(lines, original, if (enabled) prepared?.select(showSecondLine) else original)
 }
 
+private suspend fun translateTimedRows(
+    linesToTranslate: List<Pair<Int, String>>,
+    translator: Translator,
+    languageDestination: Language,
+    translateEnabled: Boolean,
+    romanizationEnabled: Boolean,
+): LyricsTextVariants<PreparedLyricsRows>? {
+    val romanizationOnly = !translateEnabled
+    val requestText = if (romanizationOnly) {
+        buildRomanizationRequest(linesToTranslate.map { it.second })
+    } else {
+        linesToTranslate.joinToString("\n") { it.second }
+    }
+
+    val (response, sourcePronunciation, supportsSecondLine) = translateLyricsRequest(
+        translator, requestText, languageDestination, translateEnabled, romanizationEnabled,
+    )
+    val responseRows = alignLyricsResponse(response, linesToTranslate.size)
+    val primaryRows = if (supportsSecondLine && translateEnabled && romanizationEnabled) {
+        alignLyricsResponse(sourcePronunciation, linesToTranslate.size)
+    } else {
+        null
+    }
+    if (responseRows == null) return null
+    return timedVariants(linesToTranslate, responseRows, primaryRows, supportsSecondLine)
+}
+
+private fun timedVariants(
+    linesToTranslate: List<Pair<Int, String>>,
+    responseRows: List<String>,
+    primaryRows: List<String>?,
+    supportsSecondLine: Boolean,
+): LyricsTextVariants<PreparedLyricsRows> {
+    val singleLine = buildMap {
+        linesToTranslate.forEachIndexed { responseIndex, (sentenceIndex, sourceText) ->
+            val replacement = responseRows[responseIndex]
+            if (replacement.isNotBlank() && replacement != sourceText) put(sentenceIndex, replacement)
+        }
+    }
+    val single = PreparedLyricsRows(singleLine)
+    if (!supportsSecondLine) return LyricsTextVariants(single)
+    val secondLine = buildMap {
+        linesToTranslate.forEachIndexed { responseIndex, (sentenceIndex, sourceText) ->
+            val displayed = formatAlignedLyricsLine(
+                original = sourceText,
+                replacement = responseRows[responseIndex],
+                showSecondLine = true,
+                primary = primaryRows?.get(responseIndex),
+            )
+            if (displayed != sourceText) put(sentenceIndex, displayed)
+        }
+    }
+    return LyricsTextVariants(single, PreparedLyricsRows(secondLine, showSecondLine = true))
+}
 internal data class LyricsRequestResult(
     val response: String?,
     val sourcePronunciation: String?,

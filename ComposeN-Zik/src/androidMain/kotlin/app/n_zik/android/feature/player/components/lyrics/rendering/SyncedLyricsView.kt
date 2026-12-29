@@ -1,14 +1,12 @@
 package app.n_zik.android.feature.player.components.lyrics.rendering
 
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -32,13 +30,12 @@ import androidx.compose.ui.unit.dp
 import dev.rebelonion.translator.Language
 import dev.rebelonion.translator.Translator
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 
 import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.design.layout.modifiers.verticalFadingEdge
-import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.theme.options.ColorPaletteMode
 import app.n_zik.android.feature.lyrics.options.LyricsAlignment
 import app.n_zik.android.feature.lyrics.options.LyricsBackground
@@ -46,7 +43,6 @@ import app.n_zik.android.feature.lyrics.options.LyricsColor
 import app.n_zik.android.feature.lyrics.options.LyricsFontSize
 import app.n_zik.android.feature.lyrics.options.LyricsHighlight
 import app.n_zik.android.feature.lyrics.options.LyricsOutline
-import app.n_zik.android.feature.player.components.artwork.lyricsThemeColor
 import app.n_zik.android.feature.player.components.lyrics.fetching.parseLyricsFileLineText
 import app.n_zik.android.feature.player.components.lyrics.translation.rememberLyricsTranslations
 
@@ -79,7 +75,7 @@ internal fun parseSyncedSentences(lrcText: String, preserveText: Boolean = false
     }
 }
 
-/** One-shot computation of the interval-indicator data for synced sentences: for each blank line, the gap to the next sentence (blank-line end estimated from the previous line's singing duration, clamped to a 2s margin before the next line). */
+/** Estimate the silent interval between singing and the next non-blank line. */
 internal fun computeSyncedGapWindows(sentences: List<SyncedSentence>): Map<Int, Pair<Long, Long>> {
     return buildMap {
         sentences.forEachIndexed { index, sentence ->
@@ -144,7 +140,6 @@ fun SyncedLyricsView(
     isAutoScrollEnabled: Boolean = true,
     onAutoScrollEnabledChange: (Boolean) -> Unit = {},
     clickLyricsText: Boolean,
-    @Suppress("UNUSED_PARAMETER") // Kept for API compatibility; centering now uses viewportHeight
     thumbnailSize: Dp,
     isDisplayed: Boolean,
     onDismiss: () -> Unit,
@@ -201,96 +196,27 @@ fun SyncedLyricsView(
     val currentText = syncedSentences
         .getOrNull(synchronizedLyrics.index)?.text ?: ""
     val translationText = lyricsText.text.rows[synchronizedLyrics.index] ?: currentText
-    val trueLineCount = translationText.lines().size.coerceIn(1, 5)
-
-    val fontSizeIndex = when (fontSize) {
-        LyricsFontSize.Light -> 0
-        LyricsFontSize.Medium -> 1
-        LyricsFontSize.Heavy -> 2
-        LyricsFontSize.Large -> 3
-        else -> 4
-    }
-    val charsPerLine = if (fontSize == LyricsFontSize.Custom) {
-        (40f * 16f / customSize).toInt().coerceAtLeast(10)
-    } else {
-        (50 - fontSizeIndex * 10).coerceAtLeast(10)
-    }
-    val wrappedLines = when {
-        translationText.length > charsPerLine * 2 -> 3
-        translationText.length > charsPerLine -> 2
-        else -> 1
-    }
-    val lineCount = maxOf(trueLineCount, wrappedLines)
-    val lineMultiplier = when (lineCount) {
-        1 -> 0.45f
-        2 -> 0.46f
-        3 -> 0.48f
-        4 -> 0.40f
-        else -> 0.35f
-    }
-    val multiplier = if (showlyricsthumbnail) lineMultiplier else 0.42f
+    val multiplier = syncedLineMultiplier(translationText, fontSize, customSize, showlyricsthumbnail)
 
     LaunchedEffect(synchronizedLyrics, density, isAutoScrollEnabled, vpH) {
         // Position is read on UI and passed by value; the scan runs on MEDIA (issue #606).
         synchronizedLyrics.update(currentPositionMs + 50L)
 
         if (isAutoScrollEnabled) {
-            var reMeasuredVpH = lazyListState.layoutInfo.viewportEndOffset - lazyListState.layoutInfo.viewportStartOffset
-            if (reMeasuredVpH == 0) {
-                delay(100)
-                reMeasuredVpH = lazyListState.layoutInfo.viewportEndOffset - lazyListState.layoutInfo.viewportStartOffset
-            }
-            val finalEffectiveVpH = if (reMeasuredVpH > 0) reMeasuredVpH else screenHeightPx
-            val finalFixedCenter = (finalEffectiveVpH * multiplier).toInt()
-
-            try {
-                val targetIndex = synchronizedLyrics.index + 1
-                lazyListState.scrollToItem(targetIndex, -finalFixedCenter)
-            } catch (e: CancellationException) {
-                if (!isActive) throw e
-            }
+            initiallyCenterLyrics(lazyListState, screenHeightPx, multiplier) { synchronizedLyrics.index + 1 }
         }
 
         snapshotFlow { currentPositionMs }.collect { position ->
             if (!synchronizedLyrics.update(position + 50L)) return@collect
             if (isAutoScrollEnabled) {
-                var reMeasuredVpH = lazyListState.layoutInfo.viewportEndOffset - lazyListState.layoutInfo.viewportStartOffset
-                val finalEffectiveVpH = if (reMeasuredVpH > 0) reMeasuredVpH else screenHeightPx
-                val finalFixedCenter = (finalEffectiveVpH * multiplier).toInt()
-
-                try {
-                    val targetIndex = synchronizedLyrics.index + 1
-                    val itemInfo = lazyListState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == targetIndex }
-                    if (itemInfo != null) {
-                        val currentPos = itemInfo.offset + itemInfo.size / 2
-                        val offset = currentPos - finalFixedCenter
-                        if (kotlin.math.abs(offset) > 10) {
-                            lazyListState.animateScrollBy(
-                                value = offset.toFloat(),
-                                animationSpec = tween(durationMillis = 800)
-                            )
-                        }
-                    } else {
-                        lazyListState.scrollToItem(targetIndex, -finalFixedCenter)
-                    }
-                } catch (e: CancellationException) {
-                    if (!isActive) throw e
-                }
+                followLyrics(lazyListState, screenHeightPx, multiplier, synchronizedLyrics.index + 1)
             }
         }
     }
 
-
-    var modifierBG = Modifier.verticalFadingEdge()
-if (showBackgroundLyrics && showlyricsthumbnail) modifierBG =
-        modifierBG.background(if (lyricsColor == LyricsColor.Cover) forcedCoverBackground ?: colorPalette().accent else colorPalette().accent)
-
-    val accentColor = when (lyricsColor) {
-        LyricsColor.White -> Color.White
-        LyricsColor.Cover -> Color(dominantColor)
-        LyricsColor.Custom -> Color(lyricsCustomColor)
-        LyricsColor.Thememode -> lyricsThemeColor(colorPalette(), showBackgroundLyrics && showlyricsthumbnail)
-    }
+    val onAccent = showBackgroundLyrics && showlyricsthumbnail
+    val modifierBG = lyricLineBackground(onAccent, lyricsColor, forcedCoverBackground)
+    val accentColor = lyricLineAccent(lyricsColor, dominantColor, lyricsCustomColor, onAccent)
 
     Box(modifier = Modifier.fillMaxSize()) {
         LyricsRainbowOutlines(enabled = lyricsOutline == LyricsOutline.Rainbow) {
@@ -310,19 +236,8 @@ if (showBackgroundLyrics && showlyricsthumbnail) modifierBG =
 
                     val hasGapIndicator = showIntervalIndicator && gapWindows.containsKey(index)
 
-                    // Agent-based alignment: v1=Left, v2=Right, bg/v1000=Center
-                    val effectiveAlignment = when {
-                        karaokeRespectAgentPosition && sentence.agent == "v1" -> LyricsAlignment.Left
-                        karaokeRespectAgentPosition && sentence.agent == "v2" -> LyricsAlignment.Right
-                        karaokeRespectAgentPosition && sentence.agent == "v1000" -> LyricsAlignment.Center
-                        karaokeRespectAgentPosition && sentence.isBackground -> LyricsAlignment.Center
-                        else -> lyricsAlignment
-                    }
-                    val lineAlignment = when (effectiveAlignment) {
-                        LyricsAlignment.Left -> Alignment.CenterStart
-                        LyricsAlignment.Center -> Alignment.Center
-                        LyricsAlignment.Right -> Alignment.CenterEnd
-                    }
+                    val effectiveAlignment = sentence.syncedAlignment(karaokeRespectAgentPosition, lyricsAlignment)
+                    val lineAlignment = effectiveAlignment.lineGravity()
 
                     if (!hasGapIndicator) {
                         Box(
@@ -348,7 +263,7 @@ if (showBackgroundLyrics && showlyricsthumbnail) modifierBG =
                                 dominantColor = dominantColor,
                                 lyricsHighlight = lyricsHighlight,
                                 clickLyricsText = clickLyricsText,
-                                textOnAccentBackground = showBackgroundLyrics && showlyricsthumbnail,
+                                textOnAccentBackground = onAccent,
                                 showShimmer = showShimmer,
                                 onClick = {
                                     if (clickLyricsText) onSeekTo(sentence.timeMs) else onDismiss()
@@ -357,7 +272,6 @@ if (showBackgroundLyrics && showlyricsthumbnail) modifierBG =
                         }
                     }
 
-                    // Interval indicator after this line (if there is a gap and the feature is enabled)
                     if (showIntervalIndicator) {
                         gapWindows[index]?.let { (gapStart, gapEnd) ->
                             LyricsGap(gapStart, gapEnd, currentPositionMs, accentColor)
@@ -370,5 +284,98 @@ if (showBackgroundLyrics && showlyricsthumbnail) modifierBG =
                 }
             }
         }
+    }
+}
+
+private fun SyncedSentence.syncedAlignment(respectAgent: Boolean, fallback: LyricsAlignment): LyricsAlignment {
+    if (!respectAgent) return fallback
+    return when {
+        agent == "v1" -> LyricsAlignment.Left
+        agent == "v2" -> LyricsAlignment.Right
+        agent == "v1000" || isBackground -> LyricsAlignment.Center
+        else -> fallback
+    }
+}
+
+private fun LyricsAlignment.lineGravity() = when (this) {
+    LyricsAlignment.Left -> Alignment.CenterStart
+    LyricsAlignment.Center -> Alignment.Center
+    LyricsAlignment.Right -> Alignment.CenterEnd
+}
+
+private fun syncedLineMultiplier(
+    translationText: String,
+    fontSize: LyricsFontSize,
+    customSize: Float,
+    showThumbnail: Boolean,
+): Float {
+    val trueLineCount = translationText.lines().size.coerceIn(1, 5)
+    val charsPerLine = syncedLineCapacity(fontSize, customSize)
+    val wrappedLines = when {
+        translationText.length > charsPerLine * 2 -> 3
+        translationText.length > charsPerLine -> 2
+        else -> 1
+    }
+    val lineCount = maxOf(trueLineCount, wrappedLines)
+    val lineMultiplier = when (lineCount) {
+        1 -> 0.45f
+        2 -> 0.46f
+        3 -> 0.48f
+        4 -> 0.40f
+        else -> 0.35f
+    }
+    return if (showThumbnail) lineMultiplier else 0.42f
+}
+
+private fun syncedLineCapacity(fontSize: LyricsFontSize, customSize: Float): Int {
+    val fontSizeIndex = when (fontSize) {
+        LyricsFontSize.Light -> 0
+        LyricsFontSize.Medium -> 1
+        LyricsFontSize.Heavy -> 2
+        LyricsFontSize.Large -> 3
+        else -> 4
+    }
+    return if (fontSize == LyricsFontSize.Custom) {
+        (40f * 16f / customSize).toInt().coerceAtLeast(10)
+    } else {
+        (50 - fontSizeIndex * 10).coerceAtLeast(10)
+    }
+}
+
+private suspend fun CoroutineScope.initiallyCenterLyrics(
+    lazyListState: LazyListState,
+    screenHeightPx: Int,
+    multiplier: Float,
+    target: () -> Int,
+) {
+    var reMeasuredVpH = lazyListState.layoutInfo.viewportEndOffset - lazyListState.layoutInfo.viewportStartOffset
+    if (reMeasuredVpH == 0) {
+        delay(100)
+        reMeasuredVpH = lazyListState.layoutInfo.viewportEndOffset - lazyListState.layoutInfo.viewportStartOffset
+    }
+    val finalEffectiveVpH = if (reMeasuredVpH > 0) reMeasuredVpH else screenHeightPx
+    val finalFixedCenter = (finalEffectiveVpH * multiplier).toInt()
+
+    try {
+        lazyListState.scrollToItem(target(), -finalFixedCenter)
+    } catch (e: CancellationException) {
+        if (!isActive) throw e
+    }
+}
+
+private suspend fun CoroutineScope.followLyrics(
+    lazyListState: LazyListState,
+    screenHeightPx: Int,
+    multiplier: Float,
+    targetIndex: Int,
+) {
+    var reMeasuredVpH = lazyListState.layoutInfo.viewportEndOffset - lazyListState.layoutInfo.viewportStartOffset
+    val finalEffectiveVpH = if (reMeasuredVpH > 0) reMeasuredVpH else screenHeightPx
+    val finalFixedCenter = (finalEffectiveVpH * multiplier).toInt()
+
+    try {
+        lazyListState.centerLyricItem(targetIndex, finalFixedCenter)
+    } catch (e: CancellationException) {
+        if (!isActive) throw e
     }
 }

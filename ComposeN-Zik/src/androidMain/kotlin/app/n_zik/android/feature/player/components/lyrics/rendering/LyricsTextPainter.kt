@@ -39,20 +39,22 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.feature.player.components.artwork.lyricsThemeColor
-import app.n_zik.android.feature.player.components.lyrics.overlay.LyricsTextShimmer
-import app.n_zik.android.feature.player.components.lyrics.overlay.lyricsReadingFontSize
+
 import app.n_zik.android.design.feedback.shapedPressIndication
+import app.n_zik.android.design.layout.modifiers.conditional
+import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.design.theme.options.ColorPaletteMode
 import app.n_zik.android.feature.lyrics.options.LyricsAlignment
 import app.n_zik.android.feature.lyrics.options.LyricsColor
 import app.n_zik.android.feature.lyrics.options.LyricsFontSize
 import app.n_zik.android.feature.lyrics.options.LyricsHighlight
 import app.n_zik.android.feature.lyrics.options.LyricsOutline
-import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.design.layout.modifiers.conditional
+import app.n_zik.android.feature.player.components.artwork.lyricsThemeColor
+import app.n_zik.android.feature.player.components.lyrics.overlay.LyricsTextShimmer
+import app.n_zik.android.feature.player.components.lyrics.overlay.lyricsReadingFontSize
 
 internal fun lyricsLineScale(synced: Boolean, current: Boolean, animate: Boolean): Float = when {
     !synced || !animate -> 1f
@@ -82,11 +84,7 @@ fun LyricsTextPainter(
     onClick: () -> Unit
 ) {
     val textSize = lyricsReadingFontSize(fontSize, customSize)
-    val alignment = when (lyricsAlignment) {
-        LyricsAlignment.Left -> Alignment.CenterStart
-        LyricsAlignment.Center -> Alignment.Center
-        LyricsAlignment.Right -> Alignment.CenterEnd
-    }
+    val alignment = lyricsAlignment.lineAlignment()
     if (showShimmer) {
         Box(Modifier.fillMaxWidth(), contentAlignment = alignment) {
             LyricsTextShimmer(
@@ -122,75 +120,16 @@ fun LyricsTextPainter(
             .align(alignment)
             .graphicsLayer {
                 alpha = if (isSync) animateOpacity else 1f
-                transformOrigin = when (lyricsAlignment) {
-                    LyricsAlignment.Center -> TransformOrigin.Center
-                    LyricsAlignment.Left -> TransformOrigin(0f, 0.5f)
-                    LyricsAlignment.Right -> TransformOrigin(1f, 0.5f)
-                }
+                transformOrigin = lyricsAlignment.lineOrigin()
                 scaleY = animateSizeText
                 scaleX = animateSizeText
             }
-        val textColor = when (lyricsColor) {
-            LyricsColor.White -> Color.White
-            LyricsColor.Cover -> Color(dominantColor)
-            LyricsColor.Thememode -> lyricsThemeColor(colorPalette(), textOnAccentBackground)
-            LyricsColor.Custom -> Color(lyricsCustomColor)
-        }
+        val textColor = lineColor(lyricsColor, dominantColor, textOnAccentBackground, lyricsCustomColor)
         if (!showlyricsthumbnail) {
-            val outlineColor = lyricsOutline.solidColor(lightTheme)
-            if (outlineColor != null) {
-                BasicText(
-                    text = text,
-                    style = TextStyle(
-                        fontWeight = FontWeight.Medium,
-                        color = outlineColor,
-                        fontSize = textSize,
-                        textAlign = lyricsAlignment.selected,
-                        drawStyle = Stroke(
-                            width = solidOutlineWidth(fontSize, customSize, outlineColor == Color.White),
-                            join = StrokeJoin.Round
-                        )
-                    ),
-                    modifier = lineModifier
-                )
-            } else if (lyricsOutline == LyricsOutline.Rainbow) {
-                BasicText(
-                    text = text,
-                    style = TextStyle(
-                        textAlign = lyricsAlignment.selected,
-                        brush = rememberRainbowOutlineBrush(isCurrentIndex, lightTheme),
-                        fontSize = textSize,
-                        fontWeight = FontWeight.Medium,
-                        drawStyle = Stroke(
-                            width = when (fontSize) {
-                                LyricsFontSize.Large -> if (isCurrentIndex) 10.0f else 6f
-                                LyricsFontSize.Heavy -> if (isCurrentIndex) 7f else 5f
-                                LyricsFontSize.Medium -> if (isCurrentIndex) 6f else 4f
-                                LyricsFontSize.Light -> if (isCurrentIndex) 5.3f else 3.3f
-                                else -> if (isCurrentIndex) customSize / 3.4f else customSize / 5.6f
-                            },
-                            join = StrokeJoin.Round
-                        )
-                    ),
-                    modifier = lineModifier
-                )
-            } else if (lyricsOutline == LyricsOutline.Glow) {
-                BasicText(
-                    text = text,
-                    style = TextStyle(
-                        fontSize = textSize,
-                        fontWeight = FontWeight.Medium,
-                        textAlign = lyricsAlignment.selected,
-                        color = Color.White.copy(0.3f),
-                        shadow = Shadow(
-                            color = if (isCurrentIndex) Color.White.copy(0.3f).compositeOver(textColor) else Color.Transparent,
-                            offset = Offset(0f, 0f),
-                            blurRadius = 25f
-                        )
-                    ),
-                    modifier = lineModifier
-                )
-            }
+            LyricsOutlineLayer(
+                text, lyricsOutline, lightTheme, textColor, fontSize, customSize,
+                lyricsAlignment, isCurrentIndex, textSize, lineModifier,
+            )
         }
 
         if (showlyricsthumbnail) {
@@ -322,3 +261,95 @@ internal fun solidOutlineWidth(size: LyricsFontSize, custom: Float, white: Boole
     LyricsFontSize.Light -> if (white) 1.3f else 5.3f
     LyricsFontSize.Custom -> custom / if (white) 5.6f else 3.4f
 }
+
+@Composable
+private fun LyricsOutlineLayer(
+    text: String,
+    lyricsOutline: LyricsOutline,
+    lightTheme: Boolean,
+    textColor: Color,
+    fontSize: LyricsFontSize,
+    customSize: Float,
+    lyricsAlignment: LyricsAlignment,
+    isCurrentIndex: Boolean,
+    textSize: TextUnit,
+    lineModifier: Modifier,
+) {
+    val outlineColor = lyricsOutline.solidColor(lightTheme)
+    if (outlineColor != null) {
+        BasicText(
+            text = text,
+            style = TextStyle(
+                fontWeight = FontWeight.Medium,
+                color = outlineColor,
+                fontSize = textSize,
+                textAlign = lyricsAlignment.selected,
+                drawStyle = Stroke(
+                    width = solidOutlineWidth(fontSize, customSize, outlineColor == Color.White),
+                    join = StrokeJoin.Round
+                )
+            ),
+            modifier = lineModifier
+        )
+    } else if (lyricsOutline == LyricsOutline.Rainbow) {
+        BasicText(
+            text = text,
+            style = TextStyle(
+                textAlign = lyricsAlignment.selected,
+                brush = rememberRainbowOutlineBrush(isCurrentIndex, lightTheme),
+                fontSize = textSize,
+                fontWeight = FontWeight.Medium,
+                drawStyle = Stroke(
+                    width = rainbowOutlineWidth(fontSize, customSize, isCurrentIndex),
+                    join = StrokeJoin.Round
+                )
+            ),
+            modifier = lineModifier
+        )
+    } else if (lyricsOutline == LyricsOutline.Glow) {
+        BasicText(
+            text = text,
+            style = TextStyle(
+                fontSize = textSize,
+                fontWeight = FontWeight.Medium,
+                textAlign = lyricsAlignment.selected,
+                color = Color.White.copy(0.3f),
+                shadow = Shadow(
+                    color = if (isCurrentIndex) Color.White.copy(0.3f).compositeOver(textColor) else Color.Transparent,
+                    offset = Offset(0f, 0f),
+                    blurRadius = 25f
+                )
+            ),
+            modifier = lineModifier
+        )
+    }
+}
+private fun LyricsAlignment.lineAlignment() = when (this) {
+    LyricsAlignment.Left -> Alignment.CenterStart
+    LyricsAlignment.Center -> Alignment.Center
+    LyricsAlignment.Right -> Alignment.CenterEnd
+}
+
+private fun LyricsAlignment.lineOrigin() = when (this) {
+    LyricsAlignment.Center -> TransformOrigin.Center
+    LyricsAlignment.Left -> TransformOrigin(0f, 0.5f)
+    LyricsAlignment.Right -> TransformOrigin(1f, 0.5f)
+}
+
+@Composable
+private fun lineColor(lyricsColor: LyricsColor, dominantColor: Int, textOnAccentBackground: Boolean, lyricsCustomColor: Int) =
+    when (lyricsColor) {
+        LyricsColor.White -> Color.White
+        LyricsColor.Cover -> Color(dominantColor)
+        LyricsColor.Thememode -> lyricsThemeColor(colorPalette(), textOnAccentBackground)
+        LyricsColor.Custom -> Color(lyricsCustomColor)
+    }
+
+private fun rainbowOutlineWidth(fontSize: LyricsFontSize, customSize: Float, isCurrentIndex: Boolean): Float =
+    when (fontSize) {
+        LyricsFontSize.Large -> if (isCurrentIndex) 10.0f else 6f
+        LyricsFontSize.Heavy -> if (isCurrentIndex) 7f else 5f
+        LyricsFontSize.Medium -> if (isCurrentIndex) 6f else 4f
+        LyricsFontSize.Light -> if (isCurrentIndex) 5.3f else 3.3f
+        else -> if (isCurrentIndex) customSize / 3.4f else customSize / 5.6f
+    }
