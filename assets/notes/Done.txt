@@ -3284,3 +3284,45 @@ Other:
   - test_optimization.py uses HTMLParser to extract the JSON snapshot and the executable script. Reject missing, duplicate, reordered or unexpected scripts and verify that escaped text survives the round trip.
 - chore(contributors): remove unused Python imports from the weekly export (https://github.com/N-Zik-Group/N-Zik/security/quality/rules/py%2Funused-import)
   - Remove the BeautifulSoup installation from weekly-update-contributors.yaml. The offline test verifies the six supported fields, their input order and the generated JSON.
+
+Fixed:
+- fix(themes): restore the selected Stock settings after applying a catalog theme
+  - ThemeStoreApplication resets the header, player action slots, subtitle options, audio quality indicators and fade duration when their groups are selected. PortableThemeToolbars clears obsolete size choices that could hide Display.
+  - ThemeAppearanceCompatibility migrates old player controls. ThemePlayerFields checks historical statistics flags on import and omits them from new V3 exports. Undo preserves changes made after applying the theme.
+- fix(radio): protect album edits while looking up missing years
+  - RadioPageLoader schedules one lookup per missing album year after the page transaction succeeds. A rejected page cannot start a lookup.
+  - DatabaseAlbumYear reads the current album inside a transaction. Keep edits, bookmarks and known years, skip deleted albums and ignore responses for an inactive profile.
+- fix(playlists): reconcile source aliases without losing local edits
+  - PlaylistSourceRefresh uses the same song ID for membership, occurrence tracking and writes. Preserve repeated entries, local titles and removed tracks when the source changes order.
+  - Reject invalid or device-only source identities before writing. Skip unchanged episode metadata on repeat refreshes.
+
+Improved:
+- improve(library): reduce repeated reads for radio, albums and playlists
+  - DatabaseMediaItemInsert and Database resolve artist credits in batches while keeping manual links and per-credit fallback names. RadioPageLoader reuses rows within a page and preserves explicit markers.
+  - AlbumScreenDetails and LocalPlaylistTrackList reuse download status and favorite selections until the relevant items or settings change.
+  - FromMusicShelfRendererContent indexes fallback artist names before checking album descriptions.
+- improve(auto): query downloaded tracks in bounded groups
+  - SongsBrowseHandler asks SongTable for the requested IDs in groups of up to 900. Keep hidden rows out of the results and preserve library order across groups.
+  - The Android Auto test checks two queries for 1,002 IDs and no query for an empty selection.
+- improve(queue): avoid repeated work when preparing or browsing a queue
+  - PlayerQueueOffMain cleans each occurrence once and maps the requested position to the first matching track. QueueActions reuses targets and QueueSmartShuffle reads each window once.
+  - ListQueueCommands looks up each distinct ID once per Bridge request while preserving repeated tracks, order and the requested start position.
+- improve(downloads): reuse active waits when a batch finishes out of order
+  - ReadyDownloadBatch tracks one listener per pending ID and checks its reservation again before submission. Dispose listeners on completion and cancellation.
+  - The reverse-order test counts 192 initial registrations for 192 blocked downloads, down from 18,528 in the previous algorithm.
+- improve(lyrics): limit repeated karaoke searches on mismatched lines
+  - KaraokeLrc bounds the word index and remembers repeated misses after it fills. The parser tests check character reads and preserve offsets for later matches.
+
+Refactor:
+- refactor(glass): share the fallback background for action controls
+  - GlassActionGroup, GlassToolbarButtons and GlassDescriptionControls use rememberGlassActionBackdrop. Preserve the existing backdrop priority, shapes and press feedback.
+- refactor(discordrpc): share gateway test transport setup
+  - GatewayUpgradeTestTransport records upgrade URLs and close frames across handshake, heartbeat and session tests. The production connection is unchanged.
+
+Other:
+- chore(build): update Rhino from 1.7.14.1 to 1.7.15.1
+  - The old Java bridge referenced javax.lang.model.SourceVersion, which blocked Android minification. Verify extractor compatibility, Debug and minified64 without adding a suppression.
+- chore(maintenance): refresh organization and optimization decisions
+  - Review changed findings across nine modules, remove obsolete decisions and keep checks for new or changed code active.
+- docs(themes): align the catalog guide and website previews
+  - Document V2 compatibility for version codes 99 and 100. Use the current Artwork Gradient and Carousel images from the catalog on the website.
