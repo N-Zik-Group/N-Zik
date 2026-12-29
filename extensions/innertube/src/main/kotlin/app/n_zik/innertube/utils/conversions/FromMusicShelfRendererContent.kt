@@ -77,13 +77,15 @@ internal fun Innertube.VideoItem.Companion.convert(content: MusicShelfRenderer.C
     ).takeIf { it.info?.endpoint?.videoId != null }
 }
 
+private val albumYearPattern = Regex("\\d{4}")
+
 internal fun Innertube.AlbumItem.Companion.convert(content: MusicShelfRenderer.Content): Innertube.AlbumItem? {
     val (mainRuns, otherRuns) = content.runs
 
     val linkedAuthors = otherRuns.linkedAuthors()
 
-    val year = otherRuns.flatten()
-        .find { it.text?.matches(Regex("\\d{4}")) == true }
+    val year = otherRuns.asSequence().flatten()
+        .find { it.text?.matches(albumYearPattern) == true }
         ?.text
 
     val fallbackAuthors: List<Innertube.Info<NavigationEndpoint.Endpoint.Browse>> = if (linkedAuthors.isEmpty()) {
@@ -99,6 +101,8 @@ internal fun Innertube.AlbumItem.Companion.convert(content: MusicShelfRenderer.C
         }
     } else emptyList()
 
+    val fallbackNames = if (fallbackAuthors.isEmpty()) emptySet() else fallbackAuthors.mapTo(hashSetOf()) { it.name }
+
     return Innertube.AlbumItem(
         info = Innertube.Info(
             name = mainRuns
@@ -112,17 +116,19 @@ internal fun Innertube.AlbumItem.Companion.convert(content: MusicShelfRenderer.C
         authors = linkedAuthors.ifEmpty { fallbackAuthors.ifEmpty { null } },
         year = year,
         songCount = null,
-        description = otherRuns.filter { runs ->
-            val isAuthor = runs.any { it.navigationEndpoint?.browseEndpoint != null }
-            val isYear = runs.size == 1 && runs.first().text?.matches(Regex("\\d{4}")) == true
-            val isFallbackAuthor = fallbackAuthors.any { fallback -> runs.any { it.text == fallback.name } }
-            val hasDigits = runs.any { it.text?.any { char -> char.isDigit() } == true }
-            !isAuthor && !isYear && !isFallbackAuthor && hasDigits
-        }.flatten().joinToString(" • ") { it.text ?: "" }.takeIf { it.isNotBlank() },
+        description = otherRuns.albumDescription(fallbackNames),
         thumbnail = content
             .thumbnail
     ).takeIf { it.info?.endpoint?.browseId != null }
 }
+
+internal fun List<List<Runs.Run>>.albumDescription(fallbackNames: Set<String?>): String? =
+    asSequence().filter { runs ->
+        runs.none { it.navigationEndpoint?.browseEndpoint != null } &&
+            runs.singleOrNull()?.text?.matches(albumYearPattern) != true &&
+            runs.any { it.text?.any(Char::isDigit) == true } &&
+            (fallbackNames.isEmpty() || runs.none { it.text in fallbackNames })
+    }.flatten().joinToString(" • ") { it.text.orEmpty() }.takeIf(String::isNotBlank)
 
 internal fun Innertube.ArtistItem.Companion.convert(content: MusicShelfRenderer.Content): Innertube.ArtistItem? {
     val (mainRuns, otherRuns) = content.runs

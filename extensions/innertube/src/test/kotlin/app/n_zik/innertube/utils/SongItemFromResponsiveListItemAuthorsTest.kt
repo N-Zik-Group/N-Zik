@@ -1,23 +1,21 @@
 package app.n_zik.innertube.utils
 
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.models.renderers.MusicResponsiveListItemRenderer
 import app.n_zik.innertube.models.renderers.MusicShelfRenderer
-import app.n_zik.innertube.models.endpoints.NavigationEndpoint
 import app.n_zik.innertube.models.common.Runs
 import app.n_zik.innertube.models.renderers.SectionListRenderer
-import app.n_zik.innertube.models.renderers.Thumbnail
-import app.n_zik.innertube.models.renderers.ThumbnailRenderer
 import app.n_zik.innertube.requests.artist.ArtistItemsPage
 import app.n_zik.innertube.requests.artist.ArtistPage
+import app.n_zik.innertube.utils.conversions.albumDescription
+import app.n_zik.innertube.utils.conversions.convert
+import app.n_zik.innertube.utils.MusicShelfFixture.browseEndpoint
+import app.n_zik.innertube.utils.MusicShelfFixture.run
+import app.n_zik.innertube.utils.MusicShelfFixture.songRenderer
+import app.n_zik.innertube.utils.MusicShelfFixture.watchRun
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
-
-private typealias FlexColumn = MusicResponsiveListItemRenderer.FlexColumn
-private typealias FlexColumnRenderer = MusicResponsiveListItemRenderer.FlexColumn
-    .MusicResponsiveListItemFlexColumnRenderer
 
 /**
  * `Innertube.SongItem.Companion.from` (the related-songs parser) builds the
@@ -28,73 +26,44 @@ private typealias FlexColumnRenderer = MusicResponsiveListItemRenderer.FlexColum
  */
 class SongItemFromResponsiveListItemAuthorsTest {
 
-    private fun browseEndpoint(browseId: String) = NavigationEndpoint(
-        watchEndpoint = null,
-        watchPlaylistEndpoint = null,
-        browseEndpoint = NavigationEndpoint.Endpoint.Browse(browseId = browseId),
-        searchEndpoint = null,
-    )
-
-    private fun run(text: String, browseId: String? = null) =
-        Runs.Run(text = text, navigationEndpoint = browseId?.let(::browseEndpoint))
-
-    private fun watchRun(text: String, videoId: String) = Runs.Run(
-        text = text,
-        navigationEndpoint = NavigationEndpoint(
-            watchEndpoint = NavigationEndpoint.Endpoint.Watch(videoId = videoId),
-            watchPlaylistEndpoint = null,
-            browseEndpoint = null,
-            searchEndpoint = null,
-        ),
-    )
-
-    private fun flexColumn(vararg runs: Runs.Run) =
-        FlexColumn(FlexColumnRenderer(Runs(runs.toList())))
-
-    private fun songRenderer(byline: List<Runs.Run>, durationText: String?): MusicResponsiveListItemRenderer =
-        MusicResponsiveListItemRenderer(
-            fixedColumns = durationText?.let {
-                listOf(FlexColumn(FlexColumnRenderer(Runs(listOf(Runs.Run(text = it, navigationEndpoint = null))))))
-            },
-            flexColumns = listOf(
-                flexColumn(
-                    Runs.Run(
-                        text = "Some Song",
-                        navigationEndpoint = NavigationEndpoint(
-                            watchEndpoint = NavigationEndpoint.Endpoint.Watch(videoId = "vid-1"),
-                            watchPlaylistEndpoint = null,
-                            browseEndpoint = null,
-                            searchEndpoint = null,
-                        ),
-                    ),
-                ),
-                flexColumn(*byline.toTypedArray()),
-                flexColumn(run("Some Album", browseId = "album-1")),
-            ),
-            thumbnail = ThumbnailRenderer(
-                musicThumbnailRenderer = ThumbnailRenderer.MusicThumbnailRenderer(
-                    thumbnail = ThumbnailRenderer.MusicThumbnailRenderer.Thumbnail(
-                        thumbnails = listOf(
-                            Thumbnail(url = "https://i.ytimg.com/vi/vid-1/hqdefault.jpg", height = 96, width = 96),
-                        ),
-                    ),
-                    thumbnailCrop = null,
-                    thumbnailScale = null,
-                ),
-                croppedSquareThumbnailRenderer = null,
-            ),
-            navigationEndpoint = NavigationEndpoint(
-                watchEndpoint = NavigationEndpoint.Endpoint.Watch(videoId = "vid-1"),
-                watchPlaylistEndpoint = null,
-                browseEndpoint = null,
-                searchEndpoint = null,
-            ),
-            badges = null,
-            playlistItemData = MusicResponsiveListItemRenderer.PlaylistItemData(
-                playlistSetVideoId = null,
-                videoId = "vid-1",
-            ),
+    @Test
+    fun `album fallback keeps duplicate credits and excludes mixed credit groups and release year`() {
+        val byline = listOf(
+            run("Album"), run("•"), run("Alice"), run("•"), run("Bob"), run("3 songs"),
+            run("•"), run("Alice"), run("•"), run("2024"), run("•"), run("51:03"),
         )
+        val renderer = songRenderer(byline, null).copy(navigationEndpoint = browseEndpoint("album"))
+        val album = requireNotNull(Innertube.AlbumItem.convert(MusicShelfRenderer.Content(renderer, null, null)))
+        assertEquals(listOf("Alice", "Bob", "Alice"), album.authors?.map { it.name })
+        assertEquals("2024", album.year)
+        assertEquals("51:03", album.description)
+    }
+
+    @Test
+    fun `album description checks each unrelated group once regardless of fallback author count`() {
+        val authors = List(250) { "Author " + "A".repeat(it + 1) }.toSet()
+        var lookups = 0
+        val names = object : Set<String?> by authors {
+            override fun contains(element: String?): Boolean {
+                lookups++
+                return element in authors
+            }
+        }
+        val groups = List(400) { listOf(run("$it tracks")) }
+        var comparisons = 0
+        val expected = groups.filterNot { group ->
+            authors.any { name ->
+                group.any { run ->
+                    comparisons++
+                    run.text == name
+                }
+            }
+        }.joinToString(" • ") { it.single().text.orEmpty() }
+
+        assertEquals(expected, groups.albumDescription(names))
+        assertEquals(100_000, comparisons)
+        assertEquals(groups.size, lookups)
+    }
 
     private fun parse(byline: List<Runs.Run>, durationText: String? = "51:03"): Innertube.SongItem =
         Innertube.SongItem.from(songRenderer(byline, durationText))
