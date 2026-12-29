@@ -1,9 +1,9 @@
 package app.n_zik.android.feature.find.screen
 
-import app.n_zik.android.feature.search.components.overlay.SearchOverlayError
-import app.n_zik.android.feature.search.components.overlay.SearchOverlayHint
 import kotlin.math.abs
+
 import android.Manifest
+import android.content.Context
 import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -45,30 +45,41 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.feature.search.components.overlay.FmWaveformVisualizer
-import app.n_zik.android.feature.search.components.overlay.searchOverlayAction
-import app.n_zik.android.feature.search.components.overlay.searchOverlayForegroundColor
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.media.PlaybackSurface
+import app.n_zik.android.core.media.asMediaItem
+import app.n_zik.android.core.media.fromSurface
 import app.n_zik.android.core.network.connectivity.isNetworkConnected
 import app.n_zik.android.core.privacy.JournalPermission
 import app.n_zik.android.core.privacy.PermissionEventKind
 import app.n_zik.android.core.privacy.PermissionFeature
 import app.n_zik.android.core.privacy.PermissionUsageJournal
+import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.feature.recognition.AudioRecorder
 import app.n_zik.android.feature.recognition.RecognizedTrack
 import app.n_zik.android.feature.recognition.ShazamRepository
-import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.core.media.PlaybackSurface
-import app.n_zik.android.core.media.asMediaItem
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.core.media.fromSurface
+import app.n_zik.android.feature.search.components.overlay.FmWaveformVisualizer
+import app.n_zik.android.feature.search.components.overlay.SearchOverlayError
+import app.n_zik.android.feature.search.components.overlay.SearchOverlayHint
+import app.n_zik.android.feature.search.components.overlay.searchOverlayAction
+import app.n_zik.android.feature.search.components.overlay.searchOverlayForegroundColor
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.search.searchPage
 import app.n_zik.innertube.utils.from
@@ -80,13 +91,12 @@ internal sealed interface FindUiState {
     data class Error(val message: String) : FindUiState
 }
 
+/** Records a short clip and offers playback or search for the recognized track. */
 @Composable
 fun MusicAudioSearchOverlay(
     onDismiss: () -> Unit,
     onOpenSearch: (String) -> Unit
 ) {
-    BackHandler { onDismiss() }
-
     val context       = LocalContext.current
     val scope         = rememberCoroutineScope()
     val recorder      = remember { AudioRecorder(scope) }
@@ -95,9 +105,7 @@ fun MusicAudioSearchOverlay(
     val duration       by recorder.duration.collectAsStateWithLifecycle(0)
     val recordedBuffer by recorder.buffer.collectAsStateWithLifecycle(ByteArray(0))
     var state          by remember { mutableStateOf<FindUiState>(FindUiState.Idle) }
-    var recognitionJob by remember { mutableStateOf<Job?>(null) }
-    var lastAttemptSecond    by remember { mutableStateOf(0) }
-    var isMatching           by remember { mutableStateOf(false) }
+    var attempt        by remember { mutableStateOf<RecognitionAttempt?>(null) }
     var isSpeaking           by remember { mutableStateOf(false) }
     var isPlaying            by remember { mutableStateOf(false) }
     val binder               = LocalPlayerServiceBinder.current
@@ -106,8 +114,9 @@ fun MusicAudioSearchOverlay(
     }
 
     fun stopListening(resetToIdle: Boolean = true) {
-        recognitionJob?.cancel(); recognitionJob = null
-        recorder.stop(); isMatching = false; lastAttemptSecond = 0
+        attempt?.stop()
+        attempt = null
+        recorder.stop()
         if (resetToIdle) state = FindUiState.Idle
     }
 
@@ -115,9 +124,7 @@ fun MusicAudioSearchOverlay(
         if (isPlaying) return
         isPlaying = true
         scope.launch {
-            val query = listOf(track.title, track.subtitle)
-                .filter { it.isNotBlank() }.joinToString(" ")
-            val song = searchRecognizedTrack(query)
+            val song = searchRecognizedTrack(track.searchQuery())
             if (song != null) {
                 Timber.tag("MusicAudioSearchOverlay").d("Playing recognized track")
                 binder?.startRadio(song.asMediaItem.fromSurface(PlaybackSurface.Recognition), false, song.info?.endpoint)
@@ -138,45 +145,31 @@ fun MusicAudioSearchOverlay(
             return
         }
 
-        state = FindUiState.Listening; isMatching = false; lastAttemptSecond = 0
-        recorder.start()
-        recognitionJob?.cancel()
-        recognitionJob = scope.launch {
-            delay(12_000L)
-            if (state is FindUiState.Listening) {
-                recorder.stop(); isMatching = false
-                state = FindUiState.Error(context.getString(R.string.recognition_error_no_match))
-            }
+        attempt?.stop()
+        state = FindUiState.Listening
+        attempt = RecognitionAttempt(
+            scope,
+            recordedBuffer = recorder.buffer,
+            startRecording = recorder::start,
+            identify = { seconds, samples ->
+                withContext(NzikDispatchers.DATA) { repository.identify(seconds, samples) }
+            },
+        ) { track ->
+            attempt = null
+            recorder.stop()
+            state = if (track != null) FindUiState.Success(track)
+            else FindUiState.Error(context.getString(R.string.recognition_error_no_match))
         }
     }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
-        PermissionUsageJournal.record(context, PermissionFeature.MUSIC_RECOGNITION, JournalPermission.MICROPHONE,
-            if (granted) PermissionEventKind.GRANTED else PermissionEventKind.DENIED)
-        if (granted) startListening()
-        else state = FindUiState.Error(context.getString(R.string.recognition_error_microphone_permission))
+        handleRecordingPermission(context, granted, onGranted = { startListening() }, onDenied = { state = it })
     }
 
     LaunchedEffect(duration, recordedBuffer, state) {
-        if (state !is FindUiState.Listening || !canMatchRecording(
-                duration, recordedBuffer, lastAttemptSecond, isMatching
-            )
-        ) return@LaunchedEffect
-        isMatching = true; lastAttemptSecond = duration
-        scope.launch {
-            Timber.tag("MusicAudioSearchOverlay").d("Starting audio analysis at duration=$duration")
-            val track = withContext(NzikDispatchers.DATA) { repository.identify(duration, recordedBuffer) }
-            if (track != null) {
-                Timber.tag("MusicAudioSearchOverlay").d("Track identified")
-                recorder.stop(); recognitionJob?.cancel(); recognitionJob = null
-                isMatching = false; state = FindUiState.Success(track)
-            } else if (state is FindUiState.Listening) {
-                Timber.tag("MusicAudioSearchOverlay").d("No match after %d seconds", duration)
-                isMatching = false
-            }
-        }
+        if (state is FindUiState.Listening) attempt?.analyze(recorder.duration.value)
     }
 
     val handleDismiss = {
@@ -197,13 +190,30 @@ fun MusicAudioSearchOverlay(
         }
     }
 
-    DisposableEffect(Unit) { onDispose { recognitionJob?.cancel(); recorder.stop() } }
+    DisposableEffect(Unit) { onDispose { stopListening(resetToIdle = false) } }
 
     MusicAudioSearchContent(state, duration, isSpeaking, isPlaying,
         onDismiss = handleDismiss, onRetry = { startListening() },
         onPlay = { playRecognizedTrack(it) }, onSearch = { track ->
-            onOpenSearch(listOf(track.title, track.subtitle).filter { it.isNotBlank() }.joinToString(" "))
+            onOpenSearch(track.searchQuery())
         })
+}
+
+private fun RecognizedTrack.searchQuery(): String =
+    listOf(title, subtitle).filter { it.isNotBlank() }.joinToString(" ")
+
+private fun handleRecordingPermission(
+    context: Context,
+    granted: Boolean,
+    onGranted: () -> Unit,
+    onDenied: (FindUiState.Error) -> Unit,
+) {
+    PermissionUsageJournal.record(
+        context, PermissionFeature.MUSIC_RECOGNITION, JournalPermission.MICROPHONE,
+        if (granted) PermissionEventKind.GRANTED else PermissionEventKind.DENIED,
+    )
+    if (granted) onGranted()
+    else onDenied(FindUiState.Error(context.getString(R.string.recognition_error_microphone_permission)))
 }
 
 private fun hasSpeechSamples(buffer: ByteArray): Boolean {
@@ -214,7 +224,62 @@ private fun hasSpeechSamples(buffer: ByteArray): Boolean {
     return false
 }
 
-private fun canMatchRecording(duration: Int, buffer: ByteArray, lastAttempt: Int, matching: Boolean): Boolean =
+/** Owns one listening window and its analyses, including results from non-cancellable calls. */
+internal class RecognitionAttempt(
+    scope: CoroutineScope,
+    private val recordedBuffer: StateFlow<ByteArray>,
+    startRecording: () -> Unit,
+    private val identify: suspend (Int, ByteArray) -> RecognizedTrack?,
+    private val onFinished: (RecognizedTrack?) -> Unit,
+) {
+    private val work = scope + Job(scope.coroutineContext[Job])
+    private var analysis: Job? = null
+    private var lastAttemptSecond = 0
+    private var ready = false
+
+    init {
+        work.launch {
+            delay(12_000L)
+            finish(null)
+        }
+        work.launch(start = CoroutineStart.UNDISPATCHED) {
+            // A pending stop clears the buffer last, after joining the previous microphone read.
+            recordedBuffer.first { it.isEmpty() }
+            ensureActive()
+            startRecording()
+            ready = true
+        }
+    }
+
+    fun analyze(duration: Int) {
+        if (!ready || !work.isActive) return
+        val buffer = recordedBuffer.value
+        if (!canMatchRecording(duration, buffer, lastAttemptSecond, analysis?.isActive == true)) return
+        lastAttemptSecond = duration
+        analysis = work.launch {
+            Timber.tag("MusicAudioSearchOverlay").d("Starting audio analysis at duration=$duration")
+            val track = identify(duration, buffer)
+            ensureActive()
+            if (track != null) {
+                Timber.tag("MusicAudioSearchOverlay").d("Track identified")
+                finish(track)
+            } else {
+                Timber.tag("MusicAudioSearchOverlay").d("No match after %d seconds", duration)
+            }
+        }
+    }
+
+    fun stop() {
+        work.cancel()
+    }
+
+    private fun finish(track: RecognizedTrack?) {
+        stop()
+        onFinished(track)
+    }
+}
+
+internal fun canMatchRecording(duration: Int, buffer: ByteArray, lastAttempt: Int, matching: Boolean): Boolean =
     duration >= 3 && buffer.isNotEmpty() && !matching && duration - lastAttempt >= 2
 
 private suspend fun searchRecognizedTrack(query: String): Innertube.SongItem? = try {
