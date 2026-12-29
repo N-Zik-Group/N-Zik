@@ -17,26 +17,28 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-import app.n_zik.android.core.formatting.durationTextToMillis
+
 import app.n_zik.android.R
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.formatting.durationTextToMillis
+import app.n_zik.android.core.media.cleaned
+import app.n_zik.android.core.media.withPlaybackAlbum
 import app.n_zik.android.data.settings.excludeDislikedAlbumsKey
 import app.n_zik.android.data.settings.excludeDislikedArtistsKey
 import app.n_zik.android.data.settings.excludeDislikedSongsKey
 import app.n_zik.android.data.settings.excludeSongsWithDurationLimitKey
 import app.n_zik.android.data.settings.getEnum
-import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.data.settings.options.DislikeMode
 import app.n_zik.android.data.settings.options.DurationInMinutes
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.design.toast.Toaster
+import app.n_zik.android.playback.audio.restoreGlobalVolume
 import app.n_zik.android.playback.services.isLocal
+import app.n_zik.android.playback.services.metadata.StoredDurationSelection
 import app.n_zik.android.playback.services.metadata.launchStoredDurationSelection
 import app.n_zik.android.playback.services.streaming.upsertSongInfo
 import app.n_zik.android.playback.utils.Shuffler
 import app.n_zik.android.playback.utils.collectDislikedIds
-import app.n_zik.android.playback.audio.restoreGlobalVolume
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.core.media.cleaned
-import app.n_zik.android.core.media.withPlaybackAlbum
 
 val Player.currentWindow: Timeline.Window?
     get() = if (mediaItemCount == 0) null else currentTimeline.getWindow(currentMediaItemIndex, Timeline.Window())
@@ -88,10 +90,8 @@ internal fun Player.launchForcePlayAtIndex(
 ): Job? {
     if (mediaItems.isEmpty()) return null
 
-    // This will prevent UI from freezing up during conversion
     return launchStoredDurationSelection(this) { selection ->
         val cleanedMediaItems = mediaItems.fastMap(MediaItem::cleaned).fastDistinctBy(MediaItem::mediaId)
-        // Use the cleaned mediaId for lookup to ensure consistent comparison
         val targetMediaId = mediaItems.getOrNull(mediaItemIndex)?.cleaned?.mediaId
         val foundIndex = if (targetMediaId != null) {
             cleanedMediaItems.indexOfFirst { it.mediaId == targetMediaId }
@@ -105,8 +105,7 @@ internal fun Player.launchForcePlayAtIndex(
             0
         }
 
-        // Only the selected item needs its stored length before playback can start.
-        // The queue duration UI and the identity observer fill remaining lengths asynchronously.
+        // Only the selected track needs a stored length before playback.
         val selectedItem = cleanedMediaItems[newIndex]
         val enrichedSelectedItem = selection.enrich(listOf(selectedItem)).single()
         val playbackItems = if (enrichedSelectedItem === selectedItem) cleanedMediaItems
@@ -123,32 +122,31 @@ internal fun Player.launchForcePlayAtIndex(
         }
         if (!applied) return@launchStoredDurationSelection
 
-        // Pre-fetch full metadata (with browse IDs) asynchronously.
-        // This ensures the UI shows the correct artist names + browse IDs without delaying playback.
-        val targetItem = playbackItems.getOrNull(newIndex)
-        if (targetItem != null) {
-            val videoId = targetItem.mediaId.substringAfterLast('/')
-            val explicitAlbumId = targetItem.mediaMetadata.extras?.getString("albumId")?.takeIf(String::isNotBlank)
-            val exactTrackAlbum = if (targetItem.isLocal) null else try {
-                upsertSongInfo(videoId, explicitAlbumId)
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                Timber.tag("PlayerPrefetch").w(error, "Metadata prefetch failed for $videoId")
-                null
-            }
-            // The service observes the committed artist and title. Keep the verified exact
-            // endpoint as an album hint when several stored editions make it ambiguous.
-            if (explicitAlbumId == null && exactTrackAlbum != null) {
-                withContext(NzikDispatchers.UI) {
-                    selection.ensureCurrent()
-                    for (index in 0 until mediaItemCount) {
-                        val queued = getMediaItemAt(index)
-                        if (queued.mediaId == targetItem.mediaId && queued.mediaMetadata.extras?.getString("albumId").isNullOrBlank()) {
-                            replaceMediaItem(index, queued.withPlaybackAlbum(exactTrackAlbum.id, exactTrackAlbum.title, derived = true))
-                            break
-                        }
-                    }
+        playbackItems.getOrNull(newIndex)?.let { prefetchAlbum(it, selection) }
+    }
+}
+
+@UnstableApi
+private suspend fun Player.prefetchAlbum(targetItem: MediaItem, selection: StoredDurationSelection) {
+    val videoId = targetItem.mediaId.substringAfterLast('/')
+    val explicitAlbumId = targetItem.mediaMetadata.extras?.getString("albumId")?.takeIf(String::isNotBlank)
+    val exactTrackAlbum = if (targetItem.isLocal) null else try {
+        upsertSongInfo(videoId, explicitAlbumId)
+    } catch (error: CancellationException) {
+        throw error
+    } catch (error: Exception) {
+        Timber.tag("PlayerPrefetch").w("Metadata prefetch failed (%s)", error.javaClass.simpleName)
+        null
+    }
+    // Prefer an exact endpoint when several stored editions are possible.
+    if (explicitAlbumId == null && exactTrackAlbum != null) {
+        withContext(NzikDispatchers.UI) {
+            selection.ensureCurrent()
+            for (index in 0 until mediaItemCount) {
+                val queued = getMediaItemAt(index)
+                if (queued.mediaId == targetItem.mediaId && queued.mediaMetadata.extras?.getString("albumId").isNullOrBlank()) {
+                    replaceMediaItem(index, queued.withPlaybackAlbum(exactTrackAlbum.id, exactTrackAlbum.title, derived = true))
+                    break
                 }
             }
         }
@@ -261,25 +259,7 @@ private fun Player.removeNextOccurrences(items: List<MediaItem>) {
         if (--remaining == 0) break
     }
 
-    // A Fenwick tree counts earlier removals so Media3 sees the original request order,
-    // including the same transitions when a removal targets the current item.
-    if (lastMatch < 0) return
-    val removed = IntArray(lastMatch + 2)
-    for (id in requested) {
-        val original = positions[id]?.removeFirstOrNull() ?: continue
-        var live = original
-        var index = original
-        while (index > 0) {
-            live -= removed[index]
-            index -= index and -index
-        }
-        removeMediaItem(live)
-        index = original + 1
-        while (index < removed.size) {
-            removed[index]++
-            index += index and -index
-        }
-    }
+    removeMatchedPositions(requested, positions, lastMatch)
 }
 
 fun Player.findMediaItemIndexById(mediaId: String): Int {
@@ -385,5 +365,31 @@ fun Player.toggleRepeatMode() {
         REPEAT_MODE_ALL -> REPEAT_MODE_ONE
         REPEAT_MODE_ONE -> REPEAT_MODE_OFF
         else -> throw IllegalStateException()
+    }
+}
+
+private fun Player.removeMatchedPositions(
+    requested: List<String>,
+    positions: Map<String, ArrayDeque<Int>>,
+    lastMatch: Int,
+) {
+    // A Fenwick tree counts earlier removals so Media3 sees the original request order,
+    // including the same transitions when a removal targets the current item.
+    if (lastMatch < 0) return
+    val removed = IntArray(lastMatch + 2)
+    for (id in requested) {
+        val original = positions[id]?.removeFirstOrNull() ?: continue
+        var live = original
+        var index = original
+        while (index > 0) {
+            live -= removed[index]
+            index -= index and -index
+        }
+        removeMediaItem(live)
+        index = original + 1
+        while (index < removed.size) {
+            removed[index]++
+            index += index and -index
+        }
     }
 }

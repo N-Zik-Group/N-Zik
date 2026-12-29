@@ -3,6 +3,7 @@ package app.n_zik.android.playback.services.streaming
 import java.io.IOException
 import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
+
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
@@ -11,6 +12,7 @@ import android.util.Log
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.util.UnstableApi
+import com.metrolist.innertubex.extraction.AudioQuality as InnerTubeXAudioQuality
 import com.metrolist.innertubex.extraction.ContentHints
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -20,19 +22,17 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.annotations.NonBlocking
 import timber.log.Timber
-import app.n_zik.android.playback.services.download.enrichPlaybackCatalogueUnlessJustDownloaded
-import app.n_zik.android.playback.services.download.publishCompletedDownloadFormat
-import app.n_zik.android.playback.services.engine.toStreamResolutionPlaybackException
-import app.n_zik.android.playback.services.metadata.MetadataPlayerResponseTransport
-import app.n_zik.android.playback.services.metadata.saveFormatSafe
-import app.n_zik.android.playback.services.session.ResolvedSessionDuration
-import app.n_zik.android.data.metadata.LOCAL_KEY_PREFIX
+
 import app.n_zik.android.app.runtime.appContext
-import app.n_zik.android.data.database.Database
-import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
-import app.n_zik.android.data.profiles.storage.boundProcessStorageIdentity
-import app.n_zik.android.data.downloads.MyDownloadHelper
+import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.core.media.options.AudioQualityFormat
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.downloads.MyDownloadHelper
+import app.n_zik.android.data.metadata.LOCAL_KEY_PREFIX
+import app.n_zik.android.data.profiles.storage.boundProcessStorageIdentity
+import app.n_zik.android.data.settings.parentalControlEnabledKey
+import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.feature.listentogether.session.playback.ListenTogetherPlayerBridge
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Format
@@ -41,20 +41,20 @@ import app.n_zik.android.playback.exceptions.StreamResolutionOfflineException
 import app.n_zik.android.playback.exceptions.UnmatchedSongException
 import app.n_zik.android.playback.exceptions.UnplayableException
 import app.n_zik.android.playback.services.diagnostics.PLAYBACK_DIAG_TAG
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.data.settings.parentalControlEnabledKey
-import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.playback.services.download.enrichPlaybackCatalogueUnlessJustDownloaded
+import app.n_zik.android.playback.services.download.publishCompletedDownloadFormat
+import app.n_zik.android.playback.services.engine.toStreamResolutionPlaybackException
+import app.n_zik.android.playback.services.metadata.MetadataPlayerResponseTransport
+import app.n_zik.android.playback.services.metadata.saveFormatSafe
+import app.n_zik.android.playback.services.session.ResolvedSessionDuration
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.session.hasYouTubeAuthCookie
 import app.n_zik.innertube.models.responses.PlayerResponse
+import app.n_zik.innertube.session.YouTubeSession
+import app.n_zik.innertube.session.hasYouTubeAuthCookie
 
 internal const val STREAM_RESOLVER_TAG = "StreamResolver"
 
-/**
- * Issue #881 (gh-881): resolutions above this duration are worth a warn line in the
- * diagnostic log (spec S4 — the slow resolution after the screen off→on cycle is the
- * prime suspect). Internal for testing only — production callers stay within this file.
- */
+/** Threshold for warning about slow stream resolutions in playback diagnostics. */
 internal const val RESOLUTION_SLOW_THRESHOLD_MS = 10_000L
 
 /** Shared process-lifetime scope for stream work and catalogue enrichment. */
@@ -64,17 +64,12 @@ private val metadataPlayerResponseTransport = MetadataPlayerResponseTransport()
 
 private val webRemixFailedIds = Collections.synchronizedSet(mutableSetOf<String>())
 
-// Per-client failure tracking: clientName → map of videoId → failure timestamp
 private val clientFailedIds = ConcurrentHashMap<String, MutableMap<String, Long>>()
 private const val CLIENT_FAILURE_TTL_MS = 5 * 60 * 1000L // 5 minutes
 
-// Delay before retrying stream resolution after an InnerTube session change
 private const val SESSION_CHANGE_RETRY_DELAY_MS = 200L
 
-/**
- * Mark a videoId as having failed with a specific client.
- * Next resolve will skip that client for this videoId for CLIENT_FAILURE_TTL_MS.
- */
+/** Skip the failed client for this video until the failure expires. */
 fun markClientFailed(clientName: String, videoId: String) {
     synchronized(streamMetadataLock) {
         updateStreamNetworkScope()
@@ -84,20 +79,14 @@ fun markClientFailed(clientName: String, videoId: String) {
     Timber.tag(STREAM_RESOLVER_TAG).d("Marked $clientName failed for $videoId")
 }
 
-/**
- * Clear all client failure markers.
- * Called when cipher config is refreshed so all clients get another chance.
- */
+/** A refreshed cipher configuration gives every client another chance. */
 fun clearAllFailures() {
     webRemixFailedIds.clear()
     clientFailedIds.clear()
     Timber.tag(STREAM_RESOLVER_TAG).d("Cleared all client failures")
 }
 
-/**
- * Get the set of client names that have recently failed for a given videoId.
- * Used by InnerTubeXPlayer to build the excludedClients set.
- */
+/** Excludes recent failures when InnerTubeX chooses a client. */
 fun getFailedClientNames(videoId: String): Set<String> {
     val now = System.currentTimeMillis()
     return buildSet {
@@ -128,23 +117,11 @@ internal suspend fun upsertSongFormat(
     )
 }
 
-/**
- * Returns true if [e] was thrown by InnerTubeX because the session generation changed
- * (i.e. [com.metrolist.innertubex.InnerTube.cancelStaleSessionRequests] cancelled the
- * in-flight request). Such cancellations are safe to retry once with the new session;
- * any other cancellation (caller scope cancelled, timeout) must propagate as-is.
- */
+/** Only a cancellation caused by an InnerTubeX session change is retryable. */
 internal fun isInnerTubeSessionChangeCancellation(e: CancellationException): Boolean =
     e.message?.contains("InnerTube session changed", ignoreCase = true) == true
 
-/**
- * Try to resolve stream via InnerTubeX (new pipeline).
- * Returns null if InnerTubeX fails, allowing fallback to legacy cipher pipeline.
- *
- * Retries once on [CancellationException] caused by InnerTubeX session changes
- * (e.g. when PoTokenWebView creation triggers fetchFreshVisitorData, which
- * increments the session generation and cancels in-flight requests).
- */
+/** Retry once if visitor data changes during resolution. Caller cancellations propagate. */
 @UnstableApi
 private suspend fun resolveStreamUriViaInnerTubeX(
     videoId: String,
@@ -157,7 +134,6 @@ private suspend fun resolveStreamUriViaInnerTubeX(
 ): CachedStreamUrl? {
     val expectedGeneration = streamUrlCache.generation(videoId)
 
-    // A visitor-data refresh can cancel a player request once during resolution.
     var lastCancellation: CancellationException? = null
     for (attempt in 0..1) {
         try {
@@ -180,69 +156,7 @@ private suspend fun resolveStreamUriViaInnerTubeX(
 
             return result.fold(
                 onSuccess = { playbackData ->
-                    currentCoroutineContext().ensureActive()
-                    val current = Innertube.youtubeSessionSnapshot()
-                    if (session.cookie != current.cookie || session.dataSyncId != current.dataSyncId ||
-                        session.authUser != current.authUser || session.delegated != current.delegated
-                    ) throw StaleStreamResolutionException()
-
-                    val (stream, selectedFormat) = playbackData.toResolvedPlaybackStream(videoId, audioQuality.name)
-                    val progressive = stream.playbackTransport == PlaybackTransport.Progressive
-                    val published = synchronized(streamMetadataLock) {
-                        updateStreamNetworkScope()
-                        if (streamUrlCache.generation(videoId) != expectedGeneration) throw StaleStreamResolutionException()
-                        val accepted = !progressive || streamUrlCache.put(
-                            mediaId = videoId,
-                            stream = stream,
-                            quality = audioQuality,
-                            expiresInSeconds = playbackData.streamExpiresInSeconds,
-                            expectedGeneration = expectedGeneration,
-                        )
-                        if (!accepted) throw StaleStreamResolutionException()
-                        Timber.tag(STREAM_RESOLVER_TAG).d("InnerTubeX success for $videoId (client=${playbackData.streamClient})")
-
-                        val metadata = PlaybackData(
-                            streamUrl = playbackData.streamUrl,
-                            format = playbackData.format,
-                            loudnessDb = playbackData.audioConfig?.loudnessDb,
-                            videoDetails = playbackData.videoDetails,
-                            playbackTracking = playbackData.playbackTracking,
-                            streamExpiresInSeconds = playbackData.streamExpiresInSeconds.toLong(),
-                            streamClient = playbackData.streamClient,
-                            clientPlaybackNonce = playbackData.clientPlaybackNonce,
-                            networkEpoch = streamNetworkEpoch,
-                        )
-                        playbackDataCache[videoId] = metadata
-                        PlaybackDataStore.saveStreamClient(appContext(), videoId, playbackData.streamClient)
-                        metadata
-                    }
-                    ResolvedSessionDuration.notifyResolved()
-
-                    // Upsert song format in background — skipped for Listen Together
-                    // items: no Format row and no blank Song placeholder in the user's
-//
-                    // library (the item's library rows must not be created by playback;
-                    // the in-memory StreamUrlCache still covers re-resolution).
-                    if (progressive && !ListenTogetherPlayerBridge.isListenTogetherVideo(videoId)) {
-                        val owner = boundProcessStorageIdentity()
-                        scope.launch(NzikDispatchers.PLAYBACK) {
-                            if (streamUrlCache.generation(videoId) != expectedGeneration) return@launch
-                            saveFormatSafe(
-                                selectedFormat.copy(playbackUrl = playbackData.playbackTracking?.videostatsPlaybackUrl?.baseUrl),
-                                isCurrent = {
-                                    streamUrlCache.generation(videoId) == expectedGeneration &&
-                                        playbackDataCache[videoId] === published &&
-                                        boundProcessStorageIdentity() == owner
-                                },
-                                createPlaceholder = true,
-                            )
-                        }
-                    }
-
-                    if (streamUrlCache.generation(videoId) != expectedGeneration) {
-                        throw StaleStreamResolutionException()
-                    }
-                    stream
+                    publishResolvedStream(videoId, session, audioQuality, expectedGeneration, playbackData)
                 },
                 onFailure = { error ->
                     Timber.tag(STREAM_RESOLVER_TAG).w(error, "InnerTubeX failed for $videoId")
@@ -250,8 +164,6 @@ private suspend fun resolveStreamUriViaInnerTubeX(
                 }
             )
         } catch (e: CancellationException) {
-            // Retry once after InnerTubeX replaces the session, once concurrent publishers settle.
-            // Caller or ExoPlayer cancellation still propagates, including during the delay.
             if (isInnerTubeSessionChangeCancellation(e) && attempt == 0) {
                 lastCancellation = e
                 Timber.tag(STREAM_RESOLVER_TAG).d("Stream resolution cancelled by InnerTube session change for $videoId, retrying once")
@@ -275,14 +187,88 @@ private suspend fun resolveStreamUriViaInnerTubeX(
     throw lastCancellation ?: CancellationException("InnerTubeX stream resolution cancelled")
 }
 
+@UnstableApi
+private suspend fun publishResolvedStream(
+    videoId: String,
+    session: YouTubeSession,
+    audioQuality: InnerTubeXAudioQuality,
+    expectedGeneration: Long,
+    playbackData: InnerTubeXPlayer.PlaybackData,
+): CachedStreamUrl {
+    currentCoroutineContext().ensureActive()
+    val current = Innertube.youtubeSessionSnapshot()
+    if (session.cookie != current.cookie || session.dataSyncId != current.dataSyncId ||
+        session.authUser != current.authUser || session.delegated != current.delegated
+    ) throw StaleStreamResolutionException()
+
+    val (stream, selectedFormat) = playbackData.toResolvedPlaybackStream(videoId, audioQuality.name)
+    val progressive = stream.playbackTransport == PlaybackTransport.Progressive
+    val published = publishStreamMetadata(videoId, audioQuality, expectedGeneration, playbackData, stream, progressive)
+    ResolvedSessionDuration.notifyResolved()
+
+    // Listen Together tracks must not create placeholder library rows.
+    if (progressive && !ListenTogetherPlayerBridge.isListenTogetherVideo(videoId)) {
+        val owner = boundProcessStorageIdentity()
+        scope.launch(NzikDispatchers.PLAYBACK) {
+            if (streamUrlCache.generation(videoId) != expectedGeneration) return@launch
+            saveFormatSafe(
+                selectedFormat.copy(playbackUrl = playbackData.playbackTracking?.videostatsPlaybackUrl?.baseUrl),
+                isCurrent = {
+                    streamUrlCache.generation(videoId) == expectedGeneration &&
+                        playbackDataCache[videoId] === published &&
+                        boundProcessStorageIdentity() == owner
+                },
+                createPlaceholder = true,
+            )
+        }
+    }
+
+    if (streamUrlCache.generation(videoId) != expectedGeneration) {
+        throw StaleStreamResolutionException()
+    }
+    return stream
+}
+
+@UnstableApi
+private fun publishStreamMetadata(
+    videoId: String,
+    audioQuality: InnerTubeXAudioQuality,
+    expectedGeneration: Long,
+    playbackData: InnerTubeXPlayer.PlaybackData,
+    stream: CachedStreamUrl,
+    progressive: Boolean,
+): PlaybackData = synchronized(streamMetadataLock) {
+    updateStreamNetworkScope()
+    if (streamUrlCache.generation(videoId) != expectedGeneration) throw StaleStreamResolutionException()
+    val accepted = !progressive || streamUrlCache.put(
+        mediaId = videoId,
+        stream = stream,
+        quality = audioQuality,
+        expiresInSeconds = playbackData.streamExpiresInSeconds,
+        expectedGeneration = expectedGeneration,
+    )
+    if (!accepted) throw StaleStreamResolutionException()
+    Timber.tag(STREAM_RESOLVER_TAG).d("InnerTubeX success (client=${playbackData.streamClient})")
+
+    val metadata = PlaybackData(
+        streamUrl = playbackData.streamUrl,
+        format = playbackData.format,
+        loudnessDb = playbackData.audioConfig?.loudnessDb,
+        videoDetails = playbackData.videoDetails,
+        playbackTracking = playbackData.playbackTracking,
+        streamExpiresInSeconds = playbackData.streamExpiresInSeconds.toLong(),
+        streamClient = playbackData.streamClient,
+        clientPlaybackNonce = playbackData.clientPlaybackNonce,
+        networkEpoch = streamNetworkEpoch,
+    )
+    playbackDataCache[videoId] = metadata
+    PlaybackDataStore.saveStreamClient(appContext(), videoId, playbackData.streamClient)
+    metadata
+}
+
 private class StaleStreamResolutionException : IOException("Stream was invalidated during resolution")
 
-/**
- * Core stream resolution logic (single attempt).
- *
- * InnerTubeX is the only stream resolution path.
- * Returns a [CachedStreamUrl] containing the resolved URL and request headers.
- */
+/** Resolves the stream and request headers through InnerTubeX. */
 @UnstableApi
 private suspend fun resolveStreamUriInternal(
     videoId: String,
@@ -298,11 +284,7 @@ private suspend fun resolveStreamUriInternal(
     ) ?: throw UnplayableException("InnerTubeX failed to resolve stream for $videoId")
 }
 
-/**
- * Cache of resolved stream URLs by videoId, tagged with the quality each URL was resolved at.
- * An entry is only reusable at the same resolved quality (see [StreamUrlCache.get]).
- * Exposed internally so [PlayerServiceModern.onPlayerError] can invalidate stale entries.
- */
+/** URL reuse requires the same resolved quality. */
 internal val streamUrlCache = StreamUrlCache()
 internal val streamMetadataLock = Any()
 
@@ -346,11 +328,7 @@ private fun updateStreamNetworkScope(): StreamNetworkScope {
 
 internal val playbackDataCache = playbackMetadataCache<PlaybackData>()
 
-/**
- * Clear all stream caches when stream client settings change.
- * This forces re-resolution with the new client on next playback.
- * WARNING: This will cause current playback to re-buffer.
- */
+/** Clear resolved sources after a client settings change. Active playback may rebuffer. */
 fun clearStreamCaches() {
     synchronized(streamMetadataLock) {
         streamUrlCache.clear()
@@ -368,15 +346,7 @@ suspend fun playerResponseForMetadata(
     playlistId: String? = null,
 ): Result<PlayerResponse> = metadataPlayerResponseTransport.fetch(videoId, playlistId)
 
-/**
- * S5 (offline gate, 2026-10-22): true when [videoId] is a network-only stream id
- * (11 chars — local files carry the [LOCAL_KEY_PREFIX] and a longer id, so they are
- * never fast-failed) and the network is unavailable: the stream URL can never
- * resolve, so [resolvePlaybackStream] fails fast before the first Innertube call and the
- * load-error policy (isOfflineLoadFailure) defers to the onPlayerError gate.
- *
- * Pure so the decision is unit-testable (same pattern as isOfflineLoadFailure).
- */
+/** Network-only IDs can fail fast offline. Local tracks must still resolve. */
 internal fun shouldFastFailOffline(videoId: String, networkConnected: Boolean): Boolean =
     videoId.length == 11 && !networkConnected
 
@@ -448,8 +418,7 @@ internal suspend fun resolvePlaybackStreamAsync(
         logResolutionOutcome(videoId, "CANCELLED", elapsedMs())
         throw e
     } catch (e: Exception) {
-        // Issue #881 (gh-881): log the failing link (exception class only — never the URL),
-        // then propagate as-is so ExoPlayer's retry policy sees the original exception.
+        // Do not leak URLs from exception messages or mask failures from the retry policy.
         Timber.tag(PLAYBACK_DIAG_TAG).w(
             "RESOLUTION videoId=%s outcome=FAILED exception=%s elapsedMs=%d",
             videoId,
@@ -460,15 +429,10 @@ internal suspend fun resolvePlaybackStreamAsync(
     }
 }
 
-/**
- * Issue #881 (gh-881): log level of one RESOLUTION line — warn above
- * [RESOLUTION_SLOW_THRESHOLD_MS], debug otherwise (spec S4). Lifted so the threshold
- * decision is unit-testable without running a full resolution (review gh-881).
- */
+/** Slow resolutions use the warning level. */
 internal fun resolutionOutcomeLevel(elapsedMs: Long): Int =
     if (elapsedMs > RESOLUTION_SLOW_THRESHOLD_MS) Log.WARN else Log.DEBUG
 
-/** Issue #881 (gh-881): one PlaybackDiag line per stream resolution — debug normally, warn when the resolution exceeded [RESOLUTION_SLOW_THRESHOLD_MS] (spec S4). */
 private fun logResolutionOutcome(videoId: String, outcome: String, elapsedMs: Long) {
     val line = "RESOLUTION videoId=%s outcome=%s elapsedMs=%d"
     val tag = Timber.tag(PLAYBACK_DIAG_TAG)

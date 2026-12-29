@@ -13,18 +13,18 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
-import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
-import app.n_zik.android.data.metadata.EXPLICIT_PREFIX
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.media.EXPLICIT_BUNDLE_TAG
+import app.n_zik.android.core.media.isExplicit
 import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.metadata.EXPLICIT_PREFIX
 import app.n_zik.android.data.metadata.encodeModifiedSongTitle
 import app.n_zik.android.data.metadata.hasExplicitClearPrefix
 import app.n_zik.android.data.metadata.hasExplicitPrefix
 import app.n_zik.android.data.metadata.modifiedTitleMarker
-import app.n_zik.android.playback.exceptions.ExplicitContentException
-import app.n_zik.android.core.media.EXPLICIT_BUNDLE_TAG
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.core.media.isExplicit
 import app.n_zik.android.data.metadata.withoutUntrustedExplicitClearPrefix
+import app.n_zik.android.playback.exceptions.ExplicitContentException
+import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
 
 private val canonicalRemoteId = Regex("[A-Za-z0-9_-]{11}")
 private const val STORED_MODIFIED_TITLE_MARKER_EXTRA = "storedModifiedTitleMarker"
@@ -203,27 +203,39 @@ internal fun ExoPlayer.refreshPlaybackPolicy(
     if (affectsCurrent && explicit != false && error == null &&
         (playbackState == Player.STATE_READY || playbackState == Player.STATE_BUFFERING)
     ) {
-        if (enabled && explicit == true || !isPlaying) {
-            if (enabled && explicit == true && playWhenReady) pause()
-            // Media3 stop releases periods without changing the selection, position or play intent.
-            stop()
-            prepare()
-            return true
-        }
-        val mode = repeatMode
-        if (mode != Player.REPEAT_MODE_OFF &&
-            currentTimeline.getNextWindowIndex(currentMediaItemIndex, mode, shuffleModeEnabled) == currentMediaItemIndex
-        ) {
-            // Changing the next window drops an already buffered second period of this window.
-            repeatMode = Player.REPEAT_MODE_OFF
-            repeatMode = mode
-            refreshedRepeat = true
-        }
+        if (restartCurrentBuffer(enabled, explicit)) return true
+        refreshedRepeat = refreshRepeatedWindow()
     }
 
     return refreshPendingPlaybackSources { pending ->
         pending.isAffectedByPlaybackPolicy(changedMarkers, committed)
     } || refreshedRepeat
+}
+
+@UnstableApi
+private fun ExoPlayer.restartCurrentBuffer(enabled: Boolean, explicit: Boolean?): Boolean {
+    if (enabled && explicit == true || !isPlaying) {
+        if (enabled && explicit == true && playWhenReady) pause()
+        // Media3 stop releases periods without changing the selection, position or play intent.
+        stop()
+        prepare()
+        return true
+    }
+    return false
+}
+
+@UnstableApi
+private fun ExoPlayer.refreshRepeatedWindow(): Boolean {
+    val mode = repeatMode
+    if (mode != Player.REPEAT_MODE_OFF &&
+        currentTimeline.getNextWindowIndex(currentMediaItemIndex, mode, shuffleModeEnabled) == currentMediaItemIndex
+    ) {
+        // Changing the next window drops an already buffered second period of this window.
+        repeatMode = Player.REPEAT_MODE_OFF
+        repeatMode = mode
+        return true
+    }
+    return false
 }
 
 @UnstableApi

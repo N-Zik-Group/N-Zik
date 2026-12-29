@@ -3,6 +3,7 @@ package app.n_zik.android.playback.services.streaming
 import java.io.Closeable
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicReference
+
 import androidx.media3.common.C
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.util.UnstableApi
@@ -14,6 +15,22 @@ import androidx.media3.datasource.cache.CacheSpan
 import androidx.media3.datasource.cache.ContentMetadata
 import kotlinx.coroutines.launch
 import timber.log.Timber
+
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
+import app.n_zik.android.core.network.datasource.okHttpDataSourceFactory
+import app.n_zik.android.core.network.metering.isConnectionMetered
+import app.n_zik.android.data.downloads.metadata.downloadRequestQuality
+import app.n_zik.android.data.downloads.submission.cacheKey
+import app.n_zik.android.data.downloads.validation.DownloadValidator
+import app.n_zik.android.data.profiles.storage.ReadOnlyProfileCache
+import app.n_zik.android.data.settings.DataStoreUtils
+import app.n_zik.android.data.settings.parentalControlEnabledKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.feature.listentogether.session.playback.ListenTogetherPlayerBridge
+import app.n_zik.android.feature.listentogether.session.transport.ListenTogetherClient
+import app.n_zik.android.models.Format
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.cache.StreamingCacheChanges
 import app.n_zik.android.playback.services.cache.StreamingCacheReaders
@@ -24,21 +41,6 @@ import app.n_zik.android.playback.services.engine.isFatalCustomException
 import app.n_zik.android.playback.services.engine.isPlaybackCancellation
 import app.n_zik.android.playback.services.sabr.DigestUse
 import app.n_zik.android.playback.services.sabr.matchesSabrDigest
-import app.n_zik.android.app.runtime.appContext
-import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
-import app.n_zik.android.data.profiles.storage.ReadOnlyProfileCache
-import app.n_zik.android.data.downloads.validation.DownloadValidator
-import app.n_zik.android.data.downloads.submission.cacheKey
-import app.n_zik.android.data.downloads.metadata.downloadRequestQuality
-import app.n_zik.android.feature.listentogether.session.transport.ListenTogetherClient
-import app.n_zik.android.feature.listentogether.session.playback.ListenTogetherPlayerBridge
-import app.n_zik.android.models.Format
-import app.n_zik.android.data.settings.DataStoreUtils
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.core.network.metering.isConnectionMetered
-import app.n_zik.android.core.network.datasource.okHttpDataSourceFactory
-import app.n_zik.android.data.settings.parentalControlEnabledKey
-import app.n_zik.android.data.settings.preferences
 
 internal class PlaybackRepresentationChangedException : IOException("The resolved playback format changed")
 
@@ -84,42 +86,8 @@ private fun PlayerServiceModern.createPlaybackDataSourceFactory(
             }?.let { return@select it }
             val pinned = pin?.identity
             val videoId = dataSpec.key ?: dataSpec.uri.toString().substringAfter("watch?v=")
-            fun requireRemotePlaybackAllowed() {
-                if (beforeRemotePlayback != null) beforeRemotePlayback()
-                else if (appContext().preferences.getBoolean(parentalControlEnabledKey, false)) requireAllowedPlayback(videoId)
-            }
-            requireRemotePlaybackAllowed()
-            val download = completedDownload(videoId)
-            val downloadKey = (pinned as? String)?.takeIf { it.startsWith("download:") }?.removePrefix("download:")
-                ?: download?.request?.cacheKey?.takeIf { pinned == null }
-            if (downloadKey != null) {
-                selectWithCacheReader(downloadCache, downloadKey) { lease ->
-                    val length = if (download?.request?.cacheKey == downloadKey) downloadCache.playbackDownloadLength(download)
-                    else verifiedCacheLength(downloadCache, downloadKey)
-                    length?.takeIf { downloadCache.matchesSabrDigest(downloadKey, use = DigestUse.Open) }?.let {
-                        PlaybackAudioSource.Selection(
-                            cachedDownload.createDataSource(),
-                            dataSpec.forCompleteCache(downloadKey, length),
-                            videoId,
-                            "download:$downloadKey",
-                            lease,
-                            PlaybackAudioSourceInfo(
-                                videoId,
-                                PlaybackSourceType.Downloaded,
-                                (downloadCache.playbackDownloadFormat(videoId, downloadKey, length)
-                                    ?: Format(videoId, contentLength = length)).copy(
-                                    downloadQuality = download?.request?.takeIf { it.cacheKey == downloadKey }
-                                        ?.let { downloadRequestQuality(it.data)?.name },
-                                ),
-                                downloadCacheKey = downloadKey,
-                                storedRepresentation = downloadCache.getContentMetadata(downloadKey)
-                                    .get(DOWNLOAD_REPRESENTATION_KEY, null as String?),
-                            ),
-                        )
-                    }
-                }?.let { return@select it }
-                if (pinned != null) throw IOException("The downloaded audio is no longer available")
-            }
+            requireRemotePlaybackAllowed(videoId, beforeRemotePlayback)
+            selectDownloadedAudio(videoId, dataSpec, pinned, cachedDownload)?.let { return@select it }
 
             val pinnedQuality = pin?.quality ?: initial.get()?.quality ?: PlaybackAudioSource.Quality(
                 audioQualityFormat, applicationContext.isConnectionMetered(),
@@ -133,51 +101,119 @@ private fun PlayerServiceModern.createPlaybackDataSourceFactory(
 
             if (maintainMetadata) maintainStreamMetadata(videoId)
             val stream = try {
-                val prepared = initial.getAndSet(null)?.let { pending ->
-                    pending.result.getOrThrow()
-                        .takeIf { isCurrentProgressivePlaybackStream(videoId, pinnedQuality, it) }
-                        ?.also { pending.validateSession() }
-                }
-                prepared ?: resolvePlaybackStream(videoId, pinnedQuality.preference, pinnedQuality.metered)
+                resolveProgressiveStream(initial, videoId, pinnedQuality)
             } catch (failure: Exception) {
                 if (pinned == null && online && canFallBackToCompleteStream(failure)) {
                     selectCompleteStream(allowOtherQuality = true)?.let { return@select it }
                 }
                 throw failure
             }
-            check(stream.playbackTransport == PlaybackTransport.Progressive)
-            val rendition = stream.playbackRendition
-            val identity = rendition?.let { "stream:${it.identity}" } ?: stream.playbackIdentity
-            if (pinned != null && pinned != identity) throw PlaybackRepresentationChangedException()
-            val lease = rendition?.let { prepareStreamingSlot(cache, videoId, it) }
-            val source = if (lease != null) streaming.createDataSource() else rangeSourceFactory.createDataSource()
-            val retirePartialSlot = if (lease == null && rendition != null) {
-                prepareSupersededSlotRetirement(cache, videoId, rendition)
-            } else null
-            PlaybackAudioSource.Selection(
-                source, dataSpec.withResolvedStream(stream).buildUpon().setKey(videoId).build(), videoId, identity,
-                lease, PlaybackAudioSourceInfo(
-                    videoId, PlaybackSourceType.Stream, stream.playbackFormat, stream.clientName,
-                    streamTransport = PlaybackTransportKind.Progressive,
-                    storedRepresentation = rendition?.identity?.takeIf { lease != null },
-                ),
-                pinnedQuality,
-                onUrlRejected = { responseCode ->
-                    if (streamUrlCache.invalidateIfCurrent(videoId, stream) && (responseCode == 401 || responseCode == 403)) {
-                        markClientFailed(stream.clientName, videoId)
-                        markClientFailed("WEB_REMIX", videoId)
-                        scope.launch(NzikDispatchers.PLAYBACK) { InnerTubeXPlayer.refreshAfterStreamRejection() }
-                    }
-                },
-                completeCacheFallback = {
-                    requireRemotePlaybackAllowed()
-                    selectCompleteStream(allowOtherQuality = true)
-                },
-                onFullRenditionRead = retirePartialSlot,
-                renditionLength = rendition?.format?.contentLength,
-            )
+            progressiveSelection(stream, videoId, dataSpec, pinned, pinnedQuality, streaming, rangeSourceFactory) {
+                requireRemotePlaybackAllowed(videoId, beforeRemotePlayback)
+                selectCompleteStream(allowOtherQuality = true)
+            }
         }
     }
+}
+
+private fun requireRemotePlaybackAllowed(videoId: String, beforeRemotePlayback: (() -> Unit)?) {
+    if (beforeRemotePlayback != null) beforeRemotePlayback()
+    else if (appContext().preferences.getBoolean(parentalControlEnabledKey, false)) requireAllowedPlayback(videoId)
+}
+
+@UnstableApi
+private fun PlayerServiceModern.selectDownloadedAudio(
+    videoId: String,
+    dataSpec: DataSpec,
+    pinned: Any?,
+    cachedDownload: DataSource.Factory,
+): PlaybackAudioSource.Selection? {
+    val download = completedDownload(videoId)
+    val downloadKey = (pinned as? String)?.takeIf { it.startsWith("download:") }?.removePrefix("download:")
+        ?: download?.request?.cacheKey?.takeIf { pinned == null }
+    if (downloadKey == null) return null
+    selectWithCacheReader(downloadCache, downloadKey) { lease ->
+        val length = if (download?.request?.cacheKey == downloadKey) downloadCache.playbackDownloadLength(download)
+        else verifiedCacheLength(downloadCache, downloadKey)
+        length?.takeIf { downloadCache.matchesSabrDigest(downloadKey, use = DigestUse.Open) }?.let {
+            PlaybackAudioSource.Selection(
+                cachedDownload.createDataSource(),
+                dataSpec.forCompleteCache(downloadKey, length),
+                videoId,
+                "download:$downloadKey",
+                lease,
+                PlaybackAudioSourceInfo(
+                    videoId,
+                    PlaybackSourceType.Downloaded,
+                    (downloadCache.playbackDownloadFormat(videoId, downloadKey, length)
+                        ?: Format(videoId, contentLength = length)).copy(
+                        downloadQuality = download?.request?.takeIf { it.cacheKey == downloadKey }
+                            ?.let { downloadRequestQuality(it.data)?.name },
+                    ),
+                    downloadCacheKey = downloadKey,
+                    storedRepresentation = downloadCache.getContentMetadata(downloadKey)
+                        .get(DOWNLOAD_REPRESENTATION_KEY, null as String?),
+                ),
+            )
+        }
+    }?.let { return it }
+    if (pinned != null) throw IOException("The downloaded audio is no longer available")
+    return null
+}
+
+@UnstableApi
+private fun PlayerServiceModern.progressiveSelection(
+    stream: CachedStreamUrl,
+    videoId: String,
+    dataSpec: DataSpec,
+    pinned: Any?,
+    pinnedQuality: PlaybackAudioSource.Quality,
+    streaming: DataSource.Factory,
+    rangeSourceFactory: DataSource.Factory,
+    completeCacheFallback: () -> PlaybackAudioSource.Selection?,
+): PlaybackAudioSource.Selection {
+    check(stream.playbackTransport == PlaybackTransport.Progressive)
+    val rendition = stream.playbackRendition
+    val identity = rendition?.let { "stream:${it.identity}" } ?: stream.playbackIdentity
+    if (pinned != null && pinned != identity) throw PlaybackRepresentationChangedException()
+    val lease = rendition?.let { prepareStreamingSlot(cache, videoId, it) }
+    val source = if (lease != null) streaming.createDataSource() else rangeSourceFactory.createDataSource()
+    val retirePartialSlot = if (lease == null && rendition != null) {
+        prepareSupersededSlotRetirement(cache, videoId, rendition)
+    } else null
+    return PlaybackAudioSource.Selection(
+        source, dataSpec.withResolvedStream(stream).buildUpon().setKey(videoId).build(), videoId, identity,
+        lease, PlaybackAudioSourceInfo(
+            videoId, PlaybackSourceType.Stream, stream.playbackFormat, stream.clientName,
+            streamTransport = PlaybackTransportKind.Progressive,
+            storedRepresentation = rendition?.identity?.takeIf { lease != null },
+        ),
+        pinnedQuality,
+        onUrlRejected = { responseCode ->
+            if (streamUrlCache.invalidateIfCurrent(videoId, stream) && (responseCode == 401 || responseCode == 403)) {
+                markClientFailed(stream.clientName, videoId)
+                markClientFailed("WEB_REMIX", videoId)
+                scope.launch(NzikDispatchers.PLAYBACK) { InnerTubeXPlayer.refreshAfterStreamRejection() }
+            }
+        },
+        completeCacheFallback = completeCacheFallback,
+        onFullRenditionRead = retirePartialSlot,
+        renditionLength = rendition?.format?.contentLength,
+    )
+}
+
+@UnstableApi
+private fun resolveProgressiveStream(
+    initial: AtomicReference<InitialPlaybackResolution?>,
+    videoId: String,
+    pinnedQuality: PlaybackAudioSource.Quality,
+): CachedStreamUrl {
+    val prepared = initial.getAndSet(null)?.let { pending ->
+        pending.result.getOrThrow()
+            .takeIf { isCurrentProgressivePlaybackStream(videoId, pinnedQuality, it) }
+            ?.also { pending.validateSession() }
+    }
+    return prepared ?: resolvePlaybackStream(videoId, pinnedQuality.preference, pinnedQuality.metered)
 }
 
 internal fun maintainStreamMetadata(videoId: String) {

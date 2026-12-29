@@ -1,18 +1,19 @@
 package app.n_zik.android.playback.services.video
 
+import timber.log.Timber
+
+import app.n_zik.android.core.media.isGenericReleaseChannel
+import app.n_zik.android.core.media.splitArtistNames
+import app.n_zik.android.core.media.usableTrackArtistName
+import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.metadata.MODIFIED_PREFIX
 import app.n_zik.android.data.metadata.cleanPrefix
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.SongArtistMap
-import app.n_zik.android.data.database.Database
-import app.n_zik.android.core.media.isGenericReleaseChannel
-import app.n_zik.android.core.media.splitArtistNames
-import app.n_zik.android.core.media.usableTrackArtistName
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.endpoints.NavigationEndpoint
 import app.n_zik.innertube.requests.search.guestSearchItems
 import app.n_zik.innertube.utils.from
-import timber.log.Timber
 
 private const val TAG = "StreamResolver"
 
@@ -64,6 +65,19 @@ internal suspend fun resolveVideoArtistFallback(
         return
     }
 
+    storeExactVideoArtist(videoId, browseId, name, stillCurrent)
+}
+
+private fun conflictingCredit(storedCredit: String?, storedNames: List<String>, canonicalName: String): Boolean =
+    storedCredit?.startsWith(MODIFIED_PREFIX, ignoreCase = true) != true &&
+        storedNames.isNotEmpty() && storedNames.none { it.equals(canonicalName, ignoreCase = true) }
+
+private suspend fun storeExactVideoArtist(
+    videoId: String,
+    browseId: String,
+    name: String,
+    stillCurrent: () -> Boolean,
+) {
     if (!stillCurrent()) return
     var copied = false
     Database.transaction {
@@ -76,9 +90,7 @@ internal suspend fun resolveVideoArtistFallback(
         val canonicalName = storedName ?: name
         val storedCredit = song.artistsText
         val storedNames = usableTrackArtistName(storedCredit).splitArtistNames()
-        if (storedCredit?.startsWith(MODIFIED_PREFIX, ignoreCase = true) != true &&
-            storedNames.isNotEmpty() && storedNames.none { it.equals(canonicalName, ignoreCase = true) }
-        ) return@transaction
+        if (conflictingCredit(storedCredit, storedNames, canonicalName)) return@transaction
         when {
             existing == null -> artistTable.insertIgnore(Artist(id = browseId, name = name))
             storedName == null -> artistTable.upsert(existing.copy(name = name))

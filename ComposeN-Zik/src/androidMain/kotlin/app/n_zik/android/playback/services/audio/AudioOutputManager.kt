@@ -12,6 +12,7 @@ import android.media.MediaRouter2
 import android.media.RouteDiscoveryPreference
 import android.os.Build
 import android.view.Choreographer
+import androidx.annotation.RequiresApi
 import androidx.car.app.connection.CarConnection
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.Observer
@@ -90,17 +91,10 @@ class AudioOutputManager internal constructor(
     }
 
     companion object {
-        /** Type of the virtual output "connected PC" of the PC bridge (contract §8.5): outside the `AudioDeviceInfo.TYPE_*` range, also used as its id. */
+        /** Bridge contract 8.5 reserves a virtual device ID outside the Android device types. */
         const val TYPE_BRIDGE_PC = -100
 
-        /**
-         * Adds the connected PC ([pc], `null` when none) to [devices]. While the output is the
-         * PC it is the only active device, listed first; [fallbackName] names a PC without one.
-         *
-         * Counterpart of `withBridgePcEntry` (the device-menu `AudioDevice` model, appended
-         * last): the same contract §8.5 rule on two different models — keep both in sync when
-         * the rule changes.
-         */
+        /** Keep exclusive PC activation in sync with the device menu. */
         internal fun withBridgePc(
             devices: List<AudioDevice>,
             pc: ActiveDevice?,
@@ -144,7 +138,6 @@ class AudioOutputManager internal constructor(
         var activeRouteId: Int? = null
         var routeSource = "none"
 
-        // Try AudioPlaybackConfiguration (API 29+)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val configs = audioManager.activePlaybackConfigurations
             val activeConfig = configs.firstOrNull()
@@ -163,68 +156,20 @@ class AudioOutputManager internal constructor(
             }
         }
 
-        // Fallback to legacy MediaRouter if no active playback.
         val mediaRouter = context.getSystemService(Context.MEDIA_ROUTER_SERVICE) as MediaRouter
         val mediaRouterDeviceType = mediaRouter.getSelectedRoute(MediaRouter.ROUTE_TYPE_LIVE_AUDIO)?.deviceType
 
         if (activeRouteId == null) {
-            when (mediaRouterDeviceType) {
-                MediaRouter.RouteInfo.DEVICE_TYPE_BLUETOOTH -> {
-                    activeRouteId = devices.firstOrNull {
-                        isBluetoothAudioType(it.type)
-                    }?.id
-                    if (activeRouteId != null) routeSource = "MediaRouterLegacy(BT)"
-                }
-                MediaRouter.RouteInfo.DEVICE_TYPE_SPEAKER -> {
-                    activeRouteId = devices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }?.id
-                    if (activeRouteId != null) routeSource = "MediaRouterLegacy(SPEAKER)"
-                }
-            }
+            val route = legacyRoute(devices, mediaRouterDeviceType) ?: selectAudioRouteFallback(devices, isA2dpOn, isWiredOn)
+            activeRouteId = route.id
+            routeSource = route.source
         }
-
-        if (activeRouteId == null) {
-            val fallback = selectAudioRouteFallback(devices, isA2dpOn, isWiredOn)
-            activeRouteId = fallback.id
-            routeSource = fallback.source
-        }
-
-        var mr2RouteId: String? = null
-        var mr2RouteName: String? = null
-        var mr2IsSystem = false
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val mr2 = MediaRouter2.getInstance(context)
-            val mr2Route = mr2.systemController.selectedRoutes.firstOrNull()
-
-            mr2RouteId = mr2Route?.id
-            mr2RouteName = mr2Route?.name?.toString()
-            mr2IsSystem = mr2Route?.isSystemRoute ?: false
-
-            Timber.tag("AudioOutputManager").d("MR2 SystemRoute id=$mr2RouteId, name=$mr2RouteName, isSystem=$mr2IsSystem")
-            mr2.controllers.forEachIndexed { index, controller ->
-                val r = controller.selectedRoutes.firstOrNull()
-                Timber.tag("AudioOutputManager").d("MR2 Controller $index - Route id=${r?.id}, name=${r?.name}, isSystem=${r?.isSystemRoute}")
-            }
-
-            if (mr2RouteName != null) {
-                // Try to match the name with connected devices (e.g. Bluetooth device name)
-                val match = devices.firstOrNull {
-                    val prodName = it.productName?.toString() ?: ""
-                    prodName.isNotEmpty() && (prodName.equals(mr2RouteName, ignoreCase = true) || mr2RouteName.contains(prodName, ignoreCase = true) || prodName.contains(mr2RouteName, ignoreCase = true))
-                }
-
-                if (match != null) {
-                    activeRouteId = match.id
-                    routeSource = "MR2(NameMatch=${match.type})"
-                } else if (mr2RouteId?.endsWith("WIRED_HEADSET_ROUTE") == true || (isWiredOn && mr2RouteName.contains("casque", ignoreCase = true))) {
-                    activeRouteId = devices.firstOrNull { it.type == AudioDeviceInfo.TYPE_WIRED_HEADSET || it.type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES }?.id
-                    if (activeRouteId != null) routeSource = "MR2(Wired)"
-                } else {
-                    // No match for external device. On HyperOS, DEFAULT_ROUTE is used for both Speaker and BT, but the name changes.
-                    // If the name didn't match any connected BT/external device, it's the internal speaker/earpiece.
-                    activeRouteId = devices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER || it.type == AudioDeviceInfo.TYPE_BUILTIN_EARPIECE }?.id
-                    if (activeRouteId != null) routeSource = "MR2(Unmatched->Speaker)"
-                }
+            val route = systemRoute(devices, isWiredOn, routeSource)
+            if (route != null) {
+                activeRouteId = route.id
+                routeSource = route.source
             }
         }
 
@@ -248,6 +193,71 @@ class AudioOutputManager internal constructor(
             BridgeServerController.audioOutput.value,
             context.getString(R.string.bridge_connected_pc),
         )
+    }
+
+    private fun legacyRoute(devices: List<AudioDeviceInfo>, type: Int?): AudioRouteFallback? = when (type) {
+        MediaRouter.RouteInfo.DEVICE_TYPE_BLUETOOTH ->
+            devices.firstOrNull { isBluetoothAudioType(it.type) }?.let { AudioRouteFallback(it.id, "MediaRouterLegacy(BT)") }
+        MediaRouter.RouteInfo.DEVICE_TYPE_SPEAKER ->
+            devices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
+                ?.let { AudioRouteFallback(it.id, "MediaRouterLegacy(SPEAKER)") }
+        else -> null
+    }
+
+    private class SystemRoute(val id: Int?, val source: String)
+
+    @RequiresApi(Build.VERSION_CODES.R)
+    private fun systemRoute(
+        devices: List<AudioDeviceInfo>,
+        isWiredOn: Boolean,
+        previousSource: String,
+    ): SystemRoute? {
+        val mr2 = MediaRouter2.getInstance(context)
+        val mr2Route = mr2.systemController.selectedRoutes.firstOrNull()
+
+        val mr2RouteId = mr2Route?.id
+        val mr2RouteName = mr2Route?.name?.toString()
+        val mr2IsSystem = mr2Route?.isSystemRoute ?: false
+
+        Timber.tag("AudioOutputManager").d("MR2 SystemRoute isSystem=$mr2IsSystem")
+        mr2.controllers.forEachIndexed { index, controller ->
+            val r = controller.selectedRoutes.firstOrNull()
+            Timber.tag("AudioOutputManager").d("MR2 Controller $index - Route isSystem=${r?.isSystemRoute}")
+        }
+
+        if (mr2RouteName == null) return null
+        val match = devices.firstOrNull {
+            val name = it.productName?.toString().orEmpty()
+            name.isNotEmpty() && (name.equals(mr2RouteName, ignoreCase = true) ||
+                mr2RouteName.contains(name, ignoreCase = true) || name.contains(mr2RouteName, ignoreCase = true))
+        }
+        if (match != null) return SystemRoute(match.id, "MR2(NameMatch=${match.type})")
+        val wired = mr2RouteId?.endsWith("WIRED_HEADSET_ROUTE") == true ||
+            (isWiredOn && mr2RouteName.contains("casque", ignoreCase = true))
+        return unmatchedRoute(devices, wired, previousSource)
+    }
+
+    private fun unmatchedRoute(
+        devices: List<AudioDeviceInfo>,
+        wired: Boolean,
+        previousSource: String,
+    ): SystemRoute {
+        // HyperOS reuses DEFAULT_ROUTE for both the speaker and Bluetooth.
+        val id = if (wired) {
+            devices.firstOrNull {
+                it.type == AudioDeviceInfo.TYPE_WIRED_HEADSET || it.type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES
+            }?.id
+        } else {
+            devices.firstOrNull {
+                it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER || it.type == AudioDeviceInfo.TYPE_BUILTIN_EARPIECE
+            }?.id
+        }
+        val source = when {
+            id == null -> previousSource
+            wired -> "MR2(Wired)"
+            else -> "MR2(Unmatched->Speaker)"
+        }
+        return SystemRoute(id, source)
     }
 
     @SuppressLint("NewApi")

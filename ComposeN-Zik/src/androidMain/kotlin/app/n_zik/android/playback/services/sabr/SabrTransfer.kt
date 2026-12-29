@@ -14,9 +14,11 @@ import io.ktor.client.plugins.HttpRequestTimeoutException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.ChannelResult
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
@@ -72,146 +74,176 @@ internal fun SabrStreamAttempt.chunksWithRenewal(
     renewalTimeoutMs: Long = 6_000L,
     checkCurrent: () -> Unit = {},
 ): Flow<SabrChunk> = flow {
+    val collector = this
     coroutineScope {
-        var original = SabrProducer(this) {
-            chunksAt(initialTimeMs).map { OriginalSabrChunk(it, isTokenless()) }
-        }
-        var candidate: SabrProducer<OriginalSabrChunk>? = null
-        var deadline: Job? = null
-        var preparation: SabrHandoff? = null
-        var attempts = 0
-        var nextRenewalMs = renewalAfterMs
-        var originalFailure: Throwable? = null
-        var initialization: SabrChunk? = null
-        var frontier = 0L
-        var latestEndMs = 0L
-        var renewedAfter: SabrChunk? = null
+        SabrRenewal(
+            this, collector, this@chunksWithRenewal, initialTimeMs, renew, renewalAfterMs, renewalTimeoutMs, checkCurrent,
+        ).transfer()
+    }
+}
 
-        fun checkProgress(chunk: SabrChunk) {
-            if (chunk.isInitialization || !chunk.hasValidRange() || chunk.endRangeExclusive <= frontier) return
-            val end = chunk.mediaEndTimeMs() ?: return
-            if (end <= latestEndMs) throw IOException("SABR audio timeline did not advance")
-            latestEndMs = end
-        }
+@OptIn(ExperimentalSabrApi::class)
+private class SabrRenewal(
+    private val scope: CoroutineScope,
+    private val collector: FlowCollector<SabrChunk>,
+    private val attempt: SabrStreamAttempt,
+    private val initialTimeMs: Long,
+    private val renew: suspend () -> SabrStreamAttempt?,
+    private val renewalAfterMs: Long,
+    private val renewalTimeoutMs: Long,
+    private val checkCurrent: () -> Unit,
+) {
+    private val bootstrap get() = attempt.bootstrap
+    private var original = SabrProducer(scope) {
+        attempt.chunksAt(initialTimeMs).map { OriginalSabrChunk(it, attempt.isTokenless()) }
+    }
+    private var candidate: SabrProducer<OriginalSabrChunk>? = null
+    private var deadline: Job? = null
+    private var preparation: SabrHandoff? = null
+    private var attempts = 0
+    private var nextRenewalMs = renewalAfterMs
+    private var originalFailure: Throwable? = null
+    private var initialization: SabrChunk? = null
+    private var frontier = 0L
+    private var latestEndMs = 0L
+    private var renewedAfter: SabrChunk? = null
+    private var reading = true
 
-        fun discardCandidate() {
-            candidate?.cancel()
-            candidate = null
-            deadline?.cancel()
-            preparation = null
-        }
-
-        fun stageRenewal(chunk: SabrChunk, tokenless: Boolean) {
-            if (!tokenless || attempts >= MAX_PROACTIVE_SABR_ATTEMPTS ||
-                !canRenew(chunk, initialTimeMs, nextRenewalMs)
-            ) return
-            val progress = checkNotNull(chunk.mediaEndTimeMs()) - initialTimeMs
-            nextRenewalMs = progress + (5_000L shl attempts)
-            attempts++
-            val startMs = checkNotNull(chunk.startMs)
-            val restart = (startMs - SabrPlaybackDataSource.SEEK_PREROLL_MS).coerceAtLeast(0L)
-            val replacement = SabrProducer(this@coroutineScope) {
-                checkCurrent()
-                renew()?.takeIf { bootstrap.hasSameAudio(it.bootstrap) }?.let { attempt ->
-                    attempt.chunksAt(restart).map { OriginalSabrChunk(it, attempt.isTokenless()) }
-                }
-            }
-            preparation = SabrHandoff(chunk)
-            candidate = replacement
-            deadline = launch {
-                delay(renewalTimeoutMs)
-                replacement.expire()
-            }
-        }
-
+    suspend fun transfer() {
         try {
-            var reading = true
             while (reading || candidate != null) {
                 selectUnbiased<Unit> {
                     val staged = candidate
                     val handoff = preparation
                     if (staged != null && handoff != null) {
-                        staged.chunks.onReceiveCatching { result ->
-                            checkCurrent()
-                            val failure = result.exceptionOrNull()
-                            if (failure != null && (failure is PlaybackTransportSessionChangedException || failure.isPlaybackCancellation())) {
-                                throw failure
-                            }
-                            val incoming = result.getOrNull()
-                            if (incoming == null) {
-                                failure?.let { Timber.tag("SabrTransfer").d("Proactive stream failed (%s)", it.javaClass.simpleName) }
-                                discardCandidate()
-                            } else {
-                                val extension = try {
-                                    handoff.verify(incoming.chunk, initialization, bootstrap.contentLengthBytes)
-                                } catch (failure: IOException) {
-                                    Timber.tag("SabrTransfer").d("Proactive stream failed verification (%s)", failure.message)
-                                    discardCandidate()
-                                    null
-                                }
-                                if (extension != null && staged.commit()) {
-                                    deadline?.cancel()
-                                    preparation = null
-                                    original.cancel()
-                                    original = staged
-                                    candidate = null
-                                    originalFailure = null
-                                    reading = true
-                                    renewedAfter = extension
-                                    nextRenewalMs = (extension.mediaEndTimeMs() ?: latestEndMs) - initialTimeMs + renewalAfterMs
-                                    checkProgress(extension)
-                                    frontier = extension.endRangeExclusive
-                                    emit(extension)
-                                }
-                            }
-                        }
+                        staged.chunks.onReceiveCatching { result -> receiveCandidate(staged, handoff, result) }
                     }
-                    if (reading) original.chunks.onReceiveCatching { result ->
-                        checkCurrent()
-                        result.exceptionOrNull()?.let { failure ->
-                            if (!failure.canResumeSabr()) throw failure
-                            originalFailure = failure
-                        }
-                        val originalChunk = result.getOrNull()
-                        if (originalChunk == null) {
-                            reading = false
-                            if (frontier == bootstrap.contentLengthBytes) discardCandidate()
-                        } else {
-                            val chunk = originalChunk.chunk
-                            val previous = renewedAfter
-                            if (previous != null) {
-                                if (chunk.data.isEmpty()) return@onReceiveCatching
-                                chunk.requireValidRange(bootstrap.contentLengthBytes)
-                                if (chunk.isInitialization) {
-                                    chunk.verifyInitialization(initialization)
-                                    return@onReceiveCatching
-                                }
-                                if (chunk.startRange != frontier) throw IOException("Renewed SABR returned discontinuous audio")
-                                chunk.verifyMediaContinuity(previous)
-                                renewedAfter = chunk
-                            }
-                            checkProgress(chunk)
-                            emit(chunk)
-                            if (chunk.isInitialization && chunk.data.isNotEmpty() && initialization == null) initialization = chunk
-                            if (!chunk.isInitialization && chunk.hasValidRange() && chunk.endRangeExclusive > frontier) {
-                                val previousFrontier = frontier
-                                frontier = chunk.endRangeExclusive
-                                if (handoff != null) {
-                                    if (!handoff.remember(chunk, previousFrontier)) discardCandidate()
-                                } else {
-                                    stageRenewal(chunk, originalChunk.tokenless)
-                                }
-                            }
-                        }
-                    }
+                    if (reading) original.chunks.onReceiveCatching { result -> receiveOriginal(handoff, result) }
                 }
             }
-
             originalFailure?.let { throw it }
         } finally {
             original.cancel()
             discardCandidate()
         }
+    }
+
+    private fun checkProgress(chunk: SabrChunk) {
+        if (chunk.isInitialization || !chunk.hasValidRange() || chunk.endRangeExclusive <= frontier) return
+        val end = chunk.mediaEndTimeMs() ?: return
+        if (end <= latestEndMs) throw IOException("SABR audio timeline did not advance")
+        latestEndMs = end
+    }
+
+    private fun discardCandidate() {
+        candidate?.cancel()
+        candidate = null
+        deadline?.cancel()
+        preparation = null
+    }
+
+    private fun stageRenewal(chunk: SabrChunk, tokenless: Boolean) {
+        if (!tokenless || attempts >= MAX_PROACTIVE_SABR_ATTEMPTS ||
+            !attempt.canRenew(chunk, initialTimeMs, nextRenewalMs)
+        ) return
+        val progress = checkNotNull(chunk.mediaEndTimeMs()) - initialTimeMs
+        nextRenewalMs = progress + (5_000L shl attempts)
+        attempts++
+        val startMs = checkNotNull(chunk.startMs)
+        val restart = (startMs - SabrPlaybackDataSource.SEEK_PREROLL_MS).coerceAtLeast(0L)
+        val replacement = SabrProducer(scope) {
+            checkCurrent()
+            renew()?.takeIf { bootstrap.hasSameAudio(it.bootstrap) }?.let { renewed ->
+                renewed.chunksAt(restart).map { OriginalSabrChunk(it, renewed.isTokenless()) }
+            }
+        }
+        preparation = SabrHandoff(chunk)
+        candidate = replacement
+        deadline = scope.launch {
+            delay(renewalTimeoutMs)
+            replacement.expire()
+        }
+    }
+
+    private suspend fun receiveCandidate(
+        staged: SabrProducer<OriginalSabrChunk>,
+        handoff: SabrHandoff,
+        result: ChannelResult<OriginalSabrChunk>,
+    ) {
+        checkCurrent()
+        val failure = result.exceptionOrNull()
+        if (failure != null && (failure is PlaybackTransportSessionChangedException || failure.isPlaybackCancellation())) {
+            throw failure
+        }
+        val incoming = result.getOrNull()
+        if (incoming == null) {
+            failure?.let { Timber.tag("SabrTransfer").d("Proactive stream failed (%s)", it.javaClass.simpleName) }
+            discardCandidate()
+            return
+        }
+        val extension = try {
+            handoff.verify(incoming.chunk, initialization, bootstrap.contentLengthBytes)
+        } catch (failure: IOException) {
+            Timber.tag("SabrTransfer").d("Proactive stream failed verification (%s)", failure.javaClass.simpleName)
+            discardCandidate()
+            null
+        }
+        if (extension != null && staged.commit()) {
+            deadline?.cancel()
+            preparation = null
+            original.cancel()
+            original = staged
+            candidate = null
+            originalFailure = null
+            reading = true
+            renewedAfter = extension
+            nextRenewalMs = (extension.mediaEndTimeMs() ?: latestEndMs) - initialTimeMs + renewalAfterMs
+            checkProgress(extension)
+            frontier = extension.endRangeExclusive
+            collector.emit(extension)
+        }
+    }
+
+    private suspend fun receiveOriginal(handoff: SabrHandoff?, result: ChannelResult<OriginalSabrChunk>) {
+        checkCurrent()
+        result.exceptionOrNull()?.let { failure ->
+            if (!failure.canResumeSabr()) throw failure
+            originalFailure = failure
+        }
+        val originalChunk = result.getOrNull()
+        if (originalChunk == null) {
+            reading = false
+            if (frontier == bootstrap.contentLengthBytes) discardCandidate()
+            return
+        }
+        val chunk = originalChunk.chunk
+        if (!acceptRenewedChunk(chunk)) return
+        checkProgress(chunk)
+        collector.emit(chunk)
+        if (chunk.isInitialization && chunk.data.isNotEmpty() && initialization == null) initialization = chunk
+        if (!chunk.isInitialization && chunk.hasValidRange() && chunk.endRangeExclusive > frontier) {
+            val previousFrontier = frontier
+            frontier = chunk.endRangeExclusive
+            if (handoff != null) {
+                if (!handoff.remember(chunk, previousFrontier)) discardCandidate()
+            } else {
+                stageRenewal(chunk, originalChunk.tokenless)
+            }
+        }
+    }
+
+    private fun acceptRenewedChunk(chunk: SabrChunk): Boolean {
+        val previous = renewedAfter ?: return true
+        if (chunk.data.isEmpty()) return false
+        chunk.requireValidRange(bootstrap.contentLengthBytes)
+        if (chunk.isInitialization) {
+            chunk.verifyInitialization(initialization)
+            return false
+        }
+        if (chunk.startRange != frontier) throw IOException("Renewed SABR returned discontinuous audio")
+        chunk.verifyMediaContinuity(previous)
+        renewedAfter = chunk
+        return true
     }
 }
 

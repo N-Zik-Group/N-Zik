@@ -35,8 +35,7 @@ internal class PlaybackCrossfadeHandoff(
         var timeline: CrossfadeTimeline? = null
         var outgoingEnded = false
         var focusLostAtStartup = false
-        // True once the MediaSession actually wraps the incoming player; false means the
-        // session still wraps the outgoing one and cleanup must re-bind it before release.
+        // Cleanup must rebind a session that still wraps the outgoing player.
         var sessionSwapped = false
         lateinit var syncListener: Player.Listener
         lateinit var endListener: Player.Listener
@@ -64,13 +63,7 @@ internal class PlaybackCrossfadeHandoff(
 
     fun commitPreparedCrossfade(armedDuration: Int) {
         if (isCrossfading) return
-        // A transport fade owns the current facade and volume until its final callback.
-        if (service.players.hasGuestGuard && service.players.guestGuardPlayer.hasActiveVolumeFade()) {
-            return service.preparation.discardCrossfadePreparation()
-        }
-        if (service.boundaries.sleepTimer.isArmedForTrackEnd || !service.preparation.crossfadeEnabled || service.preparation.crossfadeDuration != armedDuration || (service.preparation.crossfadeGapless && service.player.isNextItemGapless())) {
-            return service.preparation.discardCrossfadePreparation()
-        }
+        if (!canCommit(armedDuration)) return service.preparation.discardCrossfadePreparation()
 
         val nextPlayer = service.preparation.secondaryPlayer ?: return
         if (nextPlayer.playbackState != Player.STATE_READY || nextPlayer.playerError != null) {
@@ -84,7 +77,6 @@ internal class PlaybackCrossfadeHandoff(
 
         val startVolume = service.player.volume
 
-        // Setup the swap
         val currentPlayer = service.player
         val handoff = CrossfadeHandoff(nextPlayer, currentPlayer, startVolume)
         activeCrossfade = handoff
@@ -110,7 +102,59 @@ internal class PlaybackCrossfadeHandoff(
         service.players.commitHandoff(nextPlayer, currentPlayer)
         service.preparation.clearCommittedPlayer()
 
-        // Keep listeners tied to this pair; later handoffs must never inherit them.
+        installHandoffListeners(handoff)
+        bindSession(handoff)
+
+        nextPlayer.volume = 0f
+        nextPlayer.playWhenReady = currentPlayer.playWhenReady
+        service.audioEffects.bindAudioEffectPlayer(nextPlayer)
+        // Include publication time and dispatcher lateness in the speed-adjusted fade.
+        val fadeSpeed = nextPlayer.playbackParameters.speed.coerceAtLeast(0.1f)
+        val durationMs = (armedDuration.toLong() / fadeSpeed).toLong().coerceAtLeast(0L)
+        val timeline = CrossfadeTimeline(crossfadeClockMs(), nextPlayer.isPlaying)
+        handoff.timeline = timeline
+        if (activeCrossfade !== handoff) {
+            isInternalCrossfadeSeek = false
+            return
+        }
+        service.players.crossfadeAudioDiagnostics.markHandoff("FADE_BEGIN", currentPlayer, nextPlayer)
+        if (!publishTransition(handoff, repeatMode)) return
+
+        if (activeCrossfade !== handoff) return
+        if (handoff.focusLostAtStartup) return cancelCrossfadeAndReset()
+
+        crossfadeJob = launchCrossfadeGain(
+            scope = service.coroutineScope,
+            nextPlayer = nextPlayer,
+            currentPlayer = currentPlayer,
+            startVolume = startVolume,
+            durationMs = durationMs,
+            timeline = timeline,
+            crossfadeClockMs = crossfadeClockMs,
+            crossfadeAudioDiagnostics = service.players.crossfadeAudioDiagnostics,
+            ownsPair = { activeCrossfade === handoff },
+            activePlayer = { service.player },
+            cleanup = {
+                cleanupCrossfade()
+                crossfadeJob = null
+            },
+            onCompleted = {
+                if (!service.playbackLifecycle.isDestroying) service.preparation.scheduleCrossfade()
+            },
+        )
+    }
+
+    private fun canCommit(armedDuration: Int): Boolean {
+        // A transport fade owns the facade and volume until its final callback.
+        if (service.players.hasGuestGuard && service.players.guestGuardPlayer.hasActiveVolumeFade()) return false
+        return !service.boundaries.sleepTimer.isArmedForTrackEnd && service.preparation.crossfadeEnabled &&
+            service.preparation.crossfadeDuration == armedDuration &&
+            !(service.preparation.crossfadeGapless && service.player.isNextItemGapless())
+    }
+
+    private fun installHandoffListeners(handoff: CrossfadeHandoff) {
+        val currentPlayer = handoff.outgoing
+        val nextPlayer = handoff.incoming
         handoff.endListener = object : Player.Listener {
             override fun onEvents(player: Player, events: Player.Events) {
                 if (activeCrossfade === handoff && events.contains(Player.EVENT_AUDIO_SESSION_ID)) {
@@ -139,8 +183,7 @@ internal class PlaybackCrossfadeHandoff(
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 if (activeCrossfade === handoff) {
-                    // The fade clock only elapses while the incoming track actually plays audio;
-                    // a buffering or paused incoming track freezes the fade instead of burning it.
+                    // Buffering and pauses freeze the fade clock.
                     handoff.timeline?.setPlaying(isPlaying, crossfadeClockMs())
                 }
                 if (activeCrossfade !== handoff) return
@@ -152,52 +195,32 @@ internal class PlaybackCrossfadeHandoff(
             }
         }
         nextPlayer.addListener(handoff.syncListener)
+    }
 
-        // Register listeners to the new primary service.player
+    private fun bindSession(handoff: CrossfadeHandoff) {
+        val nextPlayer = handoff.incoming
         service.preparation.detachPreparationListener(nextPlayer)
         nextPlayer.addListener(service)
-        // Issue #881 (gh-881): diagnostics follow the PRIMARY service.player across the swap
         nextPlayer.addListener(service.recovery.playbackDiagnosticsListener)
-
-        // Update MediaSession to show the new song in the UI: the guarded facade is rebuilt and
-        // re-attached to the new service.player (AD-5: the guest lock must survive crossfade swaps).
-        // A failed swap would leave the session wrapping the outgoing player that
-        // cleanupCrossfade() releases, orphaning the notification, so one retry is forced and
-        // the outcome is tracked on the handoff for the orphan-proof cleanup.
+        // Retry once before deferring the session rebind to cleanup.
         if (service.retiredPlayer.rebindMediaSessionPlayer(service.player)) {
             handoff.sessionSwapped = true
         } else {
             Timber.tag("PlayerServiceModern").e("Failed to swap player in MediaSession, retrying")
             handoff.sessionSwapped = service.retiredPlayer.rebindMediaSessionPlayer(service.player)
         }
-
-        // Issue #881 (gh-881): instance identity across the crossfade swap (spec S6) - a mismatch
-        // between the facade/UI trigger and the raw service.player would prove the UI kept driving an
-        // old instance (the "UI attached to the old player" hypothesis).
         Timber.tag(PLAYBACK_DIAG_TAG).i(
             "CROSSFADE_SWAP oldPlayerIdentity=%s newPlayerIdentity=%s facadeIdentity=%s trigger=%d",
-            System.identityHashCode(currentPlayer),
+            System.identityHashCode(handoff.outgoing),
             System.identityHashCode(nextPlayer),
             System.identityHashCode(service.players.guestGuardPlayer),
             service.playerUpdateTrigger.value,
         )
+    }
 
-        nextPlayer.volume = 0f
-        nextPlayer.playWhenReady = currentPlayer.playWhenReady
-        service.audioEffects.bindAudioEffectPlayer(nextPlayer)
-        // Include transition publication and dispatcher lateness in the fade's elapsed time.
-        // Metrolist model: the fade duration is corrected by the playback speed.
-        val fadeSpeed = nextPlayer.playbackParameters.speed.coerceAtLeast(0.1f)
-        val durationMs = (armedDuration.toLong() / fadeSpeed).toLong().coerceAtLeast(0L)
-        val timeline = CrossfadeTimeline(crossfadeClockMs(), nextPlayer.isPlaying)
-        handoff.timeline = timeline
-        if (activeCrossfade !== handoff) {
-            isInternalCrossfadeSeek = false
-            return
-        }
-        service.players.crossfadeAudioDiagnostics.markHandoff("FADE_BEGIN", currentPlayer, nextPlayer)
-        // Preparation happened before the primary listener was attached. Publish the same
-        // transition as normal playback, including repeat-one's radio suppression.
+    private fun publishTransition(handoff: CrossfadeHandoff, repeatMode: Int): Boolean {
+        val nextPlayer = handoff.incoming
+        // A repeat transition suppresses radio as in ordinary playback.
         try {
             val reason = if (repeatMode == Player.REPEAT_MODE_ONE) {
                 Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT
@@ -206,42 +229,20 @@ internal class PlaybackCrossfadeHandoff(
             }
             service.onMediaItemTransition(nextPlayer.currentMediaItem, reason)
         } catch (e: Exception) {
-            service.players.crossfadeAudioDiagnostics.markHandoff("TRANSITION_ERROR", currentPlayer, nextPlayer)
+            service.players.crossfadeAudioDiagnostics.markHandoff("TRANSITION_ERROR", handoff.outgoing, nextPlayer)
             Timber.tag("PlayerServiceModern").e(e, "Failed to publish crossfade transition")
             if (activeCrossfade === handoff) {
                 try {
-                    if (service.player === nextPlayer) nextPlayer.volume = startVolume
+                    if (service.player === nextPlayer) nextPlayer.volume = handoff.startVolume
                 } finally {
                     cleanupCrossfade()
                 }
             }
-            return
+            return false
         } finally {
             isInternalCrossfadeSeek = false
         }
-
-        if (activeCrossfade !== handoff) return
-        if (handoff.focusLostAtStartup) return cancelCrossfadeAndReset()
-
-        crossfadeJob = launchCrossfadeGain(
-            scope = service.coroutineScope,
-            nextPlayer = nextPlayer,
-            currentPlayer = currentPlayer,
-            startVolume = startVolume,
-            durationMs = durationMs,
-            timeline = timeline,
-            crossfadeClockMs = crossfadeClockMs,
-            crossfadeAudioDiagnostics = service.players.crossfadeAudioDiagnostics,
-            ownsPair = { activeCrossfade === handoff },
-            activePlayer = { service.player },
-            cleanup = {
-                cleanupCrossfade()
-                crossfadeJob = null
-            },
-            onCompleted = {
-                if (!service.playbackLifecycle.isDestroying) service.preparation.scheduleCrossfade()
-            },
-        )
+        return true
     }
 
     fun cancelCrossfadeAndReset() {

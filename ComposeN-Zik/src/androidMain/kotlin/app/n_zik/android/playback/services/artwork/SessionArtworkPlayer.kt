@@ -15,30 +15,30 @@ import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.source.ForwardingTimeline
-import timber.log.Timber
 import androidx.media3.session.MediaConstants.EXTRAS_KEY_IS_EXPLICIT
+import timber.log.Timber
 
+import app.n_zik.android.BuildConfig
+import app.n_zik.android.R
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.app.runtime.appTextResources
+import app.n_zik.android.core.coil.ImageCacheFactory
+import app.n_zik.android.core.media.ARTIST_LINKED_NAMES_EXTRA
+import app.n_zik.android.core.media.EXPLICIT_BUNDLE_TAG
+import app.n_zik.android.data.metadata.cleanPrefix
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.data.settings.MediaVisibility
-import app.n_zik.android.playback.services.automotive.artwork.resolveArtworkFile
+import app.n_zik.android.data.settings.cropVideoThumbnailsKey
+import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.playback.services.ArtworkContentProvider
+import app.n_zik.android.playback.services.automotive.artwork.ArtworkRevisions
+import app.n_zik.android.playback.services.automotive.artwork.resolveArtworkFile
+import app.n_zik.android.playback.services.automotive.mapping.SessionMediaItemMapper
 import app.n_zik.android.playback.services.metadata.COMMITTED_TRACK_IDENTITY_EXTRA
 import app.n_zik.android.playback.services.session.ExplicitForwardingPlayerListener
 import app.n_zik.android.playback.services.session.ResolvedSessionDuration
 import app.n_zik.android.playback.services.session.SessionDurationMetadata
 import app.n_zik.android.playback.services.session.SessionMetadataFallbacks
-import app.n_zik.android.app.runtime.appTextResources
-import app.n_zik.android.data.metadata.cleanPrefix
-import app.n_zik.android.core.media.ARTIST_LINKED_NAMES_EXTRA
-import app.n_zik.android.data.settings.cropVideoThumbnailsKey
-import app.n_zik.android.core.media.EXPLICIT_BUNDLE_TAG
-import app.n_zik.android.data.profiles.preferences.getActiveProfile
-import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.R
-import app.n_zik.android.BuildConfig
-import app.n_zik.android.app.runtime.appContext
-import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.playback.services.automotive.artwork.ArtworkRevisions
-import app.n_zik.android.playback.services.automotive.mapping.SessionMediaItemMapper
 import app.n_zik.android.playback.utils.isSmartShuffleRecommendation
 import app.n_zik.android.playback.utils.sessionTrackTitle
 import app.n_zik.android.playback.utils.withoutSmartShuffleSessionPrefix
@@ -240,19 +240,7 @@ class SessionArtworkPlayer(upstream: Player, private val now: () -> Long = { Sys
         val currentItem = super.getCurrentMediaItem()
         val upstream = super.getMediaMetadata()
         val activeProfile = getActiveProfile(appContext())
-        val identity = currentItem?.mediaMetadata?.takeIf {
-            it.extras?.getBoolean(COMMITTED_TRACK_IDENTITY_EXTRA) == true
-        }
-        val metadata = when {
-            identity == null -> upstream
-            activeProfile != identityProfile -> upstream.withoutPreviousCredit(identity)
-            else -> upstream.buildUpon()
-                .setTitle(identity.title)
-                .setArtist(identity.artist)
-                .setAlbumTitle(identity.albumTitle)
-                .setExtras(Bundle(upstream.extras ?: Bundle()).apply { identity.extras?.let(::putAll) })
-                .build()
-        }
+        val metadata = sessionIdentity(currentItem, upstream, activeProfile)
         rememberArtworkItem(currentItem)
         val ownsArtwork = !MediaVisibility.hidden && (currentItem == null || artworkProfile == profile) && profile == activeProfile
         val hasLoadedTrack = currentItem != null && playbackState != Player.STATE_IDLE
@@ -265,23 +253,81 @@ class SessionArtworkPlayer(upstream: Player, private val now: () -> Long = { Sys
         if (now() >= expires) expires = now() + 24 * 60 * 60 * 1000L
         val existingProviderUri = selectedArtwork?.takeIf { it.authority == ArtworkContentProvider.AUTHORITY }
             ?: metadata.artworkUri?.takeIf { it.authority == ArtworkContentProvider.AUTHORITY }
+        val observation = observeArtwork(ownsArtwork, source, existingProviderUri)
+        val rejectedProvider = existingProviderUri != null && observation?.refreshedProviderUri == null
+        val providerArtworkUri = if (observation == null || rejectedProvider) null
+            else sessionArtworkUri(observation, source, currentItem, mediaId)
+        return displayMetadata(metadata, currentItem, mediaId, hasLoadedTrack, providerArtworkUri, !ownsArtwork || rejectedProvider)
+    }
+
+    private fun observeArtwork(ownsArtwork: Boolean, source: String?, existingProviderUri: Uri?): ArtworkObservation? {
         val observation = if (ownsArtwork) artworkObservation(source, existingProviderUri) else null
         if (observation?.source != observedArtwork?.source || observation?.providerUri != observedArtwork?.providerUri) {
             observedArtwork = observation
         }
-        val rejectedProvider = existingProviderUri != null && observation?.refreshedProviderUri == null
-        val providerArtworkUri = observation?.takeUnless { rejectedProvider }?.let {
-            source?.takeIf { currentItem != null }?.let { remote ->
-                ArtworkContentProvider.uriForRemote(remote, profile, square, it.sourceRevision, expires)
-            } ?: it.refreshedProviderUri
-                ?: mediaId?.let { id -> source?.let { localArtworkUri(id, it) } }
-                ?: mediaId?.takeIf {
-                    LocalArtworkRules.needsProviderArtwork(it, source, ArtworkContentProvider.AUTHORITY)
-                }?.let { ArtworkContentProvider.scopedUriFor(appContext(), profile, LocalArtworkRules.songIdOf(it)) }
+        return observation
+    }
+
+    private fun sessionIdentity(
+        currentItem: MediaItem?,
+        upstream: MediaMetadata,
+        activeProfile: String,
+    ): MediaMetadata {
+        val identity = currentItem?.mediaMetadata?.takeIf {
+            it.extras?.getBoolean(COMMITTED_TRACK_IDENTITY_EXTRA) == true
         }
-        val clearArtwork = !ownsArtwork || rejectedProvider
+        return when {
+            identity == null -> upstream
+            activeProfile != identityProfile -> upstream.withoutPreviousCredit(identity)
+            else -> upstream.buildUpon()
+                .setTitle(identity.title)
+                .setArtist(identity.artist)
+                .setAlbumTitle(identity.albumTitle)
+                .setExtras(Bundle(upstream.extras ?: Bundle()).apply { identity.extras?.let(::putAll) })
+                .build()
+        }
+    }
+
+    private fun sessionArtworkUri(
+        observation: ArtworkObservation,
+        source: String?,
+        currentItem: MediaItem?,
+        mediaId: String?,
+    ): Uri? {
+        return source?.takeIf { currentItem != null }?.let { remote ->
+            ArtworkContentProvider.uriForRemote(remote, profile, square, observation.sourceRevision, expires)
+        } ?: observation.refreshedProviderUri
+            ?: mediaId?.let { id -> source?.let { localArtworkUri(id, it) } }
+            ?: mediaId?.takeIf {
+                LocalArtworkRules.needsProviderArtwork(it, source, ArtworkContentProvider.AUTHORITY)
+            }?.let { ArtworkContentProvider.scopedUriFor(appContext(), profile, LocalArtworkRules.songIdOf(it)) }
+    }
+
+    private fun displayMetadata(
+        metadata: MediaMetadata,
+        currentItem: MediaItem?,
+        mediaId: String?,
+        hasLoadedTrack: Boolean,
+        providerArtworkUri: Uri?,
+        clearArtwork: Boolean,
+    ): MediaMetadata {
         val needsTitleFallback = hasLoadedTrack && SessionMetadataFallbacks.needsFallback(metadata.title)
         val needsArtistFallback = hasLoadedTrack && SessionMetadataFallbacks.needsFallback(metadata.artist)
+        val declaredDuration = declaredDuration(currentItem, mediaId, metadata)
+        logDuration(currentItem, mediaId, declaredDuration)
+        val hasReservedDuration = metadata.extras?.containsKey(METADATA_KEY_DURATION) == true
+        val recommended = currentItem?.isSmartShuffleRecommendation == true
+        val explicit = metadata.sessionExplicit || currentItem?.mediaMetadata?.sessionExplicit == true
+        if (providerArtworkUri == null && !clearArtwork && !needsTitleFallback && !needsArtistFallback && !recommended && !explicit &&
+            declaredDuration == metadata.durationMs && !hasReservedDuration
+        ) return metadata
+        return buildDisplayMetadata(
+            metadata, declaredDuration, hasReservedDuration, clearArtwork, providerArtworkUri,
+            recommended, explicit, needsTitleFallback, needsArtistFallback,
+        )
+    }
+
+    private fun declaredDuration(currentItem: MediaItem?, mediaId: String?, metadata: MediaMetadata): Long? {
         if (durationMediaId != mediaId || isCurrentMediaItemLive) {
             durationMediaId = mediaId
             knownDurationMs = null
@@ -299,21 +345,32 @@ class SessionArtworkPlayer(upstream: Player, private val now: () -> Long = { Sys
                 ?: ResolvedSessionDuration.forMediaId(it.mediaId)
         }?.takeUnless { isCurrentMediaItemLive }
         if (declaredDuration != null) knownDurationMs = declaredDuration
+        return declaredDuration
+    }
+
+    private fun logDuration(currentItem: MediaItem?, mediaId: String?, declaredDuration: Long?) {
         if (BuildConfig.DEBUG && currentItem != null) {
             val diagnostic = "id=$mediaId state=$playbackState engineMs=$duration declaredMs=$declaredDuration " +
-                "itemMs=${currentItem?.mediaMetadata?.durationMs} " +
+                "itemMs=${currentItem.mediaMetadata.durationMs} " +
                 "cachedMs=${mediaId?.let(ResolvedSessionDuration::forMediaId)} live=$isCurrentMediaItemLive"
             if (diagnostic != lastDurationDiagnostic) {
                 lastDurationDiagnostic = diagnostic
                 Timber.tag("SessionDuration").d(diagnostic)
             }
         }
-        val hasReservedDuration = metadata.extras?.containsKey(METADATA_KEY_DURATION) == true
-        val recommended = currentItem?.isSmartShuffleRecommendation == true
-        val explicit = metadata.sessionExplicit || currentItem?.mediaMetadata?.sessionExplicit == true
-        if (providerArtworkUri == null && !clearArtwork && !needsTitleFallback && !needsArtistFallback && !recommended && !explicit &&
-            declaredDuration == metadata.durationMs && !hasReservedDuration
-        ) return metadata
+    }
+
+    private fun buildDisplayMetadata(
+        metadata: MediaMetadata,
+        declaredDuration: Long?,
+        hasReservedDuration: Boolean,
+        clearArtwork: Boolean,
+        providerArtworkUri: Uri?,
+        recommended: Boolean,
+        explicit: Boolean,
+        needsTitleFallback: Boolean,
+        needsArtistFallback: Boolean,
+    ): MediaMetadata {
         return metadata.buildUpon().apply {
             setDurationMs(declaredDuration)
             // Legacy conversion applies extras last, so a reserved key could clobber the real duration.

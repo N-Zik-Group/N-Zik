@@ -1,11 +1,12 @@
 package app.n_zik.android.playback.services.streaming
 
+import java.io.EOFException
+import java.io.IOException
+
 import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
-import java.io.EOFException
-import java.io.IOException
 
 internal data class BoundedStreamRange(val chunkSize: Long, val contentLength: Long?)
 
@@ -60,17 +61,24 @@ internal class PlaybackRangeDataSource(private val upstream: DataSource) : DataS
         }
         val parsed = header?.let { CONTENT_RANGE.matchEntire(it.trim()) }
         if (parsed == null) {
-            val fullLength = responseHeader("Content-Length")?.toLongOrNull() ?: resolvedTotal
-            if (header != null || position != 0L || fullLength == null || fullLength !in 1..length ||
-                resolvedTotal?.let { it != fullLength } == true || (opened >= 0L && opened < fullLength)
-            ) {
-                throw IOException("Playback server did not honor the HTTP range")
-            }
-            resolvedTotal = fullLength
-            applyTotal(position)
-            chunkRemaining = fullLength
-            return
+            return acceptFullResponse(header, position, length, opened)
         }
+        acceptPartialResponse(parsed, position, length, opened)
+    }
+
+    private fun acceptFullResponse(header: String?, position: Long, length: Long, opened: Long) {
+        val fullLength = responseHeader("Content-Length")?.toLongOrNull() ?: resolvedTotal
+        if (header != null || position != 0L || fullLength == null || fullLength !in 1..length ||
+            resolvedTotal?.let { it != fullLength } == true || (opened >= 0L && opened < fullLength)
+        ) {
+            throw IOException("Playback server did not honor the HTTP range")
+        }
+        resolvedTotal = fullLength
+        applyTotal(position)
+        chunkRemaining = fullLength
+    }
+
+    private fun acceptPartialResponse(parsed: MatchResult, position: Long, length: Long, opened: Long) {
         val start = parsed.groupValues[1].toLongOrNull()
         val end = parsed.groupValues[2].toLongOrNull()
             ?: throw IOException("Playback HTTP range has an invalid end offset")

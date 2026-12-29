@@ -5,9 +5,9 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.test.assertFailsWith
 
-import android.content.Context
 import android.content.ContentResolver
 import android.content.ContentUris
+import android.content.Context
 import android.content.ContextWrapper
 import android.database.sqlite.SQLiteConstraintException
 import android.graphics.Bitmap
@@ -15,20 +15,20 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Looper
 import android.provider.MediaStore
+import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
-import androidx.media3.common.MediaItem
-import androidx.media3.common.util.UnstableApi
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.mockkStatic
-import io.mockk.unmockkStatic
 import io.mockk.unmockkObject
+import io.mockk.unmockkStatic
 import io.mockk.verify
 import io.mockk.verifyOrder
 import kotlinx.coroutines.CompletableDeferred
@@ -48,33 +48,33 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-import app.n_zik.android.data.settings.MediaVisibility
-import app.n_zik.android.data.settings.hideMediaKey
-import app.n_zik.android.playback.services.ArtworkContentProvider
-import app.n_zik.android.playback.services.artwork.PersistentQueueArtwork
-import app.n_zik.android.playback.services.lifecycle.playbackField
+import app.n_zik.android.R
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.core.database.DatabaseInitializer
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.data.metadata.MODIFIED_PREFIX
 import app.n_zik.android.data.metadata.renamedSongTitle
-import app.n_zik.android.models.Album
-import app.n_zik.android.models.QueuedMediaItem
-import app.n_zik.android.models.Song
-import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.data.settings.parentalControlEnabledKey
-import app.n_zik.android.data.settings.resumePlaybackOnStartKey
-import app.n_zik.android.data.settings.persistentQueueKey
 import app.n_zik.android.data.profiles.preferences.activeProfileKey
 import app.n_zik.android.data.profiles.preferences.profilePreferences
 import app.n_zik.android.data.profiles.preferences.writeProfileEntries
-import app.n_zik.android.R
-import app.n_zik.android.data.database.Database
-import app.n_zik.android.core.database.DatabaseInitializer
 import app.n_zik.android.data.profiles.storage.coversDir
+import app.n_zik.android.data.settings.MediaVisibility
+import app.n_zik.android.data.settings.hideMediaKey
+import app.n_zik.android.data.settings.parentalControlEnabledKey
+import app.n_zik.android.data.settings.persistentQueueKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.data.settings.resumePlaybackOnStartKey
 import app.n_zik.android.feature.listentogether.session.guest.ListenTogetherGuestGuardPlayer
-import app.n_zik.android.data.downloads.MyDownloadHelper
-import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
-import app.n_zik.android.app.runtime.appContext
-import app.n_zik.android.playback.services.automotive.session.callback.AutoSessionCallback
+import app.n_zik.android.models.Album
+import app.n_zik.android.models.QueuedMediaItem
+import app.n_zik.android.models.Song
+import app.n_zik.android.playback.services.ArtworkContentProvider
+import app.n_zik.android.playback.services.artwork.PersistentQueueArtwork
 import app.n_zik.android.playback.services.automotive.mapping.AutoMediaItemMapper.drawableUri
+import app.n_zik.android.playback.services.automotive.session.callback.AutoSessionCallback
+import app.n_zik.android.playback.services.lifecycle.playbackField
 import app.n_zik.android.playback.services.queue.PersistentQueueTestFixtures.mediaItem
 import app.n_zik.android.playback.services.queue.PersistentQueueTestFixtures.providerUri
 import app.n_zik.android.playback.services.queue.PersistentQueueTestFixtures.row
@@ -375,44 +375,7 @@ class PersistentQueueTest {
                 auto.release()
             }
             for (scenario in listOf("idle", "resume", "live", "profile-change")) {
-                val resume = scenario == "resume"
-                val liveQueue = scenario == "live"
-                val profileChange = scenario == "profile-change"
-                val newPlayer = mockk<ExoPlayer>(relaxed = true)
-                val guest = mockk<ListenTogetherGuestGuardPlayer>(relaxed = true)
-                every { guest.playbackState } returns Player.STATE_IDLE
-                val published = CountDownLatch(1)
-                every { newPlayer.mediaItemCount } answers {
-                    published.countDown()
-                    if (liveQueue) 1 else 0
-                }
-                val service = service(newPlayer)
-                service.players.guestGuardPlayer = guest
-                service.preferences.edit().putBoolean(parentalControlEnabledKey, true)
-                    .putBoolean(resumePlaybackOnStartKey, resume).commit()
-                service.preferencesOwner.maybeRestorePlayerQueue()
-                if (profileChange) context.profilePreferences.edit().putString(activeProfileKey, "other").commit()
-                val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
-                while ((if (profileChange) shadowOf(Looper.getMainLooper()).isIdle else published.count > 0) &&
-                    System.nanoTime() < deadline
-                ) {
-                    shadowOf(Looper.getMainLooper()).idle()
-                    Thread.sleep(5)
-                }
-                if (!profileChange) assertEquals(0L, published.count)
-                verify(exactly = if (liveQueue || profileChange) 0 else 1) {
-                    newPlayer.setMediaItems(match { queue ->
-                        queue.map { it.mediaId } == listOf("cleared", "a", "a") &&
-                            queue[0].mediaMetadata.title == "Deliberately cleared" &&
-                            queue[1].mediaMetadata.artworkUri == Uri.parse(cover)
-                    }, 2, 6543L)
-                }
-                if (liveQueue || profileChange) {
-                    verify(exactly = 0) { newPlayer.setMediaItems(any<List<MediaItem>>(), any<Int>(), any<Long>()) }
-                }
-                verify(exactly = if (resume) 1 else 0) { guest.prepare() }
-                verify(exactly = if (resume) 1 else 0) { guest.play() }
-                service.onDestroy()
+                assertRestoredService(scenario, cover)
             }
         } finally {
             finishWriteBatch.complete(Unit)
@@ -422,6 +385,51 @@ class PersistentQueueTest {
             unmockkObject(DatabaseInitializer.Companion)
             context.preferences.edit().remove(parentalControlEnabledKey).remove(resumePlaybackOnStartKey)
                 .remove(persistentQueueKey).commit()
+        }
+    }
+
+    private fun assertRestoredService(scenario: String, cover: String) {
+        val resume = scenario == "resume"
+        val liveQueue = scenario == "live"
+        val profileChange = scenario == "profile-change"
+        val newPlayer = mockk<ExoPlayer>(relaxed = true)
+        val guest = mockk<ListenTogetherGuestGuardPlayer>(relaxed = true)
+        every { guest.playbackState } returns Player.STATE_IDLE
+        val published = CountDownLatch(1)
+        every { newPlayer.mediaItemCount } answers {
+            published.countDown()
+            if (liveQueue) 1 else 0
+        }
+        val service = service(newPlayer)
+        service.players.guestGuardPlayer = guest
+        service.preferences.edit().putBoolean(parentalControlEnabledKey, true)
+            .putBoolean(resumePlaybackOnStartKey, resume).commit()
+        service.preferencesOwner.maybeRestorePlayerQueue()
+        if (profileChange) context.profilePreferences.edit().putString(activeProfileKey, "other").commit()
+        awaitPublication(profileChange, published)
+        if (!profileChange) assertEquals(0L, published.count)
+        verify(exactly = if (liveQueue || profileChange) 0 else 1) {
+            newPlayer.setMediaItems(match { queue ->
+                queue.map { it.mediaId } == listOf("cleared", "a", "a") &&
+                    queue[0].mediaMetadata.title == "Deliberately cleared" &&
+                    queue[1].mediaMetadata.artworkUri == Uri.parse(cover)
+            }, 2, 6543L)
+        }
+        if (liveQueue || profileChange) {
+            verify(exactly = 0) { newPlayer.setMediaItems(any<List<MediaItem>>(), any<Int>(), any<Long>()) }
+        }
+        verify(exactly = if (resume) 1 else 0) { guest.prepare() }
+        verify(exactly = if (resume) 1 else 0) { guest.play() }
+        service.onDestroy()
+    }
+
+    private fun awaitPublication(profileChange: Boolean, published: CountDownLatch) {
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
+        while ((if (profileChange) shadowOf(Looper.getMainLooper()).isIdle else published.count > 0) &&
+            System.nanoTime() < deadline
+        ) {
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(5)
         }
     }
 

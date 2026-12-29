@@ -1,9 +1,38 @@
 package app.n_zik.android.playback.services.metadata
 
 import java.util.Collections
+
 import android.database.sqlite.SQLiteConstraintException
-import app.n_zik.android.playback.services.streaming.scope
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.yield
+import timber.log.Timber
+
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.media.isGenericReleaseChannel
+import app.n_zik.android.core.media.selectOnlinePlaybackAlbumId
+import app.n_zik.android.core.media.splitArtistNames
+import app.n_zik.android.core.media.usableTrackArtistName
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.database.mappings.artistEntryNames
+import app.n_zik.android.data.database.queries.storeAlbumSourceMembership
+import app.n_zik.android.data.database.writes.ArtistMappingReconcile
+import app.n_zik.android.data.metadata.MODIFIED_PREFIX
+import app.n_zik.android.data.metadata.PropUtils
+import app.n_zik.android.data.migration.NameConvergence
+import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
+import app.n_zik.android.data.profiles.storage.boundProcessStorageIdentity
+import app.n_zik.android.feature.library.songs.components.isArtistIdForSong
+import app.n_zik.android.feature.library.songs.components.searchExactTrackSongs
+import app.n_zik.android.models.Album
+import app.n_zik.android.models.Artist
+import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.streaming.STREAM_RESOLVER_TAG
+import app.n_zik.android.playback.services.streaming.scope
 import app.n_zik.android.playback.services.video.resolveVideoArtistFallback
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YtMusic
@@ -11,32 +40,6 @@ import app.n_zik.innertube.models.endpoints.NavigationEndpoint
 import app.n_zik.innertube.requests.artist.artistPage
 import app.n_zik.innertube.requests.playback.nextPage
 import app.n_zik.innertube.requests.playback.song
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.firstOrNull
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.yield
-import timber.log.Timber
-import app.n_zik.android.data.metadata.MODIFIED_PREFIX
-import app.n_zik.android.app.runtime.appContext
-import app.n_zik.android.feature.library.songs.components.isArtistIdForSong
-import app.n_zik.android.feature.library.songs.components.searchExactTrackSongs
-import app.n_zik.android.data.database.writes.ArtistMappingReconcile
-import app.n_zik.android.data.database.Database
-import app.n_zik.android.data.database.mappings.artistEntryNames
-import app.n_zik.android.data.database.queries.storeAlbumSourceMembership
-import app.n_zik.android.data.migration.NameConvergence
-import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
-import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
-import app.n_zik.android.data.profiles.storage.boundProcessStorageIdentity
-import app.n_zik.android.data.metadata.PropUtils
-import app.n_zik.android.models.Album
-import app.n_zik.android.models.Artist
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.core.media.isGenericReleaseChannel
-import app.n_zik.android.core.media.selectOnlinePlaybackAlbumId
-import app.n_zik.android.core.media.splitArtistNames
-import app.n_zik.android.core.media.usableTrackArtistName
 
 private val fetchingSongInfos = Collections.synchronizedSet(mutableSetOf<String>())
 private val fetchingArtists = Collections.synchronizedSet(mutableSetOf<String>())
@@ -83,7 +86,38 @@ internal suspend fun enrichPlaybackCatalogue(videoId: String, preferredAlbumId: 
             Timber.tag(STREAM_RESOLVER_TAG).d("upsertSongInfo: nextPage did not contain %s", videoId)
         }
 
-        // Read IDs from DB (retry up to 3 times if empty)
+        val lookup = CatalogueLookup(videoId, preferredAlbumId, exactTrackAlbum, owner)
+        val (artistIdsFromDb, storedAlbums) = lookup.loadCredits(songItem)
+        if (artistIdsFromDb.isEmpty() && storedAlbums.isEmpty() && exactTrackAlbum == null) {
+            Timber.tag(STREAM_RESOLVER_TAG).w("[IDs] No artist/album IDs after 3 retries, skipping.")
+        }
+
+        artistIdsFromDb.forEach { artist ->
+            val artistId = artist.id
+            if (!artistId.isNullOrBlank()) refreshPlaybackArtist(artistId, owner)
+        }
+
+        val albumId = selectOnlinePlaybackAlbumId(preferredAlbumId, exactTrackAlbum?.id, storedAlbums.map(Album::id))
+            ?.takeUnless { it.startsWith("LOCAL_ALBUM_") }
+
+        if (!albumId.isNullOrBlank()) {
+            refreshPlaybackAlbum(albumId, owner)
+        } else {
+            Timber.tag(STREAM_RESOLVER_TAG).d("[Album Cache] No album found, skipping album fetch")
+        }
+    } finally {
+        fetchingSongInfos.remove(videoId)
+    }
+    return exactTrackAlbum
+}
+
+private class CatalogueLookup(
+    private val videoId: String,
+    private val preferredAlbumId: String?,
+    private val exactTrackAlbum: Album?,
+    private val owner: ProfileStorageIdentity?,
+) {
+    suspend fun loadCredits(songItem: Innertube.SongItem?): Pair<List<Artist>, List<Album>> {
         var artistIdsFromDb = emptyList<Artist>()
         var storedAlbums = emptyList<Album>()
         for (attempt in 1..3) {
@@ -96,62 +130,7 @@ internal suspend fun enrichPlaybackCatalogue(videoId: String, preferredAlbumId: 
             ) {
                 val storedSong = Database.songTable.findByIdDirect(videoId)
                 if (storedSong != null) {
-                    val matches = searchExactTrackSongs(storedSong)
-                    Timber.tag(STREAM_RESOLVER_TAG).d("[Track credits] %s: %d exact title-search results", videoId, matches.size)
-                    val storedByline = usableTrackArtistName(storedSong.artistsText).splitArtistNames()
-                    val needsArtist = artistIdsFromDb.isEmpty()
-                    val titleCredits = if (needsArtist) {
-                        matchingPlaybackArtists(matches.flatMap { it.authors.orEmpty() }, storedByline)
-                    } else emptyList()
-                    val details = if (needsArtist && titleCredits.isEmpty() || needsAlbum && matches.none { it.album != null }) {
-                        Innertube.song(videoId)?.onFailure { error ->
-                            if (error is CancellationException) throw error
-                        }?.getOrNull()?.takeIf { it.key == videoId }
-                    } else null
-                    val detailNames = ArtistMappingReconcile.parseAuthorEntries(details?.authors)
-                        .mapNotNull { usableTrackArtistName(it.first) }.distinct()
-                    val byline = storedByline.ifEmpty { detailNames }
-                    val exactCredits = titleCredits.ifEmpty { matchingPlaybackArtists(details?.authors.orEmpty(), byline) }
-                    val artists = if (needsArtist && exactCredits.isEmpty()) {
-                        val albumId = selectOnlinePlaybackAlbumId(preferredAlbumId, exactTrackAlbum?.id, storedAlbums.map(Album::id))
-                            ?.takeIf { it.startsWith("MPRE") }
-                        val page = albumId?.let {
-                            YtMusic.getAlbum(it).onFailure { error ->
-                                if (error is CancellationException) throw error
-                            }.getOrNull()
-                        }
-                        val track = page?.songs?.firstOrNull { it.key == videoId }
-                        if (track == null) emptyList()
-                        else matchingPlaybackArtists(track.authors.orEmpty(), byline).ifEmpty {
-                            if (byline.isEmpty()) emptyList()
-                            else matchingPlaybackArtists(page.album.authors.orEmpty(), byline)
-                        }
-                    } else exactCredits
-                    val album = (matches + listOfNotNull(details)).mapNotNull { match ->
-                        val credit = match.album ?: return@mapNotNull null
-                        val id = credit.endpoint?.browseId?.takeIf { it.startsWith("MPRE") }
-                        id?.let { Album(it, credit.name) }
-                    }.distinctBy(Album::id).singleOrNull()
-                    Database.transaction {
-                        if (boundProcessStorageIdentity() != owner) return@transaction
-                        val current = songTable.findByIdDirect(videoId) ?: return@transaction
-                        if (current.artistsText == storedSong.artistsText) {
-                            if (artists.isNotEmpty()) {
-                                val linked = artistTable.findBySongIdDirect(videoId)
-                                if (linked.all { isGenericReleaseChannel(it.name) && !it.id.startsWith(MODIFIED_PREFIX) }) {
-                                    artists.forEach { mapIgnore(it, current) }
-                                    linked.forEach { songArtistMapTable.deletePairDirect(videoId, it.id) }
-                                }
-                            }
-                            val refreshedNames = detailNames.ifEmpty { artists.mapNotNull(Artist::name) }
-                            if (refreshedNames.isNotEmpty() && usableTrackArtistName(current.artistsText) == null) {
-                                songTable.updateArtists(videoId, refreshedNames.joinToString(", "))
-                            }
-                        }
-                        if (needsAlbum && album != null && songAlbumMapTable.findAlbumsOfDirect(videoId).isEmpty()) {
-                            mapIgnore(album, current)
-                        }
-                    }
+                    fillMissingCredits(storedSong, artistIdsFromDb.isEmpty(), needsAlbum, storedAlbums)
                 }
                 artistIdsFromDb = storedPlaybackArtists(videoId)
                 storedAlbums = Database.songAlbumMapTable.findAlbumsOf(videoId).firstOrNull().orEmpty()
@@ -168,27 +147,85 @@ internal suspend fun enrichPlaybackCatalogue(videoId: String, preferredAlbumId: 
             if (artistIdsFromDb.isNotEmpty() || storedAlbums.isNotEmpty()) break
             Timber.tag(STREAM_RESOLVER_TAG).d("[IDs] attempt $attempt/3: no artist/album IDs for $videoId, retrying...")
         }
-        if (artistIdsFromDb.isEmpty() && storedAlbums.isEmpty() && exactTrackAlbum == null) {
-            Timber.tag(STREAM_RESOLVER_TAG).w("[IDs] No artist/album IDs for $videoId after 3 retries, skipping.")
-        }
-
-        artistIdsFromDb.forEach { artist ->
-            val artistId = artist.id
-            if (!artistId.isNullOrBlank()) refreshPlaybackArtist(artistId, owner)
-        }
-
-        val albumId = selectOnlinePlaybackAlbumId(preferredAlbumId, exactTrackAlbum?.id, storedAlbums.map(Album::id))
-            ?.takeUnless { it.startsWith("LOCAL_ALBUM_") }
-
-        if (!albumId.isNullOrBlank()) {
-            refreshPlaybackAlbum(albumId, owner)
-        } else {
-            Timber.tag(STREAM_RESOLVER_TAG).d("[Album Cache] No album found for $videoId, skipping album fetch")
-        }
-    } finally {
-        fetchingSongInfos.remove(videoId)
+        return artistIdsFromDb to storedAlbums
     }
-    return exactTrackAlbum
+
+    private suspend fun fillMissingCredits(
+        storedSong: Song,
+        needsArtist: Boolean,
+        needsAlbum: Boolean,
+        storedAlbums: List<Album>,
+    ) {
+        val matches = searchExactTrackSongs(storedSong)
+        Timber.tag(STREAM_RESOLVER_TAG).d("[Track credits] %d exact title-search results", matches.size)
+        val storedByline = usableTrackArtistName(storedSong.artistsText).splitArtistNames()
+        val titleCredits = if (needsArtist) {
+            matchingPlaybackArtists(matches.flatMap { it.authors.orEmpty() }, storedByline)
+        } else emptyList()
+        val details = if (needsArtist && titleCredits.isEmpty() || needsAlbum && matches.none { it.album != null }) {
+            Innertube.song(videoId)?.onFailure { error ->
+                if (error is CancellationException) throw error
+            }?.getOrNull()?.takeIf { it.key == videoId }
+        } else null
+        val detailNames = ArtistMappingReconcile.parseAuthorEntries(details?.authors)
+            .mapNotNull { usableTrackArtistName(it.first) }.distinct()
+        val byline = storedByline.ifEmpty { detailNames }
+        val exactCredits = titleCredits.ifEmpty { matchingPlaybackArtists(details?.authors.orEmpty(), byline) }
+        val artists = if (needsArtist && exactCredits.isEmpty()) {
+            albumArtists(storedAlbums, byline)
+        } else exactCredits
+        val album = (matches + listOfNotNull(details)).mapNotNull { match ->
+            val credit = match.album ?: return@mapNotNull null
+            val id = credit.endpoint?.browseId?.takeIf { it.startsWith("MPRE") }
+            id?.let { Album(it, credit.name) }
+        }.distinctBy(Album::id).singleOrNull()
+        storeCredits(storedSong, artists, detailNames, needsAlbum, album)
+    }
+
+    private suspend fun albumArtists(storedAlbums: List<Album>, byline: List<String>): List<Artist> {
+        val albumId = selectOnlinePlaybackAlbumId(preferredAlbumId, exactTrackAlbum?.id, storedAlbums.map(Album::id))
+            ?.takeIf { it.startsWith("MPRE") }
+        val page = albumId?.let {
+            YtMusic.getAlbum(it).onFailure { error ->
+                if (error is CancellationException) throw error
+            }.getOrNull()
+        }
+        val track = page?.songs?.firstOrNull { it.key == videoId }
+        return if (track == null) emptyList()
+        else matchingPlaybackArtists(track.authors.orEmpty(), byline).ifEmpty {
+            if (byline.isEmpty()) emptyList()
+            else matchingPlaybackArtists(page.album.authors.orEmpty(), byline)
+        }
+    }
+
+    private suspend fun storeCredits(
+        storedSong: Song,
+        artists: List<Artist>,
+        detailNames: List<String>,
+        needsAlbum: Boolean,
+        album: Album?,
+    ) {
+        Database.transaction {
+            if (boundProcessStorageIdentity() != owner) return@transaction
+            val current = songTable.findByIdDirect(videoId) ?: return@transaction
+            if (current.artistsText == storedSong.artistsText) {
+                if (artists.isNotEmpty()) {
+                    val linked = artistTable.findBySongIdDirect(videoId)
+                    if (linked.all { isGenericReleaseChannel(it.name) && !it.id.startsWith(MODIFIED_PREFIX) }) {
+                        artists.forEach { mapIgnore(it, current) }
+                        linked.forEach { songArtistMapTable.deletePairDirect(videoId, it.id) }
+                    }
+                }
+                val refreshedNames = detailNames.ifEmpty { artists.mapNotNull(Artist::name) }
+                if (refreshedNames.isNotEmpty() && usableTrackArtistName(current.artistsText) == null) {
+                    songTable.updateArtists(videoId, refreshedNames.joinToString(", "))
+                }
+            }
+            if (needsAlbum && album != null && songAlbumMapTable.findAlbumsOfDirect(videoId).isEmpty()) {
+                mapIgnore(album, current)
+            }
+        }
+    }
 }
 
 private suspend fun storedPlaybackArtists(videoId: String): List<Artist> =

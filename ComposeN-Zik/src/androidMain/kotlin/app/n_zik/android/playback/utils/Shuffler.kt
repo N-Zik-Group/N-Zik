@@ -9,26 +9,27 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
 import app.n_zik.android.R
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.media.asMediaItem
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
 import app.n_zik.android.data.profiles.work.ProfileWorkOwner
-import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.data.settings.getEnum
 import app.n_zik.android.data.settings.maxSongsInQueueKey
 import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.design.toast.ToastRelay
 import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.feature.library.options.MaxSongs
 import app.n_zik.android.feature.listentogether.session.guest.ListenTogetherGuestGuardPlayer
 import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
 import app.n_zik.android.models.Song
+import app.n_zik.android.playback.controls.launchForcePlayAtIndex
+import app.n_zik.android.playback.controls.mediaItems
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.metadata.beginImmediateQueueSelection
-import app.n_zik.android.design.toast.ToastRelay
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.playback.controls.launchForcePlayAtIndex
-import app.n_zik.android.core.media.asMediaItem
-import app.n_zik.android.playback.controls.mediaItems
 
 @OptIn(UnstableApi::class)
 object Shuffler {
@@ -92,27 +93,7 @@ object Shuffler {
                     try {
                         // The stored-duration selection takes over this claim when it launches.
                         if (!current()) return@withContext
-                        val ready = CompletableDeferred<Unit>()
-                        val selection = player.launchForcePlayAtIndex(
-                            toPlay,
-                            0,
-                            canApplyQueue = {
-                                if (binder.player === player && sameOwner() && canStart()) {
-                                    binder.stopRadio()
-                                    true
-                                } else false
-                            },
-                            onQueueApplied = {
-                                ToastRelay.s(R.string.player_shuffled_song_count_format, player.mediaItemCount)
-                                onQueueApplied()
-                                ready.complete(Unit)
-                            },
-                        )
-                        selection?.invokeOnCompletion { error ->
-                            if (error == null || error is CancellationException) ready.complete(Unit)
-                            else ready.completeExceptionally(error)
-                        } ?: ready.complete(Unit)
-                        ready.await()
+                        applyShuffledQueue(binder, player, toPlay, sameOwner, onQueueApplied)
                     } catch (e: Exception) {
                         ToastRelay.e(R.string.player_no_song_found)
                     } finally {
@@ -128,6 +109,36 @@ object Shuffler {
                 }
             }
         }
+    }
+
+    private suspend fun applyShuffledQueue(
+        binder: PlayerServiceModern.Binder,
+        player: Player,
+        toPlay: List<MediaItem>,
+        sameOwner: () -> Boolean,
+        onQueueApplied: () -> Unit,
+    ) {
+        val ready = CompletableDeferred<Unit>()
+        val selection = player.launchForcePlayAtIndex(
+            toPlay,
+            0,
+            canApplyQueue = {
+                if (binder.player === player && sameOwner() && canStart()) {
+                    binder.stopRadio()
+                    true
+                } else false
+            },
+            onQueueApplied = {
+                ToastRelay.s(R.string.player_shuffled_song_count_format, player.mediaItemCount)
+                onQueueApplied()
+                ready.complete(Unit)
+            },
+        )
+        selection?.invokeOnCompletion { error ->
+            if (error == null || error is CancellationException) ready.complete(Unit)
+            else ready.completeExceptionally(error)
+        } ?: ready.complete(Unit)
+        ready.await()
     }
 
     @JvmName("playSongs")

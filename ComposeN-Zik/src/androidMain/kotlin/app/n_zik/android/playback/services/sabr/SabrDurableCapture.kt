@@ -8,6 +8,7 @@ import java.io.InterruptedIOException
 import java.io.RandomAccessFile
 import java.security.MessageDigest
 import java.util.UUID
+
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.net.Uri
@@ -29,16 +30,17 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withTimeout
 import timber.log.Timber
+
+import app.n_zik.android.data.downloads.validation.DownloadValidator
+import app.n_zik.android.data.profiles.storage.ReadOnlyProfileCache
+import app.n_zik.android.data.profiles.storage.ScopedTemporaryFiles
+import app.n_zik.android.models.Format
 import app.n_zik.android.playback.services.cache.StreamingCacheReaders
 import app.n_zik.android.playback.services.cache.verifiedCompleteStreamingLength
 import app.n_zik.android.playback.services.download.DownloadRepresentationMismatch
 import app.n_zik.android.playback.services.streaming.PlaybackRendition
 import app.n_zik.android.playback.services.streaming.storeStreamingRendition
 import app.n_zik.android.playback.services.streaming.streamingRendition
-import app.n_zik.android.data.profiles.storage.ReadOnlyProfileCache
-import app.n_zik.android.data.profiles.storage.ScopedTemporaryFiles
-import app.n_zik.android.data.downloads.validation.DownloadValidator
-import app.n_zik.android.models.Format
 
 internal const val MAX_DURABLE_SABR_BYTES = 512L * 1024 * 1024
 private const val END_TOLERANCE_MS = SabrPlaybackDataSource.END_TOLERANCE_MS
@@ -183,6 +185,27 @@ internal class SabrDurableCapture private constructor(
         }
         val end = start + chunk.data.size
         val overlap = minOf(chunk.data.size.toLong(), frontier - start).toInt()
+        verifyOverlap(chunk, start, overlap, restoring)
+        checkpoint?.verify(chunk, frontier)
+        if (end <= frontier) return false
+        if (chunk.isInitialization) {
+            if (frontier != 0L) throw IOException("SABR capture changed initialization data")
+            initialized = true
+        } else {
+            advanceTimeline(chunk)
+        }
+        val appended = chunk.data.size - overlap
+        if (!restoring) {
+            if (usableSpace(stage.file) < appended) throw InsufficientSpace()
+            output.write(chunk.data, overlap, appended)
+            checkpoint?.record(chunk, frontier, overlap)
+        }
+        digest.update(chunk.data, overlap, appended)
+        frontier = end
+        return true
+    }
+
+    private fun verifyOverlap(chunk: SabrChunk, start: Long, overlap: Int, restoring: Boolean) {
         if (!restoring) output.seek(start)
         var compared = 0
         while (compared < overlap) {
@@ -195,39 +218,26 @@ internal class SabrDurableCapture private constructor(
             }
             compared += count
         }
-        checkpoint?.verify(chunk, frontier)
-        if (end <= frontier) return false
-        if (chunk.isInitialization) {
-            if (frontier != 0L) throw IOException("SABR capture changed initialization data")
-            initialized = true
-        } else {
-            if (!initialized) throw IOException("SABR capture is missing initialization data")
-            val sequence = chunk.sequenceNumber ?: throw IOException("SABR capture has no sequence")
-            val previous = lastSequence
-            if (previous != null && sequence.toLong() != previous.toLong() + 1L) {
-                throw IOException("SABR capture has a discontinuous media sequence")
-            }
-            val startMs = chunk.startMs ?: throw IOException("SABR capture has no media timestamp")
-            val lengthMs = chunk.durationMs ?: throw IOException("SABR capture has no media duration")
-            if (lengthMs <= 0L || startMs < 0L || startMs > Long.MAX_VALUE - lengthMs) {
-                throw IOException("SABR capture has an invalid media duration")
-            }
-            val nextEndMs = startMs + lengthMs
-            if (startMs - endTimeMs > END_TOLERANCE_MS || nextEndMs <= endTimeMs) {
-                throw IOException("SABR capture has a discontinuous audio timeline")
-            }
-            endTimeMs = nextEndMs
-            lastSequence = sequence
+    }
+
+    private fun advanceTimeline(chunk: SabrChunk) {
+        if (!initialized) throw IOException("SABR capture is missing initialization data")
+        val sequence = chunk.sequenceNumber ?: throw IOException("SABR capture has no sequence")
+        val previous = lastSequence
+        if (previous != null && sequence.toLong() != previous.toLong() + 1L) {
+            throw IOException("SABR capture has a discontinuous media sequence")
         }
-        val appended = chunk.data.size - overlap
-        if (!restoring) {
-            if (usableSpace(stage.file) < appended) throw InsufficientSpace()
-            output.write(chunk.data, overlap, appended)
-            checkpoint?.record(chunk, frontier, overlap)
+        val startMs = chunk.startMs ?: throw IOException("SABR capture has no media timestamp")
+        val lengthMs = chunk.durationMs ?: throw IOException("SABR capture has no media duration")
+        if (lengthMs <= 0L || startMs < 0L || startMs > Long.MAX_VALUE - lengthMs) {
+            throw IOException("SABR capture has an invalid media duration")
         }
-        digest.update(chunk.data, overlap, appended)
-        frontier = end
-        return true
+        val nextEndMs = startMs + lengthMs
+        if (startMs - endTimeMs > END_TOLERANCE_MS || nextEndMs <= endTimeMs) {
+            throw IOException("SABR capture has a discontinuous audio timeline")
+        }
+        endTimeMs = nextEndMs
+        lastSequence = sequence
     }
 
     /** Transfers ownership of the complete stage after the producer ends normally. */

@@ -14,6 +14,7 @@ import java.util.concurrent.ExecutionException
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
+
 import android.os.Build
 import android.system.ErrnoException
 import android.system.Os
@@ -24,11 +25,12 @@ import androidx.media3.exoplayer.offline.Download
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import timber.log.Timber
+
+import app.n_zik.android.data.downloads.submission.cacheKey
 import app.n_zik.android.playback.services.cache.StreamingCacheChanges
 import app.n_zik.android.playback.services.download.DOWNLOAD_REPRESENTATION_KEY
 import app.n_zik.android.playback.services.streaming.playbackDownloadLength
 import app.n_zik.android.playback.services.streaming.probeCacheEntry
-import app.n_zik.android.data.downloads.submission.cacheKey
 
 internal enum class DigestUse { Verify, Probe, Open, Availability }
 
@@ -181,6 +183,19 @@ internal object SabrIntegrity {
         val entry = slot(cache, key)
         if (Thread.currentThread().isInterrupted) throw InterruptedIOException("SABR verification interrupted")
         val before = stamps(cache, key)
+        reusableResult(entry, identity, before, use)?.let { return it }
+        if (use != DigestUse.Availability || before.reusable()) {
+            return inspect(cache, key, identity, use, entry, before, digest)
+        }
+        // Never wait under Media3's monitor. Only overlapping availability checks may share a coarse scan.
+        if (Thread.holdsLock(cache)) throw IOException("Cannot verify SABR under the cache monitor")
+        val own = Inspection(identity, before, FutureTask {
+            inspect(cache, key, identity, use, entry, before, digest)
+        })
+        return awaitInspection(cache, key, identity, before, entry, own)
+    }
+
+    private fun reusableResult(entry: Slot, identity: String, before: List<Stamp>, use: DigestUse): Boolean? {
         synchronized(entry) {
             val result = entry.result
             if (result != null && result.identity == identity && result.spans.canReuse(before)) {
@@ -192,14 +207,17 @@ internal object SabrIntegrity {
                 }
             }
         }
-        if (use != DigestUse.Availability || before.reusable()) {
-            return inspect(cache, key, identity, use, entry, before, digest)
-        }
-        // Never wait under Media3's monitor. Only overlapping availability checks may share a coarse scan.
-        if (Thread.holdsLock(cache)) throw IOException("Cannot verify SABR under the cache monitor")
-        val own = Inspection(identity, before, FutureTask {
-            inspect(cache, key, identity, use, entry, before, digest)
-        })
+        return null
+    }
+
+    private fun awaitInspection(
+        cache: Cache,
+        key: String,
+        identity: String,
+        before: List<Stamp>,
+        entry: Slot,
+        own: Inspection,
+    ): Boolean {
         val scan = synchronized(entry) {
             entry.checking?.takeIf { !it.work.isDone && it.identity == identity && it.spans.matches(before) }
                 ?: own.also { entry.checking = it }

@@ -9,15 +9,10 @@ import androidx.compose.runtime.setValue
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.withContext
-import timber.log.Timber
 import app.n_zik.android.R
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.core.media.PlaybackSurface
-import app.n_zik.android.core.media.asMediaItem
-import app.n_zik.android.core.media.fromSurface
 import app.n_zik.android.core.network.connectivity.isNetworkConnected
-import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.data.settings.getEnum
 import app.n_zik.android.data.settings.maxSongsInQueueKey
@@ -25,14 +20,11 @@ import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.feature.library.options.MaxSongs
 import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
-import app.n_zik.android.playback.controls.mediaItems
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.streaming.CommittedExplicitMarker
 import app.n_zik.android.playback.services.streaming.isExplicitForPlayback
-import app.n_zik.android.playback.services.streaming.provisionalExplicitMarker
 import app.n_zik.android.playback.services.streaming.publishWithCommittedPlaybackMarkers
-import app.n_zik.android.playback.services.streaming.readCommittedPlaybackMarkers
 import app.n_zik.innertube.Innertube
 
 @OptIn(UnstableApi::class)
@@ -233,22 +225,45 @@ internal class RadioRefill(
         filter: Innertube.RadioFilter? = null,
     ) {
         if (append && waitIfQueueFull(binder.player)) return
-        val profile = getActiveProfile(context)
-        val session = Innertube.browseSessionGeneration.value
-        val initialTail = currentRadioTail(binder.player)
-        val initialSelection = radioCurrentQueueEntry(binder.player)
-        val previousFilters = currentFilters()
-        fun selectionMatches(player: Player): Boolean {
-            val current = radioCurrentQueueEntry(player)
-            return current != null && initialSelection != null && current.index == initialSelection.index &&
-                current.item.mediaId == initialSelection.item.mediaId
+        RefillRequest(
+            videoId, initialPlaylistId, append, isExplicit, source, autoFillTail, requirePlayback, resume,
+            generatedSeedPagesRemaining, filter,
+        ).start()
+    }
+
+    private inner class RefillRequest(
+        private val videoId: String,
+        private val initialPlaylistId: String?,
+        private val append: Boolean,
+        private val isExplicit: Boolean,
+        private val source: String,
+        private val autoFillTail: RadioQueueTail?,
+        private val requirePlayback: Boolean,
+        private val resume: RadioPageResume?,
+        private val generatedSeedPagesRemaining: Int,
+        private val filter: Innertube.RadioFilter?,
+    ) {
+        private val profile = getActiveProfile(context)
+        private val session = Innertube.browseSessionGeneration.value
+        private val initialTail = currentRadioTail(binder.player)
+        private val initialSelection = radioCurrentQueueEntry(binder.player)
+        private val previousFilters = currentFilters()
+        private val seedId = if (resume == null) videoId else pendingForCurrentQueue()?.seedId ?: videoId
+        private val recoverEmptySeed = autoFillTail?.itemCount == 1 && resume == null && !radio.isRadioActive
+        private var stoppedOnCycle = false
+
+        fun start() {
+            radio.launchRadioRequest(
+                fillTail = autoFillTail,
+                onFailure = {
+                    if (autoFillTail != null && lastAutoFillTail == autoFillTail) lastAutoFillTail = null
+                },
+                onFinished = ::finish,
+                runRequest = ::run,
+            )
         }
-        val seedId = if (resume == null) videoId else pendingForCurrentQueue()?.seedId ?: videoId
-        val recoverEmptySeed = autoFillTail?.itemCount == 1 && resume == null && !radio.isRadioActive
-        var stoppedOnCycle = false
-        radio.launchRadioRequest(fillTail = autoFillTail, onFailure = {
-            if (autoFillTail != null && lastAutoFillTail == autoFillTail) lastAutoFillTail = null
-        }, onFinished = {
+
+        private fun finish() {
             val player = binder.player
             if (!stoppedOnCycle && !isExplicit && autoFillTail == null && player.isPlaying && player.mediaItemCount == 1 &&
                 player.currentMediaItem?.mediaId == seedId && pendingPage == null &&
@@ -258,146 +273,50 @@ internal class RadioRefill(
             } else {
                 retrySeedContinuation()
             }
-        }) { request ->
-            fun ownsFeed(): Boolean =
-                radio.ownsRadioRequest(request, profile) && Innertube.browseSessionGeneration.value == session
+        }
 
-            fun ownsUnchangedQueue(): Boolean =
-                ownsFeed() && (!requirePlayback || binder.player.playWhenReady) &&
-                    when {
-                        filter != null -> initialTail.matchesRadioQueue(currentRadioTail(binder.player)) && selectionMatches(binder.player)
-                        autoFillTail != null -> (autoFillTail.itemCount == 1 || initialTail == currentRadioTail(binder.player)) &&
-                            autoFillTail.matchesFill(findAutoFillPosition(binder.player)?.tail)
-                        else -> currentRadioTail(binder.player) == initialTail
-                    }
+        private fun selectionMatches(player: Player): Boolean {
+            val current = radioCurrentQueueEntry(player)
+            return current != null && initialSelection != null && current.index == initialSelection.index &&
+                current.item.mediaId == initialSelection.item.mediaId
+        }
 
-            val (batch, mediaItems, filteredItems) = withContext(radio.fetchDispatcher) {
-                if (!isNetworkConnected(context)) {
-                    Timber.tag("NZikRadio").d("Radio fetch skipped, no network (source=%s, videoId=%s)", source, videoId)
-                    return@withContext null
+        private fun ownsFeed(request: Job): Boolean =
+            radio.ownsRadioRequest(request, profile) && Innertube.browseSessionGeneration.value == session
+
+        private fun ownsUnchangedQueue(request: Job): Boolean =
+            ownsFeed(request) && (!requirePlayback || binder.player.playWhenReady) &&
+                when {
+                    filter != null -> initialTail.matchesRadioQueue(currentRadioTail(binder.player)) && selectionMatches(binder.player)
+                    autoFillTail != null -> (autoFillTail.itemCount == 1 || initialTail == currentRadioTail(binder.player)) &&
+                        autoFillTail.matchesFill(findAutoFillPosition(binder.player)?.tail)
+                    else -> currentRadioTail(binder.player) == initialTail
                 }
-                if (resume is BufferedRadioPage) {
-                    val batch = RadioPageBatch(resume.playlistId, emptyList(), resume.cursor, resume.generated)
-                    val filtered = radio.discoverFilter(
-                        resume.items, generated = false, append = true, bufferedFinite = !resume.generated,
-                    )
-                    return@withContext Triple(batch, resume.items, filtered)
-                }
-                val initialRetry = resume as? RadioInitialRetry
-                val requestVideoId = if (initialRetry == null) videoId else seedId
-                val playlistId = if (initialRetry == null) initialPlaylistId else initialRetry.playlistId
-                val batch = loadUpNextPages(
-                    requestVideoId, playlistId, resume as? RadioPageCursor, filter?.params,
-                    recoverEmptySeed = recoverEmptySeed,
-                ) {
-                    withContext(NzikDispatchers.UI.immediate) { ownsUnchangedQueue() }
-                }
-                val items = batch.songs.map {
-                    if (batch.generated) it.asMediaItem.fromSurface(PlaybackSurface.Radio) else it.asMediaItem
-                }
-                val filtered = if (items.isEmpty()) items else radio.discoverFilter(items, batch.generated, append, replacingFeed = filter != null)
-                Triple(batch, items, filtered)
-            } ?: return@launchRadioRequest
-            if (!ownsUnchangedQueue()) return@launchRadioRequest
+
+        private suspend fun run(request: Job) {
+            val page = radio.fetchRadioPage(
+                context, source, videoId, seedId, initialPlaylistId, resume, filter, append, recoverEmptySeed,
+            ) { ownsUnchangedQueue(request) } ?: return
+            if (!ownsUnchangedQueue(request)) return
+            val (batch, mediaItems, filteredItems) = page
             val playlistId = batch.playlistId
             stoppedOnCycle = batch.cursor?.stoppedOnCycle == true
-            val seedPagesRemaining = batch.remainingSeedPages(resume, generatedSeedPagesRemaining)
-            fun saveContinuation(needsSeedRetry: Boolean = true, remaining: List<MediaItem> = emptyList()) {
-                if (filter != null && needsSeedRetry) return
-                val filters = when {
-                    filter != null -> batch.filters.ifEmpty { previousFilters?.filters.orEmpty() }
-                        .map { it.copy(selected = it.id == filter.id) }
-                    resume != null -> batch.filters.ifEmpty { previousFilters?.filters.orEmpty() }
-                    else -> batch.filters
-                }
-                filterContext = filters.takeIf { it.isNotEmpty() }?.let {
-                    RadioFilterContext(profile, session, currentRadioTail(binder.player), seedId, it)
-                }
-                val next = if (remaining.isEmpty()) batch.resume?.takeIf { it.canResume } else {
-                    BufferedRadioPage(playlistId, batch.generated, remaining, batch.cursor?.takeIf { it.canResume })
-                }
-                pendingPage = next?.let {
-                    PendingRadioPage(
-                        profile, session, currentRadioTail(binder.player), seedId, it, append || remaining.isNotEmpty(),
-                        retrySeed = it.shouldRetrySeed(resume, batch.continuationFailed, needsSeedRetry, seedPagesRemaining),
-                        generatedSeedPagesRemaining = seedPagesRemaining,
-                    )
-                }
-            }
             if (batch.finiteIncomplete) {
-                saveContinuation()
+                saveContinuation(batch)
                 val player = binder.player
                 val canRetrySeed = pendingPage?.retrySeed == true &&
                     player.mediaItemCount == 1 && findAutoFillPosition(player) != null
                 if (!canRetrySeed) Toaster.e(R.string.radio_queue_incomplete)
-                return@launchRadioRequest
+                return
             }
             if (mediaItems.isEmpty()) {
-                saveContinuation()
+                saveContinuation(batch)
                 traceEmptyRadioFetch(context, videoId, playlistId, isExplicit, source, "the Innertube fetch came back empty")
-                return@launchRadioRequest
+                return
             }
-
-            val player = binder.player
-            val occurrence = if (batch.generated) radioCurrentQueueEntry(player) else initialSelection
-            val itemCount = player.mediaItemCount
-            fun publish(committed: Map<String, CommittedExplicitMarker>): Boolean {
-                if (!ownsUnchangedQueue() ||
-                    !append && (binder.player !== player || filter == null && radioCurrentQueueEntry(player) != occurrence)
-                ) return false
-                val allowed = if (radio.isParentalControlEnabled()) {
-                    filteredItems.filterNot { isExplicitForPlayback(committed[it.mediaId], it) == true }
-                } else filteredItems
-                val retainedCount = when {
-                    append -> itemCount
-                    filter != null -> player.currentMediaItemIndex + 1
-                    else -> 1
-                }
-                val capacity = radioQueueCapacity(existingItems = retainedCount)
-                val upcoming = capacity?.let(allowed::take) ?: allowed
-                if (upcoming.isNotEmpty()) {
-                    if (autoFillTail != null) previousAutoFillBoundary = autoFillTail.entry
-                    injectIntoPlayer(
-                        upcoming, append, extendShuffleOrder = autoFillTail != null, preserveHistory = filter != null,
-                    )
-                    if (filter != null) {
-                        queueCapacityWait = null
-                        previousAutoFillBoundary = null
-                        lastAutoFillTail = null
-                    }
-                }
-                val remaining = if (upcoming.size == allowed.size) emptyList() else allowed.drop(upcoming.size)
-                saveContinuation(needsSeedRetry = upcoming.isEmpty(), remaining = remaining)
-                if (remaining.isNotEmpty()) waitIfQueueFull(player)
-                return allowed.isEmpty()
-            }
-            val allBlocked = when {
-                filteredItems.isEmpty() -> {
-                    saveContinuation()
-                    false
-                }
-                !radio.isParentalControlEnabled() -> publish(emptyMap())
-                else -> withContext(radio.fetchDispatcher) {
-                    publishWithCommittedPlaybackMarkers(filteredItems.map(MediaItem::mediaId), ::publish)
-                }
-            }
-            if (!ownsFeed()) return@launchRadioRequest
-
-            if (resume !is BufferedRadioPage) Database.asyncTransaction {
-                if (getActiveProfile(context) != profile || FILE_NAME != fileNameForProfile(profile)) return@asyncTransaction
-                val latest = readCommittedPlaybackMarkers(mediaItems.map(MediaItem::mediaId))
-                for (item in mediaItems) {
-                    val wouldClearExplicit = latest[item.mediaId] == CommittedExplicitMarker.Explicit &&
-                        item.provisionalExplicitMarker() != true
-                    if (wouldClearExplicit) {
-                        Database.insertIgnore(
-                            item, autoFix = true, preparedArtwork = null, reconcileExistingIdentity = false,
-                        )
-                    } else {
-                        Database.insertIgnore(item)
-                    }
-                }
-            }
+            val allBlocked = publishPage(request, page)
+            if (!ownsFeed(request)) return
+            if (resume !is BufferedRadioPage) storeRadioItems(context, profile, mediaItems)
 
             val reason = when {
                 filteredItems.isEmpty() -> "the discover/dislike filters removed every song"
@@ -405,6 +324,96 @@ internal class RadioRefill(
                 else -> null
             }
             if (reason != null) traceEmptyRadioFetch(context, videoId, playlistId, isExplicit, source, reason)
+        }
+
+        private fun saveContinuation(
+            batch: RadioPageBatch,
+            needsSeedRetry: Boolean = true,
+            remaining: List<MediaItem> = emptyList(),
+        ) {
+            if (filter != null && needsSeedRetry) return
+            val filters = when {
+                filter != null -> batch.filters.ifEmpty { previousFilters?.filters.orEmpty() }
+                    .map { it.copy(selected = it.id == filter.id) }
+                resume != null -> batch.filters.ifEmpty { previousFilters?.filters.orEmpty() }
+                else -> batch.filters
+            }
+            filterContext = filters.takeIf { it.isNotEmpty() }?.let {
+                RadioFilterContext(profile, session, currentRadioTail(binder.player), seedId, it)
+            }
+            val seedPagesRemaining = batch.remainingSeedPages(resume, generatedSeedPagesRemaining)
+            val next = if (remaining.isEmpty()) batch.resume?.takeIf { it.canResume } else {
+                BufferedRadioPage(batch.playlistId, batch.generated, remaining, batch.cursor?.takeIf { it.canResume })
+            }
+            pendingPage = next?.let {
+                PendingRadioPage(
+                    profile, session, currentRadioTail(binder.player), seedId, it, append || remaining.isNotEmpty(),
+                    retrySeed = it.shouldRetrySeed(resume, batch.continuationFailed, needsSeedRetry, seedPagesRemaining),
+                    generatedSeedPagesRemaining = seedPagesRemaining,
+                )
+            }
+        }
+
+        private suspend fun publishPage(request: Job, page: LoadedRadioPage): Boolean {
+            val (batch, _, filteredItems) = page
+            val player = binder.player
+            val occurrence = if (batch.generated) radioCurrentQueueEntry(player) else initialSelection
+            val itemCount = player.mediaItemCount
+            val publish: (Map<String, CommittedExplicitMarker>) -> Boolean = { committed ->
+                publishSelection(request, page, player, occurrence, itemCount, committed)
+            }
+            return when {
+                filteredItems.isEmpty() -> {
+                    saveContinuation(batch)
+                    false
+                }
+                !radio.isParentalControlEnabled() -> publish(emptyMap())
+                else -> withContext(radio.fetchDispatcher) {
+                    publishWithCommittedPlaybackMarkers(filteredItems.map(MediaItem::mediaId), publish)
+                }
+            }
+        }
+
+        private fun publishSelection(
+            request: Job,
+            page: LoadedRadioPage,
+            player: Player,
+            occurrence: RadioQueueEntry?,
+            itemCount: Int,
+            committed: Map<String, CommittedExplicitMarker>,
+        ): Boolean {
+            if (!ownsUnchangedQueue(request) ||
+                !append && (binder.player !== player || filter == null && radioCurrentQueueEntry(player) != occurrence)
+            ) return false
+            val allowed = if (radio.isParentalControlEnabled()) {
+                page.filteredItems.filterNot { isExplicitForPlayback(committed[it.mediaId], it) == true }
+            } else page.filteredItems
+            val retainedCount = when {
+                append -> itemCount
+                filter != null -> player.currentMediaItemIndex + 1
+                else -> 1
+            }
+            publishAllowed(page.batch, player, allowed, retainedCount)
+            return allowed.isEmpty()
+        }
+
+        private fun publishAllowed(batch: RadioPageBatch, player: Player, allowed: List<MediaItem>, retainedCount: Int) {
+            val capacity = radioQueueCapacity(existingItems = retainedCount)
+            val upcoming = capacity?.let(allowed::take) ?: allowed
+            if (upcoming.isNotEmpty()) {
+                if (autoFillTail != null) previousAutoFillBoundary = autoFillTail.entry
+                injectIntoPlayer(
+                    upcoming, append, extendShuffleOrder = autoFillTail != null, preserveHistory = filter != null,
+                )
+                if (filter != null) {
+                    queueCapacityWait = null
+                    previousAutoFillBoundary = null
+                    lastAutoFillTail = null
+                }
+            }
+            val remaining = if (upcoming.size == allowed.size) emptyList() else allowed.drop(upcoming.size)
+            saveContinuation(batch, needsSeedRetry = upcoming.isEmpty(), remaining = remaining)
+            if (remaining.isNotEmpty()) waitIfQueueFull(player)
         }
     }
 
@@ -480,21 +489,4 @@ internal class RadioRefill(
         const val AUTO_FILL_REMAINING_TRACKS = 10
         const val GENERATED_SEED_CONTINUATION_LIMIT = 4
     }
-}
-
-internal fun RadioPageBatch.remainingSeedPages(previous: RadioPageResume?, budget: Int): Int {
-    if (!generated || previous is BufferedRadioPage) return budget
-    val before = (previous as? RadioPageCursor)?.completedTokens?.size ?: 0
-    return if ((cursor?.completedTokens?.size ?: 0) > before) budget - 1 else budget
-}
-
-internal fun RadioPageResume.shouldRetrySeed(
-    previous: RadioPageResume?,
-    continuationFailed: Boolean,
-    needsSeedRetry: Boolean,
-    pagesRemaining: Int,
-): Boolean {
-    if (this is BufferedRadioPage) return false
-    if (previous == null && (this is RadioInitialRetry || continuationFailed || !generated)) return true
-    return this is RadioPageCursor && generated && !continuationFailed && needsSeedRetry && pagesRemaining > 0
 }

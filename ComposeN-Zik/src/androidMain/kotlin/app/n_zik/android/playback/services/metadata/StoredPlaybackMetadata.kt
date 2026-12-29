@@ -1,10 +1,13 @@
 package app.n_zik.android.playback.services.metadata
 
+import kotlin.coroutines.CoroutineContext
+
 import android.content.Context
 import android.net.ConnectivityManager
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.cache.Cache
 import androidx.media3.exoplayer.offline.Download
+import com.metrolist.innertubex.extraction.AudioQuality as InnerTubeXAudioQuality
 import io.ktor.http.URLDecodeException
 import io.ktor.http.parseQueryString
 import kotlinx.coroutines.CancellationException
@@ -18,6 +21,22 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import timber.log.Timber
+
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
+import app.n_zik.android.data.backup.restore.DatabaseRestoreJournal
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.downloads.MyDownloadHelper
+import app.n_zik.android.data.downloads.metadata.downloadRequestEffectiveQuality
+import app.n_zik.android.data.downloads.metadata.downloadRequestQuality
+import app.n_zik.android.data.downloads.submission.RETIRED_DOWNLOAD_KEY
+import app.n_zik.android.data.downloads.submission.cacheKey
+import app.n_zik.android.data.downloads.submission.storeDownloadTechnicalFormat
+import app.n_zik.android.data.downloads.validation.DownloadValidator
+import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
+import app.n_zik.android.data.profiles.storage.ReadOnlyProfileCache
+import app.n_zik.android.data.profiles.storage.isCurrentProcessStorageProfile
+import app.n_zik.android.models.Format
 import app.n_zik.android.playback.services.download.DOWNLOAD_REPRESENTATION_KEY
 import app.n_zik.android.playback.services.streaming.InnerTubeXPlayer
 import app.n_zik.android.playback.services.streaming.PlaybackAudioSourceInfo
@@ -33,23 +52,7 @@ import app.n_zik.android.playback.services.streaming.playerResponseForMetadata
 import app.n_zik.android.playback.services.streaming.resolvedTechnicalFormat
 import app.n_zik.android.playback.services.streaming.storeStreamingRendition
 import app.n_zik.android.playback.services.streaming.streamingRendition
-import app.n_zik.android.data.backup.restore.DatabaseRestoreJournal
-import app.n_zik.android.data.database.Database
-import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
-import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
-import app.n_zik.android.data.profiles.storage.ReadOnlyProfileCache
-import app.n_zik.android.data.profiles.storage.isCurrentProcessStorageProfile
-import app.n_zik.android.data.downloads.validation.DownloadValidator
-import app.n_zik.android.data.downloads.MyDownloadHelper
-import app.n_zik.android.data.downloads.submission.RETIRED_DOWNLOAD_KEY
-import app.n_zik.android.data.downloads.submission.cacheKey
-import app.n_zik.android.data.downloads.metadata.downloadRequestEffectiveQuality
-import app.n_zik.android.data.downloads.metadata.downloadRequestQuality
-import app.n_zik.android.data.downloads.submission.storeDownloadTechnicalFormat
-import app.n_zik.android.models.Format
-import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.innertube.models.responses.PlayerResponse
-import com.metrolist.innertubex.extraction.AudioQuality as InnerTubeXAudioQuality
 
 private const val LOOKUP_TIMEOUT_MS = 12_000L
 private const val RAW_LOOKUP_TIMEOUT_MS = 4_000L
@@ -146,40 +149,10 @@ internal class StoredPlaybackMetadata(
         val identity = requestKey.identity
         val length = format.contentLength ?: return null
         val jobContext = currentCoroutineContext()
-        fun currentFormat(): Format? = synchronized(cache) {
-            if (!isCurrent(requestKey)) return@synchronized null
-            val stored = if (expectedDownload == null) {
-                cache.streamingRendition(key)?.takeIf { it.identity == identity }?.format
-            } else {
-                val metadata = cache.getContentMetadata(key)
-                val currentDownload = completedDownload(source.songId)
-                if (currentDownload?.request != expectedDownload.request ||
-                    currentDownload.startTimeMs != expectedDownload.startTimeMs ||
-                    currentDownload.updateTimeMs != expectedDownload.updateTimeMs ||
-                    metadata.get(RETIRED_DOWNLOAD_KEY, 0L) == 1L ||
-                    metadata.get(DOWNLOAD_REPRESENTATION_KEY, null as String?) != identity
-                ) return@synchronized null
-                cache.playbackDownloadFormat(source.songId, key, length)
-            }
-            stored?.takeIf { it.contentLength == length && DownloadValidator.hasValidDownload(cache, key, length) }
-        }
+        fun currentFormat() = currentStoredFormat(cache, key, requestKey, expectedDownload, source.songId, length)
 
-        val enriched = DatabaseRestoreJournal.withProfileStorageMutation(context) {
-            synchronized(cache) {
-                jobContext.ensureActive()
-                val current = currentFormat() ?: return@synchronized null
-                val result = current.withMissingPlaybackFields(format)
-                if (result != current && cache !is ReadOnlyProfileCache && isCurrent(requestKey)) {
-                    if (expectedDownload == null) {
-                        val rendition = cache.streamingRendition(key) ?: return@synchronized null
-                        cache.storeStreamingRendition(key, rendition.copy(format = result))
-                    } else {
-                        cache.storeDownloadTechnicalFormat(key, identity, result)
-                    }
-                }
-                result.takeIf { isCurrent(requestKey) }
-            }
-        } ?: return null
+        val enriched = enrichCurrentCache(cache, key, requestKey, expectedDownload, format, jobContext, ::currentFormat)
+            ?: return null
         publish(enriched)
         if (cache is ReadOnlyProfileCache || enriched.numericRepresentation() != identity) return null
         val quality = expectedDownload?.let { downloadRequestQuality(it.request.data)?.name }
@@ -191,6 +164,57 @@ internal class StoredPlaybackMetadata(
                     currentFormat() == enriched
             }
         }
+    }
+
+    private fun enrichCurrentCache(
+        cache: Cache,
+        key: String,
+        requestKey: LookupKey,
+        expectedDownload: Download?,
+        format: Format,
+        jobContext: CoroutineContext,
+        currentFormat: () -> Format?,
+    ): Format? = DatabaseRestoreJournal.withProfileStorageMutation(context) {
+        synchronized(cache) {
+            jobContext.ensureActive()
+            val current = currentFormat() ?: return@synchronized null
+            val result = current.withMissingPlaybackFields(format)
+            if (result != current && cache !is ReadOnlyProfileCache && isCurrent(requestKey)) {
+                if (expectedDownload == null) {
+                    val rendition = cache.streamingRendition(key) ?: return@synchronized null
+                    cache.storeStreamingRendition(key, rendition.copy(format = result))
+                } else {
+                    cache.storeDownloadTechnicalFormat(key, requestKey.identity, result)
+                }
+            }
+            result.takeIf { isCurrent(requestKey) }
+        }
+    }
+
+    private fun currentStoredFormat(
+        cache: Cache,
+        key: String,
+        requestKey: LookupKey,
+        expectedDownload: Download?,
+        songId: String,
+        length: Long,
+    ): Format? = synchronized(cache) {
+        val identity = requestKey.identity
+        if (!isCurrent(requestKey)) return@synchronized null
+        val stored = if (expectedDownload == null) {
+            cache.streamingRendition(key)?.takeIf { it.identity == identity }?.format
+        } else {
+            val metadata = cache.getContentMetadata(key)
+            val currentDownload = completedDownload(songId)
+            if (currentDownload?.request != expectedDownload.request ||
+                currentDownload.startTimeMs != expectedDownload.startTimeMs ||
+                currentDownload.updateTimeMs != expectedDownload.updateTimeMs ||
+                metadata.get(RETIRED_DOWNLOAD_KEY, 0L) == 1L ||
+                metadata.get(DOWNLOAD_REPRESENTATION_KEY, null as String?) != identity
+            ) return@synchronized null
+            cache.playbackDownloadFormat(songId, key, length)
+        }
+        stored?.takeIf { it.contentLength == length && DownloadValidator.hasValidDownload(cache, key, length) }
     }
 
     private suspend fun lookup(

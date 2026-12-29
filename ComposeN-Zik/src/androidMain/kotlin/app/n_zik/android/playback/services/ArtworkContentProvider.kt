@@ -26,24 +26,24 @@ import android.util.Size
 import kotlinx.coroutines.runBlocking
 import timber.log.Timber
 
-import app.n_zik.android.data.settings.MediaVisibility
-import app.n_zik.android.playback.services.artwork.LocalArtworkRules
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
+import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.backup.startup.isLibraryReady
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
-import app.n_zik.android.data.profiles.storage.boundProcessStorageIdentity
 import app.n_zik.android.data.profiles.storage.ScopedTemporaryFiles
+import app.n_zik.android.data.profiles.storage.boundProcessStorageIdentity
 import app.n_zik.android.data.profiles.storage.coversDir
 import app.n_zik.android.data.profiles.storage.isCurrentProcessStorageProfile
 import app.n_zik.android.data.profiles.storage.profileStorageIdentity
-import app.n_zik.android.playback.services.automotive.artwork.AutoCardArtwork
-import app.n_zik.android.playback.services.automotive.artwork.AutoPlaylistArtwork
+import app.n_zik.android.data.settings.MediaVisibility
+import app.n_zik.android.playback.services.artwork.LocalArtworkRules
 import app.n_zik.android.playback.services.automotive.artwork.ArtworkBitmapDecoder
 import app.n_zik.android.playback.services.automotive.artwork.ArtworkRevisions
+import app.n_zik.android.playback.services.automotive.artwork.AutoCardArtwork
+import app.n_zik.android.playback.services.automotive.artwork.AutoPlaylistArtwork
 import app.n_zik.android.playback.services.automotive.artwork.SessionArtworkLoader
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.data.profiles.preferences.getActiveProfile
 
 /** Serves seekable profile artwork and themed browser icons. */
 class ArtworkContentProvider : ContentProvider() {
@@ -269,24 +269,7 @@ class ArtworkContentProvider : ContentProvider() {
         return try {
             val mosaic = AutoPlaylistArtwork.handles(uri)
             val result = if (card || mosaic || uri.pathSegments.firstOrNull() == "remote") {
-                if (!ctx.isLibraryReady()) return null
-                if (!LocalArtworkRules.isTrustedCaller(runCatching { callingPackage }.getOrNull(), ctx.packageName)) return null
-                val profile = getActiveProfile(ctx)
-                val owner = profileStorageIdentity(ctx, profile) ?: return null
-                if (!isCurrentProcessStorageProfile(ctx, owner)) return null
-                // ContentProvider's synchronous descriptor API runs on its Binder worker, never the metadata getter.
-                val bytes = if (card) AutoCardArtwork.png(ctx, profile, uri) else runBlocking(NzikDispatchers.DATA) {
-                    if (mosaic) AutoPlaylistArtwork.load(ctx, owner, uri) else {
-                        val (source, crop) = remoteSource(uri, profile) ?: return@runBlocking null
-                        SessionArtworkLoader.load(source, crop, requestProfile = profile)
-                    }
-                }
-                if (bytes == null || !isCurrentProcessStorageProfile(ctx, owner)) return null
-                val descriptor = writeSeekableBytes(privateArtworkDirectory(ctx, owner), bytes, if (card) ".png" else ".jpg")
-                if (isCurrentProcessStorageProfile(ctx, owner)) descriptor else {
-                    descriptor.close()
-                    null
-                }
+                openGeneratedArtwork(ctx, uri, card, mosaic)
             } else {
                 openLocalArtwork(ctx, uri, songId)
             }
@@ -296,6 +279,32 @@ class ArtworkContentProvider : ContentProvider() {
             }
         } catch (e: Exception) {
             Timber.tag(TAG).e(e, "Failed to open artwork for song %s", songId)
+            null
+        }
+    }
+
+    private fun openGeneratedArtwork(
+        ctx: Context,
+        uri: Uri,
+        card: Boolean,
+        mosaic: Boolean,
+    ): ParcelFileDescriptor? {
+        if (!ctx.isLibraryReady()) return null
+        if (!LocalArtworkRules.isTrustedCaller(runCatching { callingPackage }.getOrNull(), ctx.packageName)) return null
+        val profile = getActiveProfile(ctx)
+        val owner = profileStorageIdentity(ctx, profile) ?: return null
+        if (!isCurrentProcessStorageProfile(ctx, owner)) return null
+        // ContentProvider's synchronous descriptor API runs on its Binder worker, never the metadata getter.
+        val bytes = if (card) AutoCardArtwork.png(ctx, profile, uri) else runBlocking(NzikDispatchers.DATA) {
+            if (mosaic) AutoPlaylistArtwork.load(ctx, owner, uri) else {
+                val (source, crop) = remoteSource(uri, profile) ?: return@runBlocking null
+                SessionArtworkLoader.load(source, crop, requestProfile = profile)
+            }
+        }
+        if (bytes == null || !isCurrentProcessStorageProfile(ctx, owner)) return null
+        val descriptor = writeSeekableBytes(privateArtworkDirectory(ctx, owner), bytes, if (card) ".png" else ".jpg")
+        return if (isCurrentProcessStorageProfile(ctx, owner)) descriptor else {
+            descriptor.close()
             null
         }
     }
