@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.sp
 import com.mikepenz.hypnoticcanvas.shaderBackground
 import app.n_zik.android.R
 import app.n_zik.android.design.glass.backdrop.backdrops.layerBackdrop
+import app.n_zik.android.design.glass.backdrop.backdrops.LayerBackdrop
 import app.n_zik.android.design.glass.backdrop.backdrops.rememberCombinedBackdrop
 import app.n_zik.android.design.glass.backdrop.backdrops.rememberLayerBackdrop
 import app.n_zik.android.design.glass.material.capture.LocalGlassContainerBackdrop
@@ -210,39 +211,50 @@ internal fun RewindStoryShell(
                 StoryForeground(page, pageCount, progressColor, showProgress, showBrand, holdBarPadding, content)
             }
         }
-        // The overlay share control may overlap slide text. Its source includes
-        // preceding foreground, but the capture ends before this control itself.
-        val shareSource = if (backgroundSource != null && foregroundSource != null)
-            rememberCombinedBackdrop(backgroundSource, foregroundSource) else backgroundSource
-        CompositionLocalProvider(LocalGlassContainerBackdrop provides shareSource,
-            LocalGlassMaterialSource provides shareSource) {
-            // Hide the share overlay instantly during export so it stays out of captured frames.
-            AnimatedVisibility(
-                visible = showShareButton,
-                enter = scaleIn(
-                    initialScale = 0.5f,
-                    // Spring with a light overshoot: a smooth transition that still reads as a pop
-                    animationSpec = spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessMedium)
-                ) + fadeIn(tween(200, easing = LinearOutSlowInEasing)),
-                exit = if (rewindShareCaptureActive.value) {
-                    // Export capture in flight: vanish instantly for a clean frame
-                    fadeOut(tween(0))
-                } else {
-                    scaleOut(
-                        targetScale = 0.8f,
-                        animationSpec = tween(160, easing = FastOutLinearInEasing)
-                    ) + fadeOut(tween(160, easing = FastOutLinearInEasing))
-                },
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .statusBarsPadding()
-                    .padding(top = 44.dp, end = 12.dp)
-            ) {
-                RewindShareSlideButton(
-                    tint = progressColor.copy(alpha = 0.85f),
-                    onClick = { onShareSlide?.invoke() }
-                )
-            }
+        StoryShareOverlay(backgroundSource, foregroundSource, showShareButton, progressColor, onShareSlide)
+    }
+}
+
+@Composable
+private fun BoxScope.StoryShareOverlay(
+    backgroundSource: LayerBackdrop?,
+    foregroundSource: LayerBackdrop?,
+    showShareButton: Boolean,
+    progressColor: Color,
+    onShareSlide: (() -> Unit)?,
+) {
+    // The overlay share control may overlap slide text. Its source includes
+    // preceding foreground, but the capture ends before this control itself.
+    val shareSource = if (backgroundSource != null && foregroundSource != null)
+        rememberCombinedBackdrop(backgroundSource, foregroundSource) else backgroundSource
+    CompositionLocalProvider(LocalGlassContainerBackdrop provides shareSource,
+        LocalGlassMaterialSource provides shareSource) {
+        // Hide the share overlay instantly during export so it stays out of captured frames.
+        AnimatedVisibility(
+            visible = showShareButton,
+            enter = scaleIn(
+                initialScale = 0.5f,
+                // Spring with a light overshoot: a smooth transition that still reads as a pop
+                animationSpec = spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessMedium)
+            ) + fadeIn(tween(200, easing = LinearOutSlowInEasing)),
+            exit = if (rewindShareCaptureActive.value) {
+                // Export capture in flight: vanish instantly for a clean frame
+                fadeOut(tween(0))
+            } else {
+                scaleOut(
+                    targetScale = 0.8f,
+                    animationSpec = tween(160, easing = FastOutLinearInEasing)
+                ) + fadeOut(tween(160, easing = FastOutLinearInEasing))
+            },
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .statusBarsPadding()
+                .padding(top = 44.dp, end = 12.dp)
+        ) {
+            RewindShareSlideButton(
+                tint = progressColor.copy(alpha = 0.85f),
+                onClick = { onShareSlide?.invoke() }
+            )
         }
     }
 }

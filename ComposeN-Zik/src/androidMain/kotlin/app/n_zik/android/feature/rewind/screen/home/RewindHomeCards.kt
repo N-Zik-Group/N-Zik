@@ -242,20 +242,7 @@ internal fun RewindHomeMonthCell(
                         fontWeight = FontWeight.Medium
                     )
                 } else if (playable) {
-                    Spacer(Modifier.height(4.dp))
-                    RewindValueText(shimmer,
-                        text = rewindHomeDuration(month.minutes),
-                        color = if (showArtwork) Color.White else palette.text,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    RewindValueText(shimmer,
-                        text = rewindCount(R.plurals.rewind_play_count_label, month.plays.toLong()),
-                        color = if (showArtwork) Color.White.copy(alpha = 0.7f) else palette.textSecondary,
-                        fontSize = 8.sp,
-                        fontWeight = FontWeight.Medium
-                    )
+                    PlayableMonthDetails(month, shimmer, showArtwork, palette.text, palette.textSecondary)
                 } else {
                     Spacer(Modifier.height(4.dp))
                     RewindValueText(shimmer,
@@ -268,6 +255,30 @@ internal fun RewindHomeMonthCell(
             }
         }
     }
+}
+
+@Composable
+private fun PlayableMonthDetails(
+    month: MonthlyStat,
+    shimmer: Boolean,
+    showArtwork: Boolean,
+    textColor: Color,
+    secondaryColor: Color,
+) {
+    Spacer(Modifier.height(4.dp))
+    RewindValueText(shimmer,
+        text = rewindHomeDuration(month.minutes),
+        color = if (showArtwork) Color.White else textColor,
+        fontSize = 11.sp,
+        fontWeight = FontWeight.SemiBold
+    )
+    Spacer(Modifier.height(2.dp))
+    RewindValueText(shimmer,
+        text = rewindCount(R.plurals.rewind_play_count_label, month.plays.toLong()),
+        color = if (showArtwork) Color.White.copy(alpha = 0.7f) else secondaryColor,
+        fontSize = 8.sp,
+        fontWeight = FontWeight.Medium
+    )
 }
 
 @Composable

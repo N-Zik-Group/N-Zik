@@ -218,6 +218,25 @@ private fun <T : Innertube.Item> rememberPageContent(
     return PageContent(visibleItems, rowFade, loadState, forceShimmer, isOnline, itemsPage, waitingForTrackRows, awaitingCatalogue)
 }
 
+private fun LazyListScope.continuationRows(
+    page: PageContent<*>,
+    initialPlaceholderCount: Int,
+    continuationPlaceholderCount: Int,
+    placeholder: @Composable () -> Unit,
+) {
+    val (visibleItems, rowFade, loadState) = page
+    if (page.showContinuation) {
+        val count = if (visibleItems.isEmpty()) initialPlaceholderCount else continuationPlaceholderCount
+        items(count, key = { "loading_more_$it" }, contentType = { "placeholder" }) {
+            LazyShimmer(rowFade) { placeholder() }
+        }
+    } else if (page.offerRetry) {
+        item(key = "continuation_retry", contentType = "continuation_retry") {
+            ItemsPageRetry(rowFade.modifier(visibleItems.size), loadState::retryContinuation)
+        }
+    }
+}
+
 private fun LazyListScope.awaitingCatalogueRows(
     page: PageContent<*>,
     initialPlaceholderCount: Int,
@@ -339,16 +358,7 @@ internal fun <T : Innertube.Item> ItemsPage(
                 }
             }
 
-            if (page.showContinuation) {
-                val count = if (visibleItems.isEmpty()) initialPlaceholderCount else continuationPlaceholderCount
-                items(count, key = { "loading_more_$it" }, contentType = { "placeholder" }) {
-                    LazyShimmer(rowFade) { itemPlaceholderContent(null) }
-                }
-            } else if (page.offerRetry) {
-                item(key = "continuation_retry", contentType = "continuation_retry") {
-                    ItemsPageRetry(rowFade.modifier(visibleItems.size), loadState::retryContinuation)
-                }
-            }
+            continuationRows(page, initialPlaceholderCount, continuationPlaceholderCount) { itemPlaceholderContent(null) }
         }
 
         FloatingActionsContainerWithScrollToTop(lazyListState = lazyListState)

@@ -57,6 +57,14 @@ import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.secondary
 
+private fun historyEnter(overflow: Boolean): EnterTransition =
+    slideInVertically(tween(200), initialOffsetY = { -it / 4 }) +
+        expandVertically(tween(200), expandFrom = Alignment.Top, clip = !overflow) +
+        if (overflow) EnterTransition.None else fadeIn(tween(200))
+
+private fun historyExit(overflow: Boolean): ExitTransition =
+    shrinkVertically(tween(150), clip = !overflow) + if (overflow) ExitTransition.None else fadeOut(tween(150))
+
 /** Filtered saved searches with animated entry and exit, query recall, and deletion. */
 @OptIn(ExperimentalAnimationApi::class, ExperimentalFoundationApi::class)
 @Composable
@@ -86,12 +94,8 @@ fun SearchHistorySection(
     GlassControlOverflowColumn {
         AnimatedVisibility(
             visibleState = rememberSearchHistoryVisibility(visible),
-            enter = slideInVertically(tween(200), initialOffsetY = { -it / 4 }) +
-                    expandVertically(tween(200), expandFrom = Alignment.Top,
-                        clip = !overflow) +
-                    if (overflow) EnterTransition.None else fadeIn(tween(200)),
-            exit = shrinkVertically(tween(150), clip = !overflow) +
-                if (overflow) ExitTransition.None else fadeOut(tween(150)),
+            enter = historyEnter(overflow),
+            exit = historyExit(overflow),
         ) {
             GlassControlOverflowColumn(if (overflow) glassOverflowFade(200, 150) else Modifier) {
                 TitleMiniSection(
@@ -116,7 +120,7 @@ fun SearchHistorySection(
                                 hasTrailingActions = true,
                                 onClick = runQuery.takeIf { rowEnabled },
                             ) {
-                                if (glassSettings.usesGlassMaterial(GlassArea.ActionButtons)) {
+                                if (overflow) {
                                     GlassSectionActions(listOf(GlassSectionAction(
                                         icon = R.drawable.search_circle,
                                         contentDescription = query.takeIf { rowEnabled },

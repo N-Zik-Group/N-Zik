@@ -45,6 +45,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.times
@@ -88,9 +89,8 @@ data class SearchBarBubble(
 )
 
 /**
- * Pill search with optional action bubbles and consuming Back dismissal.
- * [backSessionActive] lets expandable hosts include visible or pending-focus sessions;
- * direct permanent bars default to actual focus. [onBackDismiss] preserves the query.
+ * [backSessionActive] also covers pending focus in expandable bars.
+ * [onBackDismiss] dismisses the search while preserving the query.
  */
 @Composable
 fun UnifiedSearchBar(
@@ -267,6 +267,9 @@ private fun RowScope.UnifiedQueryInput(
     )
 }
 
+private fun bubbleTravelSpec(focused: Boolean) =
+    if (focused) tween<Dp>(250, delayMillis = 200) else tween<Dp>(250)
+
 @Composable
 private fun RowScope.SearchBarBubbles(
     isFocused: Boolean,
@@ -288,12 +291,12 @@ private fun RowScope.SearchBarBubbles(
     val bubbleEntryY = 64.dp
     val bubbleSlide by animateDpAsState(
         targetValue = if (isFocused) 0.dp else bubbleAreaTarget,
-        animationSpec = if (isFocused) tween(250, delayMillis = 200) else tween(250),
+        animationSpec = bubbleTravelSpec(isFocused),
         label = "unifiedSearchBarBubbleSlide"
     )
     val bubbleDrop by animateDpAsState(
         targetValue = if (isFocused) 0.dp else bubbleEntryY,
-        animationSpec = if (isFocused) tween(250, delayMillis = 200) else tween(250),
+        animationSpec = bubbleTravelSpec(isFocused),
         label = "unifiedSearchBarBubbleDrop"
     )
     val bubbleAlpha by animateFloatAsState(

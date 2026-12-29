@@ -11,6 +11,7 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -64,6 +65,7 @@ import app.n_zik.android.app.navigation.options.NavigationBarPosition
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.design.header.HeaderWithIcon
 import app.n_zik.android.design.loading.MeasuredMetadataPlaceholder
+import app.n_zik.android.design.loading.ShimmerRows
 import app.n_zik.android.design.styling.Dimensions
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
@@ -78,6 +80,13 @@ internal fun List<StatusBarNotification>.inboxEntries() = filter {
         channel != playbackChannel && channel?.startsWith("${playbackChannel}_") != true
 }.sortedByDescending { it.postTime }
 
+@OptIn(ExperimentalFoundationApi::class)
+private fun LazyItemScope.inboxModifier(motion: Boolean, rowFade: ShimmerRows, revealing: Boolean): Modifier =
+    if (!motion) Modifier else rowFade.modifier(0).animateItem(
+        fadeInSpec = if (revealing) null else tween(240),
+        fadeOutSpec = tween(200),
+    )
+
 internal const val InboxPreferences = "notification_inbox"
 internal const val InboxReadKey = "read"
 internal fun StatusBarNotification.inboxIdentity() = "$key:$postTime"
@@ -85,7 +94,7 @@ internal fun StatusBarNotification.inboxIdentity() = "$key:$postTime"
 @OptIn(
     androidx.compose.animation.ExperimentalAnimationApi::class,
     ExperimentalMaterial3ExpressiveApi::class,
-    androidx.compose.foundation.ExperimentalFoundationApi::class,
+    ExperimentalFoundationApi::class,
     androidx.compose.ui.ExperimentalComposeUiApi::class,
     androidx.compose.ui.text.ExperimentalTextApi::class,
 )
@@ -134,10 +143,6 @@ internal fun NotificationsScreen(navController: NavController) {
     val rowFade = rememberShimmerRows(showShimmer && entries.isEmpty(), count = 0)
     val motion = shimmerMotionEnabled()
     val revealing = rowFade.revealing
-    fun LazyItemScope.inboxModifier(): Modifier = if (!motion) Modifier else rowFade.modifier(0).animateItem(
-        fadeInSpec = if (revealing) null else tween(240),
-        fadeOutSpec = tween(200),
-    )
     Skeleton(navController = navController, topInsetHandledByContent = true,
         capturePageGlassBackdrop = false,
         navBarContent = { item -> item(0, title, R.drawable.notification2) }) { _ ->
@@ -166,7 +171,7 @@ internal fun NotificationsScreen(navController: NavController) {
                             title = title,
                             isRead = identity(entry) in read,
                             showShimmer = showShimmer,
-                            modifier = inboxModifier(),
+                            modifier = inboxModifier(motion, rowFade, revealing),
                             sendAction = { intent, opens -> sendAction(entry, intent, opens) },
                             onDismiss = {
                                 if (entry.isClearable) {
@@ -188,7 +193,7 @@ internal fun NotificationsScreen(navController: NavController) {
                                 preferences.edit().putStringSet(InboxReadKey, read).apply()
                                 revealScaffold()
                             }, enabled = !showShimmer)),
-                            modifier = inboxModifier()
+                            modifier = inboxModifier(motion, rowFade, revealing)
                                 .padding(vertical = 8.dp),
                         )
                     }
