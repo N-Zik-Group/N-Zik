@@ -3,6 +3,7 @@ package app.n_zik.android.data.downloads.submission
 import java.io.Closeable
 import java.util.UUID
 import java.util.WeakHashMap
+
 import android.content.Context
 import androidx.media3.datasource.cache.Cache
 import androidx.media3.exoplayer.offline.Download
@@ -17,11 +18,11 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
+
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.data.downloads.cache.UncertainDownloadCopies
@@ -166,25 +167,9 @@ internal class DownloadCommandLedger(
         items: List<T>,
         idOf: (T) -> String,
         submit: suspend (T) -> Unit,
-    ) {
-        val pending = linkedMapOf<String, Pair<T, Deferred<*>>>()
-        suspend fun offer(item: T) {
-            currentCoroutineContext().ensureActive()
-            val id = idOf(item)
-            val signal = synchronized(helper) {
-                checks[helper.downloads.value[id]] ?: restartReservations[id]?.removalDone
-            }
-            if (signal == null) submit(item) else pending[id] = item to signal
-        }
-        for (item in items) offer(item)
-        while (pending.isNotEmpty()) {
-            val (id, accepted) = select<Pair<String, Boolean>> {
-                pending.forEach { (id, entry) ->
-                    entry.second.onAwait { result -> id to (result != false) }
-                }
-            }
-            val item = pending.remove(id) ?: continue
-            if (accepted) offer(item.first)
+    ) = forEachReadyDownload(items, idOf, submit) { id ->
+        synchronized(helper) {
+            checks[helper.downloads.value[id]] ?: restartReservations[id]?.removalDone
         }
     }
 
