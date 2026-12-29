@@ -3260,3 +3260,27 @@ Other:
 - fix(catalog): validate the current submission and bound preview decoding
   - Theme Store checks the base revision, submitted commit, maintainer decisions and validation history before publishing. Recheck the latest candidate when the base branch advances.
   - Decode the exact image bytes checked by the catalog with pyvips. Enforce image dimensions, frame count and total pixel limits for current and historical previews. Keep Stock previews static.
+
+Fixed:
+- fix(recognition): ignore late matches after a retry
+  - MusicAudioSearchOverlay gives each listening attempt its own timer and analysis job. A result returned after a timeout or dismissal cannot replace the next attempt's result.
+  - RecognitionAttempt waits for the previous microphone buffer to clear before starting a new capture. MusicAudioSearchOverlayTest covers rapid retries, cancellation and the first match at three seconds.
+- fix(moderation): recheck approval before publishing a theme
+  - The Theme Store checks the approval event and maintainer permissions again after the last read of main. Keep the existing revision checks and immediate label decisions.
+  - The moderation tests withdraw approval or revoke permission during that read and verify that the submission remains open without publishing or writing changes.
+- fix(website): keep reveal measurements local to each scroll
+  - Each element in reveal.js reads its own parent bounds without creating a global variable. The site tests cover repeated scrolling and both visibility thresholds.
+
+Refactor:
+- refactor(data): separate backup, download and import decisions
+  - BackupManager and RescueSettingRows keep ownership checks and credential validation next to their writes. DownloadSubmission and ActiveDownloadCleanup preserve cancellation and cleanup order.
+  - ModuleManager keeps installation under the existing lock. PlaylistLinkImport and PlaylistSourceRefresh check completeness, source identity and track order before saving.
+- refactor(ui): separate presentation from player and library state
+  - Split navigation, Home, album, search, Rewind and settings decisions into smaller functions while preserving Compose state keys and visibility rules.
+  - PlayerInfoGlassRail waits for both icon bounds before drawing. The artwork, queue and preview tests cover missing covers, late recommendations and dock insets.
+
+Other:
+- test(maintenance): parse offline report scripts in document order (https://github.com/N-Zik-Group/N-Zik/security/code-scanning/111)
+  - test_optimization.py uses HTMLParser to extract the JSON snapshot and the executable script. Reject missing, duplicate, reordered or unexpected scripts and verify that escaped text survives the round trip.
+- chore(contributors): remove unused Python imports from the weekly export (https://github.com/N-Zik-Group/N-Zik/security/quality/rules/py%2Funused-import)
+  - Remove the BeautifulSoup installation from weekly-update-contributors.yaml. The offline test verifies the six supported fields, their input order and the generated JSON.
