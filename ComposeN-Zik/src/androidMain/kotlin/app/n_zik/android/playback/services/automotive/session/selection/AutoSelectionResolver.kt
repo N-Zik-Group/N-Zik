@@ -197,13 +197,16 @@ internal class AutoSelectionResolver(
         return MediaSession.MediaItemsWithStartPosition(eligible, 0, 0)
     }
 
+    private fun scopedSelection(selectedId: String, action: Boolean): AutoSelectionStore.Selection? =
+        if (action) autoBrowseTree.selectionStore.resolveAction(selectedId)
+        else autoBrowseTree.selectionStore.resolve(selectedId)
+
     private suspend fun resolveScopedSelection(
         selectedId: String,
         scopedAction: Boolean,
         startPositionMs: Long,
     ): MediaSession.MediaItemsWithStartPosition {
-        val selection = if (scopedAction) autoBrowseTree.selectionStore.resolveAction(selectedId)
-            else autoBrowseTree.selectionStore.resolve(selectedId)
+        val selection = scopedSelection(selectedId, scopedAction)
         if (selection == null) {
             Timber.tag("AutoSessionCallback").w("Expired or invalid automotive selection: %s", selectedId)
             return MediaSession.MediaItemsWithStartPosition(emptyList(), 0, startPositionMs)
@@ -219,8 +222,7 @@ internal class AutoSelectionResolver(
             deviceFolder,
             deviceGroupDetail,
         )
-        val currentSelection = if (scopedAction) autoBrowseTree.selectionStore.resolveAction(selectedId)
-            else autoBrowseTree.selectionStore.resolve(selectedId)
+        val currentSelection = scopedSelection(selectedId, scopedAction)
         if (currentSelection == null || currentSelection.items !== selection.items || currentSelection.startIndex != selection.startIndex) {
             Timber.tag("AutoSessionCallback").w("Automotive selection invalidated during queue resolution")
             return MediaSession.MediaItemsWithStartPosition(emptyList(), 0, startPositionMs)

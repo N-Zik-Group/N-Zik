@@ -261,22 +261,9 @@ private class ShuffleSession(private val player: Player) : Player.Listener {
                 if (!isCurrent()) return@launch
                 var addedCount = 0
                 withFilteredQueueItems(recommended, context, { binder.player.takeIf { it === player } }) { livePlayer, eligible ->
-                    val liveTimeline = livePlayer.currentTimeline
-                    if (!livePlayer.mayEdit(liveTimeline, anchor, offline())) return@withFilteredQueueItems false
-                    val current = livePlayer.currentMediaItemIndex
-                    val count = livePlayer.mediaItemCount
-                    if (current !in 0 until count) return@withFilteredQueueItems false
-                    val ids = (0 until count).mapTo(HashSet()) { livePlayer.getMediaItemAt(it).normalizedSongId }
-                    val additions = eligible.filterNot { it.normalizedSongId in ids }
-                        .take((maxSize() - count).coerceAtLeast(0))
-                    if (additions.isEmpty()) return@withFilteredQueueItems false
-                    val applied = if (livePlayer.shuffleModeEnabled) {
-                        livePlayer.appendShuffled(binder, liveTimeline, current, count, additions, isCurrent)
-                    } else {
-                        livePlayer.mixUpcoming(current, count, additions, isCurrent)
-                    }
-                    if (!applied) return@withFilteredQueueItems false
-                    addedCount = (livePlayer.mediaItemCount - count).coerceAtLeast(0)
+                    addedCount = livePlayer.applyQueueRecommendations(
+                        binder, eligible, anchor, maxSize, offline, isCurrent,
+                    ) ?: return@withFilteredQueueItems false
                     state = livePlayer.currentTimeline.queueRecommendationState(livePlayer.shuffleModeEnabled)
                     addedCount > 0
                 }
@@ -286,6 +273,33 @@ private class ShuffleSession(private val player: Player) : Player.Listener {
             }
         }
     }
+}
+
+/** Returns the live queue growth, or null when the queue edit was rejected. */
+internal fun Player.applyQueueRecommendations(
+    binder: PlayerServiceModern.Binder,
+    eligible: List<MediaItem>,
+    anchor: Any?,
+    maxSize: () -> Int,
+    offline: () -> Boolean,
+    isCurrent: () -> Boolean,
+): Int? {
+    val liveTimeline = currentTimeline
+    if (!mayEdit(liveTimeline, anchor, offline())) return null
+    val current = currentMediaItemIndex
+    val count = mediaItemCount
+    if (current !in 0 until count) return null
+    val ids = (0 until count).mapTo(HashSet()) { getMediaItemAt(it).normalizedSongId }
+    val additions = eligible.filterNot { it.normalizedSongId in ids }
+        .take((maxSize() - count).coerceAtLeast(0))
+    if (additions.isEmpty()) return null
+    val applied = if (shuffleModeEnabled) {
+        appendShuffled(binder, liveTimeline, current, count, additions, isCurrent)
+    } else {
+        mixUpcoming(current, count, additions, isCurrent)
+    }
+    if (!applied) return null
+    return (mediaItemCount - count).coerceAtLeast(0)
 }
 
 private fun Player.mayEdit(timeline: Timeline, anchor: Any?, offline: Boolean) =

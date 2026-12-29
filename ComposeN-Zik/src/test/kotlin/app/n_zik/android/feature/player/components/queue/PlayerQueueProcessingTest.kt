@@ -1,7 +1,13 @@
 package app.n_zik.android.feature.player.components.queue
 
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+
 import android.app.Application
 import android.os.Bundle
+import androidx.annotation.OptIn as AndroidOptIn
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.referentialEqualityPolicy
@@ -10,23 +16,18 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
-import app.n_zik.android.data.models.library.Info
-import app.n_zik.android.models.Song
-import app.n_zik.android.core.media.asSong
 import io.mockk.every
 import io.mockk.mockk
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.CopyOnWriteArrayList
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -35,9 +36,14 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+import app.n_zik.android.core.media.asSong
+import app.n_zik.android.data.models.library.Info
+import app.n_zik.android.models.Song
+import app.n_zik.android.playback.services.PlayerServiceModern
+
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [32], application = Application::class)
-@androidx.annotation.OptIn(UnstableApi::class)
+@AndroidOptIn(UnstableApi::class)
 class PlayerQueueProcessingTest {
     @get:Rule val compose = createComposeRule()
 
@@ -70,6 +76,40 @@ class PlayerQueueProcessingTest {
         every { timeline.windowCount } returns windows.size
         every { timeline.isEmpty } returns windows.isEmpty()
         every { timeline.getWindow(any(), any()) } answers { windows[firstArg()] }
+    }
+
+    @Test
+    fun `late recommendations require the same queue and session before mixing the bounded tail`() {
+        val original = listOf(media("one", "One"), media("two", "Two"), media("three", "Three"))
+        val queue = original.toMutableList()
+        val source = timeline(*original.map { window(it.mediaId, it) }.toTypedArray())
+        val player = mockk<Player> {
+            every { currentTimeline } returns source
+            every { currentMediaItemIndex } returns 0
+            every { currentMediaItem } returns original.first()
+            every { shuffleModeEnabled } returns false
+            every { mediaItemCount } answers { queue.size }
+            every { getMediaItemAt(any()) } answers { queue[firstArg()] }
+            every { replaceMediaItems(1, 3, any()) } answers {
+                queue.subList(1, 3).clear()
+                queue.addAll(thirdArg<List<MediaItem>>())
+            }
+        }
+        val binder = mockk<PlayerServiceModern.Binder>()
+        val addition = media("four", "Four")
+        val eligible = listOf(media("prefix/two", "Duplicate"), addition, media("five", "Beyond limit"))
+        fun apply(anchor: String, current: Boolean, offline: Boolean = false) = player.applyQueueRecommendations(
+            binder, eligible, anchor, maxSize = { 4 }, offline = { offline }, isCurrent = { current },
+        )
+
+        assertNull(apply("one", current = true, offline = true))
+        assertNull(apply("replaced", current = true))
+        assertNull(apply("one", current = false))
+        assertEquals(original, queue)
+        assertEquals(1, requireNotNull(apply("one", current = true)))
+        assertSame(original.first(), queue.first())
+        assertSame(addition, queue.single { it.mediaId == "four" })
+        assertEquals(original, queue.filterNot { it === addition })
     }
 
     @Test
@@ -192,7 +232,7 @@ class PlayerQueueProcessingTest {
 
     @Test
     fun `normalization and search preserve cleaning order duplicates and cached songs on MEDIA`() = runBlocking {
-        // JUnit's synchronous API needs a blocking bridge; all production work dispatches to MEDIA.
+        // JUnit's synchronous API needs a blocking bridge to MEDIA.
         val caller = Thread.currentThread()
         val windows = listOf(
             window("first", media("same", "e:Alpha One", "The Artist")),
