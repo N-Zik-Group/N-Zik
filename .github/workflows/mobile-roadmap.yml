@@ -3,9 +3,6 @@ name: N-Zik Roadmap
 on:
   issues:
     types: [opened, closed, reopened]
-  # The shared job routes fork metadata using only the Workspace scripts.
-  pull_request_target:
-    types: [opened, closed, reopened]
   workflow_dispatch:
     inputs:
       number:
