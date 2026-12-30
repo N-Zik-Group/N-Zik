@@ -4,6 +4,10 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+  workflow_run:
+    workflows: [Build Stable Flavors]
+    types: [completed]
+    branches: [main]
   schedule:
     - cron: '0 */2 * * *' # Every 2 hours
 
@@ -15,6 +19,14 @@ concurrency:
 
 jobs:
   update-card:
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.repository == 'N-Zik-Group/N-Zik' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.path == '.github/workflows/build-all-flavors-weekly.yml' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       (github.event.workflow_run.event == 'schedule' || github.event.workflow_run.event == 'workflow_dispatch'))
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repo
@@ -31,8 +43,37 @@ jobs:
           REPO_DATA=$(curl -s -H "Authorization: token $GITHUB_TOKEN" "https://api.github.com/repos/N-Zik-Group/N-Zik")
           FORKS=$(echo "$REPO_DATA" | jq '.forks_count')
 
-          # 2. Fetch the latest stable release
-          LATEST_DATA=$(curl -fsS -H "Authorization: token $GITHUB_TOKEN" "https://api.github.com/repos/N-Zik-Group/N-Zik/releases/latest")
+          # 2. Fetch total downloads across all releases (handling pagination)
+          TOTAL_DOWNLOADS=0
+          PAGE=1
+          while true; do
+            PAGE_DATA=$(curl -s -H "Authorization: token $GITHUB_TOKEN" "https://api.github.com/repos/N-Zik-Group/N-Zik/releases?per_page=100&page=$PAGE")
+            COUNT=$(echo "$PAGE_DATA" | jq 'length')
+            if [ "$COUNT" = "0" ] || [ "$COUNT" = "null" ]; then
+              break
+            fi
+            DL=$(echo "$PAGE_DATA" | jq '[.[].assets[].download_count] | add // 0')
+            TOTAL_DOWNLOADS=$((TOTAL_DOWNLOADS + DL))
+            PAGE=$((PAGE + 1))
+          done
+
+          # 3. History management (assets/stats/history.json)
+          mkdir -p assets/stats
+          [ -f assets/stats/history.json ] || echo '[]' > assets/stats/history.json
+          LAST_SAVED=$(jq '.[-1].downloads // empty' assets/stats/history.json)
+
+          # Save a new data point ONLY if the number changed since last time
+          if [ "$LAST_SAVED" != "$TOTAL_DOWNLOADS" ]; then
+            TIMESTAMP=$(date -u +"%Y-%m-%dT%H:%M:00+00:00")
+            jq --arg time "$TIMESTAMP" --argjson dl "$TOTAL_DOWNLOADS" '. += [{"time": $time, "downloads": $dl}]' assets/stats/history.json > tmp.json && mv tmp.json assets/stats/history.json
+          fi
+
+          # 4. Refresh the release card only with a complete compatibility snapshot
+          if ! LATEST_DATA=$(curl -fsS -H "Authorization: token $GITHUB_TOKEN" "https://api.github.com/repos/N-Zik-Group/N-Zik/releases/latest") ||
+             ! printf '%s' "$LATEST_DATA" | python3 -B .github/scripts/compatibility.py --latest-stdin; then
+            echo "::warning::Could not refresh compatibility. Keeping the previous card, snapshot and badges."
+            exit 0
+          fi
           LATEST_VERSION=$(echo "$LATEST_DATA" | jq -r '.tag_name // "None"')
           RELEASE_SUBTITLE=""
           RELEASE_DOWNLOADS_Y=105
@@ -54,20 +95,6 @@ jobs:
           LATEST_VERSION=$(printf '%s' "$LATEST_VERSION" | jq -sRr '@html')
           LATEST_DOWNLOADS=$(echo "$LATEST_DATA" | jq '[.assets[].download_count] | add // 0')
 
-          # 3. Fetch total downloads across all releases (handling pagination)
-          TOTAL_DOWNLOADS=0
-          PAGE=1
-          while true; do
-            PAGE_DATA=$(curl -s -H "Authorization: token $GITHUB_TOKEN" "https://api.github.com/repos/N-Zik-Group/N-Zik/releases?per_page=100&page=$PAGE")
-            COUNT=$(echo "$PAGE_DATA" | jq 'length')
-            if [ "$COUNT" = "0" ] || [ "$COUNT" = "null" ]; then
-              break
-            fi
-            DL=$(echo "$PAGE_DATA" | jq '[.[].assets[].download_count] | add // 0')
-            TOTAL_DOWNLOADS=$((TOTAL_DOWNLOADS + DL))
-            PAGE=$((PAGE + 1))
-          done
-
           # Format numbers for the card
           format_number() {
             local num=$1
@@ -81,18 +108,7 @@ jobs:
           LATEST_FMT=$(format_number $LATEST_DOWNLOADS)
           FORKS_FMT=$(format_number $FORKS)
 
-          # 4. History management (assets/stats/history.json)
-          mkdir -p assets/stats
-          [ -f assets/stats/history.json ] || echo '[]' > assets/stats/history.json
-          LAST_SAVED=$(jq '.[-1].downloads // empty' assets/stats/history.json)
-
-          # Save a new data point ONLY if the number changed since last time
-          if [ "$LAST_SAVED" != "$TOTAL_DOWNLOADS" ]; then
-            TIMESTAMP=$(date -u +"%Y-%m-%dT%H:%M:00+00:00")
-            jq --arg time "$TIMESTAMP" --argjson dl "$TOTAL_DOWNLOADS" '. += [{"time": $time, "downloads": $dl}]' assets/stats/history.json > tmp.json && mv tmp.json assets/stats/history.json
-          fi
-
-          # 5. Generate the main stats card (always refreshed for safety)
+          # 5. Generate the main stats card
           cat > assets/stats/download-card.svg << EOF
           <svg width="750" height="170" viewBox="0 0 600 136" xmlns="http://www.w3.org/2000/svg">
             <style>
@@ -164,6 +180,7 @@ jobs:
             </g>
           </svg>
           EOF
+          echo "COMPATIBILITY_READY=true" >> "$GITHUB_ENV"
 
       - name: Generate Growth Charts
         env:
@@ -355,7 +372,10 @@ jobs:
 
       - name: Commit and Push Updates
         run: |
-          git add -- assets/stats/download-card.svg assets/stats/download-growth.svg assets/stats/star-growth.svg assets/stats/history.json
+          git add -- assets/stats/download-growth.svg assets/stats/star-growth.svg assets/stats/history.json
+          if [[ "${COMPATIBILITY_READY:-false}" == "true" ]]; then
+            git add -- assets/stats/download-card.svg assets/stats/compatibility.json assets/stats/badges/
+          fi
           if git diff --cached --quiet; then
             exit 0
           fi
@@ -368,6 +388,13 @@ jobs:
             git fetch origin main
             if ! git merge-base --is-ancestor HEAD^ FETCH_HEAD; then
               echo "::error::main was rewritten while stats were being generated. Start a new run."
+              exit 1
+            fi
+
+            if ! git diff --quiet HEAD^ FETCH_HEAD -- \
+              ComposeN-Zik/build.gradle.kts gradle/libs.versions.toml ComposeN-Zik/src/androidMain/AndroidManifest.xml \
+              '.github/scripts/compatibility*.py' .github/workflows/metrics.yml; then
+              echo "::error::Stats inputs changed on main while this run was generating them. Rerun the workflow."
               exit 1
             fi
 

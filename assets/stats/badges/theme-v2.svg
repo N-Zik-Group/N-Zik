@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="119" height="20" role="img" aria-label="V2: N-Zik codes 99+">
+  <title>V2: N-Zik codes 99+</title>
+  <linearGradient id="gloss" x2="0" y2="100%">
+    <stop stop-color="#fff" stop-opacity=".12"/>
+    <stop offset="1" stop-opacity=".08"/>
+  </linearGradient>
+  <clipPath id="round"><rect width="119" height="20" rx="3"/></clipPath>
+  <g clip-path="url(#round)">
+    <path fill="#555" d="M0 0h24v20H0z"/>
+    <path fill="#0665c6" d="M24 0h95v20H24z"/>
+    <rect width="119" height="20" fill="url(#gloss)"/>
+  </g>
+  <g fill="#fff" font-family="Verdana, DejaVu Sans, sans-serif" font-size="11" text-anchor="middle">
+    <text x="12" y="14" textLength="14" lengthAdjust="spacingAndGlyphs">V2</text>
+    <text x="71.5" y="14" textLength="85" lengthAdjust="spacingAndGlyphs">N-Zik codes 99+</text>
+  </g>
+</svg>

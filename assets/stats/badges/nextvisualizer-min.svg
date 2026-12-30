@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="171" height="20" role="img" aria-label="Minimum: Android 7.0 (API 24)">
+  <title>Minimum: Android 7.0 (API 24)</title>
+  <linearGradient id="gloss" x2="0" y2="100%">
+    <stop stop-color="#fff" stop-opacity=".12"/>
+    <stop offset="1" stop-opacity=".08"/>
+  </linearGradient>
+  <clipPath id="round"><rect width="171" height="20" rx="3"/></clipPath>
+  <g clip-path="url(#round)">
+    <path fill="#555" d="M0 0h58v20H0z"/>
+    <path fill="#0665c6" d="M58 0h113v20H58z"/>
+    <rect width="171" height="20" fill="url(#gloss)"/>
+  </g>
+  <g fill="#fff" font-family="Verdana, DejaVu Sans, sans-serif" font-size="11" text-anchor="middle">
+    <text x="29" y="14" textLength="48" lengthAdjust="spacingAndGlyphs">Minimum</text>
+    <text x="114.5" y="14" textLength="103" lengthAdjust="spacingAndGlyphs">Android 7.0 (API 24)</text>
+  </g>
+</svg>

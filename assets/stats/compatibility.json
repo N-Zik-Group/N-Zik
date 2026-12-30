@@ -1,0 +1,122 @@
+{
+  "schema": 1,
+  "mobile": {
+    "release": {
+      "minSdk": 24,
+      "targetSdk": 37,
+      "compileSdk": 37,
+      "maxSdk": null,
+      "android": "7.0",
+      "stack": [
+        "Kotlin",
+        "Jetpack Compose",
+        "Media3"
+      ],
+      "tag": "v8.7.3",
+      "commit": "00f8a7829d18c3ee0b5c0c6d41f8ae91098e0db7"
+    },
+    "main": {
+      "minSdk": 26,
+      "targetSdk": 37,
+      "compileSdkMinor": 2,
+      "compileSdk": 37,
+      "maxSdk": null,
+      "android": "8.0",
+      "stack": [
+        "Kotlin",
+        "Jetpack Compose",
+        "Media3"
+      ]
+    }
+  },
+  "libraries": {
+    "betterlyrics": {
+      "minSdk": 24,
+      "compileSdk": 37,
+      "maxSdk": null,
+      "android": "7.0",
+      "stack": [
+        "Kotlin",
+        "Ktor",
+        "TTML"
+      ]
+    },
+    "discordrpc": {
+      "minSdk": 24,
+      "compileSdk": 37,
+      "maxSdk": null,
+      "android": "7.0",
+      "stack": [
+        "Kotlin",
+        "Ktor",
+        "OkHttp"
+      ]
+    },
+    "nextvisualizer": {
+      "minSdk": 24,
+      "compileSdk": 37,
+      "maxSdk": null,
+      "android": "7.0",
+      "stack": [
+        "Kotlin",
+        "Apache Commons Math"
+      ]
+    }
+  },
+  "desktop": {
+    "platforms": "Windows 10/11 · Linux x64",
+    "phone": "Android",
+    "linuxPlayer": "VLC",
+    "bundledPackage": "Flatpak",
+    "jdk": 21,
+    "stack": [
+      "Kotlin",
+      "Compose Desktop",
+      "VLC"
+    ]
+  },
+  "themes": {
+    "formats": {
+      "v1": {
+        "minimum": 97,
+        "maximum": 98
+      },
+      "v2": {
+        "minimum": 99
+      },
+      "v3": {
+        "minimum": 101
+      }
+    },
+    "format": "JSON Schema",
+    "checks": [
+      "Python",
+      "Node.js"
+    ]
+  },
+  "workspace": {
+    "nodeMinimum": 22,
+    "tools": [
+      "Git",
+      "npm",
+      "uv"
+    ],
+    "stack": [
+      "BMad skills"
+    ]
+  },
+  "website": {
+    "hosting": "Static web server",
+    "build": "None required",
+    "stack": [
+      "HTML",
+      "CSS",
+      "JavaScript"
+    ]
+  },
+  "organization": {
+    "runner": "ubuntu-latest",
+    "automation": "GitHub Actions",
+    "scripts": "Python 3"
+  }
+}

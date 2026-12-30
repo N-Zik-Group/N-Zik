@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="157" height="20" role="img" aria-label="Stack: Kotlin · Ktor · OkHttp">
+  <title>Stack: Kotlin · Ktor · OkHttp</title>
+  <linearGradient id="gloss" x2="0" y2="100%">
+    <stop stop-color="#fff" stop-opacity=".12"/>
+    <stop offset="1" stop-opacity=".08"/>
+  </linearGradient>
+  <clipPath id="round"><rect width="157" height="20" rx="3"/></clipPath>
+  <g clip-path="url(#round)">
+    <path fill="#555" d="M0 0h39v20H0z"/>
+    <path fill="#6f42c1" d="M39 0h118v20H39z"/>
+    <rect width="157" height="20" fill="url(#gloss)"/>
+  </g>
+  <g fill="#fff" font-family="Verdana, DejaVu Sans, sans-serif" font-size="11" text-anchor="middle">
+    <text x="19.5" y="14" textLength="29" lengthAdjust="spacingAndGlyphs">Stack</text>
+    <text x="98" y="14" textLength="108" lengthAdjust="spacingAndGlyphs">Kotlin · Ktor · OkHttp</text>
+  </g>
+</svg>
