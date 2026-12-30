@@ -3340,3 +3340,32 @@ Other:
   - The default Maintenance command flags new methods scoring 15 or more and increases above reviewed scores. Report improvements separately so maintainers can lower obsolete ceilings.
   - Check the analyzer with a threshold probe and distinguish owners, overloads and extension receivers. Verify the three original regressions against the simplified methods.
   - Refresh the organization and optimization decisions affected by the Android Auto and playlist changes.
+
+Changed:
+- change(android): require Android 8.0 for the next update
+  - Set the Mobile minimum to API 26 and remove Android 7 branches for notifications, shortcuts, playback, storage and picture-in-picture.
+  - Keep checks for optional device features and newer APIs. Standalone libraries retain their own Android minimums.
+
+Improved:
+- improve(auto): avoid library reads for unavailable folders and song actions
+  - SongsBrowseHandler and AutoSelectionResolver check folder visibility and path structure before reading exclusions or device songs, including retained actions.
+  - Reject invalid song origins before loading the queue. Preserve the order, duplicate tracks and current access checks for valid selections.
+- improve(storage): check profile identities once per measurement snapshot
+  - DataStorageMeasurement reads the registry once before a scan and once afterwards, checking the generation of each profile.
+  - Discard totals if a profile is deleted or recreated during measurement.
+
+Fixed:
+- fix(shortcuts): keep launcher choices consistent while profiles change
+  - Load one set of profile choices off the main thread. Recheck membership under the registry lock when saving and publishing shortcuts.
+  - Preserve saved choices on a read failure and ignore late results from a previous dialog.
+- fix(audio): keep the connected playback device when Android reports an unknown route
+  - Check for a public device getter on Android 10 and 11. Keep the existing fallback on Android 8 and 9.
+  - AudioOutputManager keeps confirmed speaker and wired routes ahead of playback information and avoids replacing a connected DAC with a guess.
+
+Other:
+- chore(deps): align build constraints and expand dependency update coverage
+  - Select the Guava JVM variant for build tools and the Android variant for the app. Align library catalogs and verify extractor compatibility.
+  - Track local actions, submodules and Python requirements in Dependabot. Keep preview dependencies separate from the Android build.
+- chore(security): direct vulnerability reports to a private channel
+  - Replace the public security issue form with a link to GitHub private reporting. Verify the reporting links and update schedules for Mobile and the libraries.
+  - Recheck the affected maintenance decisions without raising complexity limits.
