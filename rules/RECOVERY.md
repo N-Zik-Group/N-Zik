@@ -1,15 +1,15 @@
 # Error Recovery & Rollback Rules
 
-**Version:** 1.6.0 | **Last updated:** 2026-12-03
+**Version:** 1.6.1 | **Last updated:** 2026-12-30
 
-**HALT semantics (applies to every HALT in every rule file):** HALT = stop ALL autonomous work (no edits, no builds, no commits, no skills). Present the required report, then wait for an explicit user instruction before resuming. The only exception is when the HALT rule itself prescribes follow-up actions — run them, then HALT again.
+**HALT semantics (applies to every HALT in every rule file):** HALT = stop ALL autonomous work (no edits, no builds, no commits, no skills). Present the required report, then wait for an explicit user instruction before resuming. The only exception is when the HALT rule itself prescribes follow-up actions - run them, then HALT again.
 
 ## Build Failure Recovery
 
 1. Read error messages carefully
 2. Fix the first error (often cascading)
 3. Rebuild
-4. **HALT after 3 failed attempts** — report to user with full error log
+4. **HALT after 3 failed attempts** - report to user with full error log
 
 ```
 BUILD FAILURE ESCALATION:
@@ -22,10 +22,10 @@ Attempt 3 → HALT → Report to user with error log
 
 If a BMAD skill fails or gets stuck:
 
-1. **Skill not found** → Search the IDE-specific skills directory for the user's IDE (see `rules/BMAD-TOOLS.md` table — most IDEs use `{project-root}/.agents/skills/`). Remember: `{project-root}` is the parent of `N-Zik/` where `_bmad/` and `.agents/` live.
+1. **Skill not found** → Search the IDE-specific skills directory for the user's IDE (see `rules/BMAD-TOOLS.md` table - most IDEs use `{project-root}/.agents/skills/`). Remember: `{project-root}` is the parent of `N-Zik/` where `_bmad/` and `.agents/` live.
 2. If still not found, HALT and report the missing entry point. Use the installed `bmad` setup flow to diagnose installation and offer its supported repair; do not invent installer commands or reinstall automatically.
 3. **SKILL.md malformed**: HALT and report the error. Use `bmad` to diagnose the installation; use `bmad-toolsmith` only for an explicitly requested skill repair.
-4. **Skill execution error** → HALT, report the error, then ask the user via question tool: (1) retry the skill, (2) switch to `bmad-build` (implementation tasks only — user's explicit choice), (3) stop. Never switch skills without the user's answer.
+4. **Skill execution error** → HALT, report the error, then ask the user via question tool: (1) retry the skill, (2) switch to `bmad-build` (implementation tasks only - user's explicit choice), (3) stop. Never switch skills without the user's answer.
 5. **Agent stuck in loop** → HALT after 5 iterations, ask user
 
 ## Database Migration Failure
@@ -38,7 +38,7 @@ If a BMAD skill fails or gets stuck:
 
 ```
 MIGRATION FAILURE:
-1. HALT — stop all DB operations
+1. HALT - stop all DB operations
 2. Log the exact error
 3. Report to user
 4. If data corruption suspected → do NOT touch DB
@@ -61,7 +61,7 @@ Symptom: Gradle sync or build fails before compilation with unresolved module er
 2. Rebuild
 3. If a submodule pointer itself changed unexpectedly (not by the user) → HALT, report to user
 
-> **Config caveat:** `.git/config` carries a stale `[submodule "discord"]` section that no longer exists in `.gitmodules` — `git submodule` output will show it; ignore it and do NOT delete or act on it without explicit instruction. (The former `upstream` remote was removed at the user's request. If it reappears, ask before acting.)
+> **Config caveat:** `.git/config` carries a stale `[submodule "discord"]` section that no longer exists in `.gitmodules` - `git submodule` output will show it; ignore it and do NOT delete or act on it without explicit instruction. (The former `upstream` remote was removed at the user's request. If it reappears, ask before acting.)
 
 ## Known Flaky Tests
 
@@ -103,14 +103,14 @@ If `./gradlew` fails or is corrupted:
 If you notice yourself repeating the same action:
 
 1. Stop immediately
-2. Count iterations — HALT at 5
+2. Count iterations - HALT at 5
 3. Report to user: "I'm stuck in a loop doing [X]. Please advise."
 4. Wait for user input before continuing
 
 ## General Rollback
 
-- `git log --oneline -5` — find safe rollback point
-- **Reflog caveat:** this repo's reflog is dense with historical `reset`/`amend`/`rebase` churn (hundreds of entries, loose subjects like "temporary push") — use `git log` for rollback targets, not the reflog, unless the user asks specifically about a recent reset
-- `git reset --soft HEAD~1` — undo last commit but keep changes staged (only if not pushed)
+- `git log --oneline -5` - find safe rollback point
+- **Reflog caveat:** this repo's reflog is dense with historical `reset`/`amend`/`rebase` churn (hundreds of entries, loose subjects like "temporary push") - use `git log` for rollback targets, not the reflog, unless the user asks specifically about a recent reset
+- `git reset --soft HEAD~1` - undo last commit but keep changes staged (only if not pushed)
 - **NEVER** force push without explicit user instruction
 - **NEVER** delete committed history

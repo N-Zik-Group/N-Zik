@@ -1,7 +1,7 @@
 # Changelog Convention (N-Zik)
 
 To maintain a clean and consistent project history, for the 'Done.txt' file:
-each entry must be detailed — one-line summaries are not enough. Follow the format below.
+each entry must be detailed - one-line summaries are not enough. Follow the format below.
 
 ---
 
@@ -47,7 +47,7 @@ For any new feature, screen, or capability added to the application.
 Added:
 - feat(visualizer): add adjustable line thickness (issue https://github.com/N-Zik-Group/N-Zik/issues/588)
   - New `lineThicknessKey` preference, exposed in the Visualizer settings menu via `EnumSettingEntry`
-  - Range 1–5dp, default 2dp, applied live in `AudioWavePill`
+  - Range 1-5dp, default 2dp, applied live in `AudioWavePill`
   - Persisted in DataStore alongside existing visualizer prefs
 ```
 

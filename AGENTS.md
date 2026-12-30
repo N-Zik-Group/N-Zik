@@ -1,6 +1,6 @@
-# AGENTS.md — NZik
+# AGENTS.md - NZik
 
-**Version:** 1.20.1 | **Last updated:** 2026-12-21
+**Version:** 1.20.2 | **Last updated:** 2026-12-30
 
 **MANDATORY: Read this file + rules/*.md before any task.**
 
@@ -21,11 +21,11 @@
 - Dispatch coroutines on `NzikDispatchers` named dispatchers only (`UI`, `PLAYBACK`, `VISUALIZER`, `MEDIA`, `DATA` + Room executors); fire-and-forget scopes via `NzikDispatchers.fireAndForget()` (see rules/CODE.md "Coroutines & Dispatchers")
 - Use version catalog refs (`libs.versions.toml`)
 - Verify build passes after changes (`./gradlew :ComposeN-Zik:assembleDebug`)
-- New features/bug fixes include at least one test (minimum bar, not a quota — volume bar + run strategy in rules/BUILD.md "Testing")
-- Show evidence (diffs, test output) — never just claim "done"
-- Use the question tool's choice mechanism ONLY for a genuine closed set of options; when waiting for a specific value or free-form input, ask an OPEN question — never a fake "reply / custom" option that just loops the same prompt (see rules/WORKFLOW.md "Question Tool — Choices vs. Open Answers")
-- Keep AGENTS.md + `rules/` lean and current as the project evolves — see "Rules Maintenance & Evolution"
-- Use sub-agents by default for substantial, separable work; prioritize fresh, focused contexts and reuse only when useful and still light — see "Sub-agents & Context"
+- New features/bug fixes include at least one test (minimum bar, not a quota - volume bar + run strategy in rules/BUILD.md "Testing")
+- Show evidence (diffs, test output) - never just claim "done"
+- Use the question tool's choice mechanism ONLY for a genuine closed set of options; when waiting for a specific value or free-form input, ask an OPEN question - never a fake "reply / custom" option that just loops the same prompt (see rules/WORKFLOW.md "Question Tool - Choices vs. Open Answers")
+- Keep AGENTS.md + `rules/` lean and current as the project evolves - see "Rules Maintenance & Evolution"
+- Use sub-agents by default for substantial, separable work; prioritize fresh, focused contexts and reuse only when useful and still light - see "Sub-agents & Context"
 - Match user's language for communication
 - Code comments & commits in English
 - Removing a source key requires removing it from the corresponding localized XML files too (a dead key left in a locale degrades translator context; Crowdin then drops it from its side) - see rules/CODE.md "Translations"
@@ -41,7 +41,7 @@
 - Database schema changes (NEVER edit without explicit instruction)
 - Adding new dependencies not in `libs.versions.toml`
 - Committing code (NEVER without human testing + approval)
-- Commit mode at end of workflow: (1) Bump+commit = bump version + write fastlane/Updater changelogs + empty Done.txt, (2) Done+commit = Done.txt only, (3) Wait = nothing — ASK before editing ANY file (see rules/WORKFLOW.md Step 8d)
+- Commit mode at end of workflow: (1) Bump+commit = bump version + write fastlane/Updater changelogs + empty Done.txt, (2) Done+commit = Done.txt only, (3) Wait = nothing - ASK before editing ANY file (see rules/WORKFLOW.md Step 8d)
 - Which IDE/tool to use when the active environment is unknown (ask one at a time; see BMAD-TOOLS.md)
 
 ## 🚫 Never Do
@@ -49,10 +49,10 @@
 - Edit translation values by hand (source: `ComposeN-Zik/src/androidMain/localization/source/`). Structural migration without value changes and removal of deleted source keys are allowed in the corresponding localized XML files (a dead key in a locale degrades translator context) - see rules/CODE.md "Translations"
 - Write code before the selected BMad workflow reaches its implementation phase and the user approves the plan (Step 4)
 - Skip BMAD workflow steps
-- Skip the Step 8b code-review gate, or edit `fastlane/`/`Updater/`/`Done.txt` before the user chose a commit mode (Step 8d) — exception: doc-only edits (rules/WORKFLOW.md "Doc-Only Exception") follow their own commit-approval flow and are NOT subject to the Step 8d mode question
+- Skip the Step 8b code-review gate, or edit `fastlane/`/`Updater/`/`Done.txt` before the user chose a commit mode (Step 8d) - exception: doc-only edits (rules/WORKFLOW.md "Doc-Only Exception") follow their own commit-approval flow and are NOT subject to the Step 8d mode question
 - Commit without human approval
-- Use `GlobalScope`, `collectAsState()` (use `collectAsStateWithLifecycle()`) — and `runBlocking` WITHOUT a justification comment: a `runBlocking` is allowed when a synchronous API forces it (existing example: ExoPlayer sync APIs in `StreamResolver`), but every usage — new or pre-existing — must carry a comment explaining why
-- Introduce new raw `Dispatchers.IO`/`Dispatchers.Default`/`Dispatchers.Main` usages in app code (use `NzikDispatchers`), use a bare `Job()` for fire-and-forget/process-lifetime scopes (use `SupervisorJob` via `NzikDispatchers.fireAndForget()`), or `shutdown()`/close `NzikDispatchers` executors (process-lifetime, daemon threads — see rules/CODE.md "Coroutines & Dispatchers")
+- Use `GlobalScope`, `collectAsState()` (use `collectAsStateWithLifecycle()`) - and `runBlocking` WITHOUT a justification comment: a `runBlocking` is allowed when a synchronous API forces it (existing example: ExoPlayer sync APIs in `StreamResolver`), but every usage - new or pre-existing - must carry a comment explaining why
+- Introduce new raw `Dispatchers.IO`/`Dispatchers.Default`/`Dispatchers.Main` usages in app code (use `NzikDispatchers`), use a bare `Job()` for fire-and-forget/process-lifetime scopes (use `SupervisorJob` via `NzikDispatchers.fireAndForget()`), or `shutdown()`/close `NzikDispatchers` executors (process-lifetime, daemon threads - see rules/CODE.md "Coroutines & Dispatchers")
 - Use `!!` operator unless justified with comment explaining why
 - Edit `_bmad/` internals manually
 - Force push or delete committed history
@@ -89,15 +89,15 @@ N-Zik/                     ← git repo root (run gradlew/git from here)
 │   ├── androidMain/kotlin/app/n_zik/android/data/metadata/  MediaPrefixes.kt and PropUtils.kt
 │   ├── main/                  res (drawables, mipmap) + proto/listentogether.proto (protobuf source set for Listen Together)
 │   ├── test/                  Tests
-│   └── debug/                 Per-buildType source set — `debug` holds its own AndroidManifest.xml (the Compose test-harness activity); the other build types have no source set dir (see rules/BUILD.md)
-├── extensions/              API Gradle modules (innertube → module `:oldtube`, kugou, lrclib, musicbrainz, lastfm — module names in `settings.gradle.kts`); `piped/` removed entirely (v75)
-├── modules/                 Feature submodules — `betterlyrics`, `discordrpc`, `nextvisualizer` are **git submodules**: after a fresh clone run `git submodule update --init --recursive` or Gradle sync fails
+│   └── debug/                 Per-buildType source set - `debug` holds its own AndroidManifest.xml (the Compose test-harness activity); the other build types have no source set dir (see rules/BUILD.md)
+├── extensions/              API Gradle modules (innertube → module `:oldtube`, kugou, lrclib, musicbrainz, lastfm - module names in `settings.gradle.kts`); `piped/` removed entirely (v75)
+├── modules/                 Feature submodules - `betterlyrics`, `discordrpc`, `nextvisualizer` are **git submodules**: after a fresh clone run `git submodule update --init --recursive` or Gradle sync fails
 ├── gradle/libs.versions.toml  Version catalog
-├── assets/notes/              Done.txt + Changelog_Template.txt + TODO.txt (repo-root working files — NOT an Android assets source set)
+├── assets/notes/              Done.txt + Changelog_Template.txt + TODO.txt (repo-root working files - NOT an Android assets source set)
 ├── fastlane/                  Crowdin listing sources in source/, store exports in metadata/android/<locale>/, release changelogs in metadata/android/en-US/changelogs/
 ├── Updater/                   Released changelogs by versionCode in `Updater/changelogs/` (auto-updater)
 ├── opencode.json + .devin/wiki.json   Tracked agent-tooling config (not app code)
-└── (WORKSPACE ROOT, one level above N-Zik/: `docs/` reference projects, Reference READ-ONLY · `N-Zik-Website/` separate project — NOT part of this repo)
+└── (WORKSPACE ROOT, one level above N-Zik/: `docs/` reference projects, Reference READ-ONLY · `N-Zik-Website/` separate project - NOT part of this repo)
 ```
 
 | What         | Where                                      |
@@ -127,9 +127,9 @@ N-Zik/                     ← git repo root (run gradlew/git from here)
 
 > **Build types:** 10 types (`debug`, `release64`, `release32`, `minified64`, `minified32`, `beta64`, `beta32`, `foss`, `dev64`, `dev32`) - `release` is disabled, so `assembleRelease` does NOT exist. No build bundles FFmpeg; it ships as a downloadable extension module (the `app.n_zik.android.integration.downloadable` system, Extensions page in Settings). ABI: `64` types ship only arm64-v8a + x86_64, `32` types only armeabi-v7a + x86, `foss` + `debug` are universal; `foss` also gets a `.foss` applicationId + no auto-update, `dev` builds get a dated version-name suffix - see rules/BUILD.md "Build Types".
 
-> **Windows:** run `gradlew.bat …` from the repo root `N-Zik/` (e.g. `gradlew.bat :ComposeN-Zik:assembleDebug`). The parent workspace has its own Git history and hosts `_bmad/` — all `git` and `gradlew` commands run from `N-Zik/`.
+> **Windows:** run `gradlew.bat …` from the repo root `N-Zik/` (e.g. `gradlew.bat :ComposeN-Zik:assembleDebug`). The parent workspace has its own Git history and hosts `_bmad/` - all `git` and `gradlew` commands run from `N-Zik/`.
 
-> **Parallel work (worktrees):** when a new task starts while `N-Zik/` holds in-progress (uncommitted) work, do NOT work in the dirty tree — propose a git worktree per rules/BUILD.md "Git Worktrees — Parallel Work": a DETACHED worktree on `origin/main` (no feature branch — work commits straight on main, then push `HEAD:main` after approval); a code task's setup = the README fresh clone (submodules + `release_notes.txt`).
+> **Parallel work (worktrees):** when a new task starts while `N-Zik/` holds in-progress (uncommitted) work, do NOT work in the dirty tree - propose a git worktree per rules/BUILD.md "Git Worktrees - Parallel Work": a DETACHED worktree on `origin/main` (no feature branch - work commits straight on main, then push `HEAD:main` after approval); a code task's setup = the README fresh clone (submodules + `release_notes.txt`).
 >
 > **Worktree location:** create every new N-Zik task worktree under `{project-root}/worktrees/n-zik/<task-id>/`.
 >
@@ -141,7 +141,7 @@ HALT after 3 failed build attempts → report with full error log.
 
 ---
 
-## Sub-agents & Context — avoid compaction
+## Sub-agents & Context - avoid compaction
 
 Context control takes priority over agent reuse. Delegate substantial, separable work by default; keep the main conversation focused on decisions and integration.
 
@@ -187,11 +187,11 @@ Context control takes priority over agent reuse. Delegate substantial, separable
 
 ## Rules Maintenance & Evolution
 
-These files (AGENTS.md + `rules/`) are a **living document** — they evolve with the project. Keep them lean and current, not a one-off spec frozen at setup.
+These files (AGENTS.md + `rules/`) are a **living document** - they evolve with the project. Keep them lean and current, not a one-off spec frozen at setup.
 
 - **Match reality.** When the codebase changes, update the rules to describe the state it is in *now*: a screen or feature lands, a tool is added (ktlint, a new build variant), the legacy→`app.n_zik.android.*` migration reaches a milestone, a convention is fixed, a build type changes.
 - **Lean & project-specific.** Short, actionable rules over prose. Add a generic explanation ONLY when it is necessary or logically required (e.g. *why* `NzikDispatchers` is the single threading source of truth). Cut "best-practice 101" that adds nothing project-specific.
-- **Delete, don't stack.** When a rule is superseded or completed (e.g. a "to be introduced" note once the tool exists; a "known flaky test" note once the test is fixed), rewrite or remove it — never leave stale notes piling up.
+- **Delete, don't stack.** When a rule is superseded or completed (e.g. a "to be introduced" note once the tool exists; a "known flaky test" note once the test is fixed), rewrite or remove it - never leave stale notes piling up.
 - **Bump on change.** Editing any of these files → bump its `Version` and `Last updated` (patch = wording, minor = new rule/section, major = restructure).
-- **Doc-only.** Rule edits follow the "Doc-Only Exception" flow (show the diff, ask before commit) — the BMAD code workflow does not apply to rule edits.
+- **Doc-only.** Rule edits follow the "Doc-Only Exception" flow (show the diff, ask before commit) - the BMAD code workflow does not apply to rule edits.
 - **When to update:** migration state changes · a tool/framework is added or configured · file layout changes · a security/config decision is made · a recurring mistake is found (turn it into a rule).
