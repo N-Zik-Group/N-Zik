@@ -37,6 +37,16 @@
 
 [![Launched on DevGlobe](https://devglobe.app/badges/launched-on-devglobe-dark.svg)](https://devglobe.app/projects/n-zik?utm_source=badge&utm_medium=embed)
 
+  <p align="center">
+    <a href="assets/stats/compatibility.json"><img src="assets/stats/badges/mobile-release.svg" alt="Minimum Android version and API for the stable N-Zik release" /></a>
+    <a href="assets/stats/compatibility.json"><img src="assets/stats/badges/mobile-release-target.svg" alt="Android target SDK for the stable release" /></a>
+    <a href="assets/stats/compatibility.json"><img src="assets/stats/badges/mobile-release-max.svg" alt="Declared maximum Android API for the stable release" /></a>
+    <a href="gradle/libs.versions.toml"><img src="assets/stats/badges/mobile-main.svg" alt="Minimum Android version and API for N-Zik main" /></a>
+    <a href="gradle/libs.versions.toml"><img src="assets/stats/badges/mobile-main-target.svg" alt="Android target SDK for main" /></a>
+    <a href="ComposeN-Zik/build.gradle.kts"><img src="assets/stats/badges/mobile-main-max.svg" alt="Declared maximum Android API for main" /></a>
+    <a href="ComposeN-Zik/build.gradle.kts"><img src="assets/stats/badges/mobile-stack.svg" alt="N-Zik Android development stack" /></a>
+  </p>
+
   [![License: GPL v3](https://img.shields.io/github/license/N-Zik-Group/N-Zik?style=flat&color=blue)](https://www.gnu.org/licenses/gpl-3.0)
   [![CodeFactor](https://img.shields.io/codefactor/grade/github/N-Zik-Group/N-Zik?style=flat&label=CodeFactor)](https://www.codefactor.io/repository/github/n-zik-group/n-zik)
 
@@ -70,7 +80,7 @@
 
 ## 📦 Available Builds
 
-Starting with the next update, N-Zik requires **Android 8.0 (Oreo, API 26) or later**. Devices running Android 7 can keep their installed version.
+Check the minimum Android version for the [stable release](assets/stats/compatibility.json) or [main](gradle/libs.versions.toml) before installing. The target SDK describes platform behavior. A separate maximum API, when declared, limits installation.
 
 > **Upgrading from a build with the previous Android component names?** You may need to remove existing N-Zik widgets and add them again from your home screen. Background jobs scheduled before the update may fail because Android can no longer find the old worker classes.
 
