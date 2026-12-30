@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test
 
 /**
  * Tests [profileStepInitialAction]: the profile step auto-skips when the import step
- * settled the clone's identity — restored profiles (the state file carries the list,
+ * settled the clone's identity - restored profiles (the state file carries the list,
  * whatever the base's own name) or a custom base name restored by the import. A
  * database-only import restores no profile and leaves the base unnamed, so the step
  * is shown to name the base clone.

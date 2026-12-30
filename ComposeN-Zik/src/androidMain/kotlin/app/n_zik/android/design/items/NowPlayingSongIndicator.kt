@@ -18,7 +18,7 @@ import app.n_zik.android.design.styling.onOverlay
 @Composable
 fun NowPlayingSongIndicator (
     mediaId: String,
-    // Player (not ExoPlayer): the guarded Listen Together facade is a plain Player — this
+    // Player (not ExoPlayer): the guarded Listen Together facade is a plain Player - this
     // indicator only reads currentMediaItem (spec-listen-together-guest-lock-hardening).
     player: Player?,
     containerSize: Dp = Dimensions.thumbnails.song

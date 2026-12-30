@@ -35,7 +35,7 @@ class PositionLock(
     override val menuToggleState: Boolean get() = isLocked()
 
     // Guest lock (spec-listen-together-guest-lock-hardening): the reorder lock ("cadena") is a
-    // host-owned stateful control — a locked guest sees it grayed (disabled) and can never toggle
+    // host-owned stateful control - a locked guest sees it grayed (disabled) and can never toggle
 
     // it. The queue keeps it forced-on while locked (see Queue.kt).
     override val isEnabled: Boolean
@@ -44,7 +44,7 @@ class PositionLock(
     fun isLocked(): Boolean = isFirstIcon
 
     override fun onShortClick() {
-        // Guest lock: the reorder lock cannot be toggled by a guest (defense in depth — the
+        // Guest lock: the reorder lock cannot be toggled by a guest (defense in depth - the
         // toolbar button is already disabled via [isEnabled]).
         if( listenTogetherGuestLock.value ) return
         if( !isFirstColor )

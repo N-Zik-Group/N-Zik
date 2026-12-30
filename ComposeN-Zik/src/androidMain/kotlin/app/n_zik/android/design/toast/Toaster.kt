@@ -81,7 +81,7 @@ object Toaster {
         background: Int,
         foreground: Int
     ) {
-        // Spec pc-ui-parity-audit-fixes, decision 7 (2026-10-10): explicit exception to the legacy rule — every phone toast reaches the PC bridge
+        // Spec pc-ui-parity-audit-fixes, decision 7 (2026-10-10): explicit exception to the legacy rule - every phone toast reaches the PC bridge
         app.n_zik.android.design.toast.ToastRelay.onLegacyToast( message, type.name )
         NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
             // Explicitly approved legacy hook: the modern host accepts only visible Glass toasts.

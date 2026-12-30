@@ -19,8 +19,8 @@ import app.n_zik.android.feature.player.components.sheet.dismissedAnchor
 
 /**
  * Pins the [flingWouldDismiss] mirror against the real [PlayerSheetState.performFling] dismiss
- * decision (review finding: the mirror is a hand-rolled copy of the thresholds — 250 / -100 /
- * the 0.80f pulled-position band — and nothing verified it did not diverge silently, which
+ * decision (review finding: the mirror is a hand-rolled copy of the thresholds - 250 / -100 /
+ * the 0.80f pulled-position band - and nothing verified it did not diverge silently, which
  * would turn a locked guest's genuine dismiss attempt into a silent spring-back without the
  * "The host controls playback" toast, or fire the toast on a gesture that would not dismiss).
  *

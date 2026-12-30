@@ -109,11 +109,11 @@ fun VerticalAppBrand(
 /**
  * Collapse decision for the header title row: the sliding extras (title text + badges)
  * must slide behind the logo when the width actually available to the row is below its
- * ideal (full) width by more than [tolerancePx] — the boundary jitter that must NOT
+ * ideal (full) width by more than [tolerancePx] - the boundary jitter that must NOT
  * trigger a collapse, in px.
  *
  * @param availablePx width available to the row from the parent, in px (very large when unconstrained)
- * @param idealPx ideal (full) width of the row — logo + sliding extras — in px; 0 = not measured yet
+ * @param idealPx ideal (full) width of the row - logo + sliding extras - in px; 0 = not measured yet
  * @return true when the sliding extras should collapse behind the logo
  */
 internal fun shouldCollapseTitle(availablePx: Int, idealPx: Int, tolerancePx: Int): Boolean {
@@ -122,7 +122,7 @@ internal fun shouldCollapseTitle(availablePx: Int, idealPx: Int, tolerancePx: In
 }
 
 /**
- * The app header's title row — the always-visible app logo plus the sliding extras
+ * The app header's title row - the always-visible app logo plus the sliding extras
  * ("N-Zik" text, parental-control shield, debug badge) that collapse
  * behind the logo when the header runs out of horizontal space, and the full-offline
  * airplane badge ([OfflineModeBadge]), which rides outside the clipped box as a
@@ -138,7 +138,7 @@ internal fun shouldCollapseTitle(availablePx: Int, idealPx: Int, tolerancePx: In
  * @param navController Navigation controller (home navigation from the title text, logo
  * easter eggs)
  * @param context Context for the logo easter-egg toasts
- * @param modifier Outer modifier — pass `weight(1f)` so the parent row gives this row
+ * @param modifier Outer modifier - pass `weight(1f)` so the parent row gives this row
  * the full remaining width (fill), which is what the collapse decision measures
  */
 @Composable
@@ -153,18 +153,18 @@ fun CollapsingAppTitle(
     // Width actually available to this row from the parent. Deliberately NOT the measured
     // row width: while the extras animate, the measured width would track the animation
 //
-    // itself and deadlock the re-expansion — the available space is what decides.
+    // itself and deadlock the re-expansion - the available space is what decides.
     val availablePx = remember { mutableIntStateOf(0) }
 
     val offlineMode by OfflineMode.rememberEnabled()
-    // True while the badge is composed — includes the exit animation, when the mode
+    // True while the badge is composed - includes the exit animation, when the mode
     // flag is already off but the badge still occupies its 23dp slot in the row.
     var badgePresent by remember { mutableStateOf(false) }
 
     val collapsed = shouldCollapseTitle(
         availablePx = availablePx.intValue,
         idealPx = logoPx.intValue + idealExtrasPx.intValue +
-            // the badge is a layout child of this row while present — its slot counts
+            // the badge is a layout child of this row while present - its slot counts
             // in the row's full width need (when it collapses it retracts next to the
             // logo instead of sliding behind it)
             if (offlineMode || badgePresent) with(density) { OFFLINE_BADGE_TOTAL_WIDTH_DP.toPx().toInt() } else 0,
@@ -251,7 +251,7 @@ fun CollapsingAppTitle(
 }
 
 /**
- * The sliding part of the header title row — everything after the logo: the "N-Zik"
+ * The sliding part of the header title row - everything after the logo: the "N-Zik"
  * text, the parental-control shield (when active) and the debug
  * badge. Composed at its ideal (natural) width at all times; the parent [Box] clips
  * and slides it.

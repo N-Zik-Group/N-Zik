@@ -27,7 +27,7 @@ internal data class GroupLine(
     val status: String,
 )
 
-/** The expansion lines of the artist-link-cleanup row: one line per removed link (song title + removed artist name), mirroring the dedup group lines — so the five Database rows share the same "summary on top, detail list underneath" shape when opened or closed. */
+/** The expansion lines of the artist-link-cleanup row: one line per removed link (song title + removed artist name), mirroring the dedup group lines - so the five Database rows share the same "summary on top, detail list underneath" shape when opened or closed. */
 internal fun dbCleanupLines(state: MaintenanceDbCleanupState?): List<GroupLine> =
     state?.removedLinks?.map { link -> GroupLine(cleanPrefix(link.songTitle), cleanPrefix(link.artistName.orEmpty())) }
         ?: emptyList()
@@ -48,7 +48,7 @@ internal data class PassStatusPart(
 /**
  * The trailing status cell of a boot-pass row: one part per NON-ZERO STATE of the
  * last run ("N item(s) cleaned" / "N item(s) skipped" / "N item(s) deferred"), joined
- * by " · " by [passStatusText] — every state that happened is shown, none hidden behind
+ * by " · " by [passStatusText] - every state that happened is shown, none hidden behind
  * a single word; the per-reason / per-item breakdown lives in the expansion (user
  * decision 2026-10-23). Shared by the sheet's chevron row and the settings card's pass
  * table so the two can never drift.
@@ -65,7 +65,7 @@ internal data class PassStatus(
     }
 }
 
-/** The trailing status of the "Same-name artist dedup" boot-pass row: one part per non-zero state — cleaned (the groups actually resolved, primary plus song-fallback) / skipped / deferred — the expansion lines name each group with its reason, the fixed "No data" / "Nothing to clean" parts otherwise. */
+/** The trailing status of the "Same-name artist dedup" boot-pass row: one part per non-zero state - cleaned (the groups actually resolved, primary plus song-fallback) / skipped / deferred - the expansion lines name each group with its reason, the fixed "No data" / "Nothing to clean" parts otherwise. */
 internal fun dedupStatusRes(state: MaintenanceDedupState?): PassStatus =
     when {
         state == null -> PassStatus.NoData
@@ -79,7 +79,7 @@ internal fun dedupStatusRes(state: MaintenanceDedupState?): PassStatus =
         }
     }
 
-/** The trailing status of the "Name convergence" boot-pass row: one part per non-zero state — cleaned (the copies actually rewritten) / skipped (all per-reason skips combined — the expansion lines break them down by reason), the fixed "No data" / "Nothing to clean" parts otherwise. */
+/** The trailing status of the "Name convergence" boot-pass row: one part per non-zero state - cleaned (the copies actually rewritten) / skipped (all per-reason skips combined - the expansion lines break them down by reason), the fixed "No data" / "Nothing to clean" parts otherwise. */
 internal fun convergenceStatusRes(state: MaintenanceConvergenceState?): PassStatus =
     when {
         state == null -> PassStatus.NoData
@@ -91,7 +91,7 @@ internal fun convergenceStatusRes(state: MaintenanceConvergenceState?): PassStat
         }
     }
 
-/** The trailing status of the "Artist link cleanup" boot-pass row: the single "N item(s) cleaned" part on a removing run, the fixed "No data" / "Nothing to clean" parts otherwise (removal-only pass — no skip notion). */
+/** The trailing status of the "Artist link cleanup" boot-pass row: the single "N item(s) cleaned" part on a removing run, the fixed "No data" / "Nothing to clean" parts otherwise (removal-only pass - no skip notion). */
 internal fun dbCleanupStatusRes(state: MaintenanceDbCleanupState?): PassStatus =
     when {
         state == null -> PassStatus.NoData
@@ -111,7 +111,7 @@ internal fun downloadRevalidationEmptyRes(state: MaintenanceDownloadRevalidation
     else -> R.string.maintenance_pass_clean to null
 }
 
-/** The trailing status of the "Download re-validation" boot-pass row: the single "N item(s) cleaned" part on a removing run, the fixed "No data" / "Nothing to clean" parts otherwise (removal-only pass — no skip notion). */
+/** The trailing status of the "Download re-validation" boot-pass row: the single "N item(s) cleaned" part on a removing run, the fixed "No data" / "Nothing to clean" parts otherwise (removal-only pass - no skip notion). */
 internal fun downloadRevalidationStatusRes(state: MaintenanceDownloadRevalidationState?): PassStatus =
     when {
         state == null -> PassStatus.NoData
@@ -119,7 +119,7 @@ internal fun downloadRevalidationStatusRes(state: MaintenanceDownloadRevalidatio
         else -> PassStatus.NothingToClean
     }
 
-/** The expansion lines of the "Download self-heal" row: the single healed track (title + mediaId); the startup clean run (empty mediaId) has no lines — the expanded row shows the clean sentence instead (see [downloadSelfHealStatusRes]). */
+/** The expansion lines of the "Download self-heal" row: the single healed track (title + mediaId); the startup clean run (empty mediaId) has no lines - the expanded row shows the clean sentence instead (see [downloadSelfHealStatusRes]). */
 internal fun downloadSelfHealLines(state: MaintenanceDownloadSelfHealState?): List<GroupLine> =
     state?.takeIf { it.mediaId.isNotEmpty() }?.let { listOf(GroupLine(cleanPrefix(it.title), it.mediaId)) }
         ?: emptyList()
@@ -132,7 +132,7 @@ internal fun downloadSelfHealStatusRes(state: MaintenanceDownloadSelfHealState?)
         else -> PassStatus(listOf(PassStatusPart(R.string.maintenance_pass_cleaned, 1)))
     }
 
-/** Resolves a pass status cell to its display text (the parts joined by " · ") — the single formatting point shared by the sheet's chevron rows, the card's table and the expansions' top summary line. */
+/** Resolves a pass status cell to its display text (the parts joined by " · ") - the single formatting point shared by the sheet's chevron rows, the card's table and the expansions' top summary line. */
 @Composable
 internal fun passStatusText(status: PassStatus): String {
     val texts = ArrayList<String>(status.parts.size)
@@ -153,7 +153,7 @@ internal fun maintenanceCount(resId: Int, count: Int): String = when (resId) {
     else -> stringResource(resId, count)
 }
 
-/** Whether a pass status carries at least one state part (a non-null counter) — the fixed "No data" / "Nothing to clean" sentences carry none. The expanded rows use it to decide whether to repeat the status as their top summary line: a fixed sentence is already what the expansion shows, so it is never repeated on top of it. */
+/** Whether a pass status carries at least one state part (a non-null counter) - the fixed "No data" / "Nothing to clean" sentences carry none. The expanded rows use it to decide whether to repeat the status as their top summary line: a fixed sentence is already what the expansion shows, so it is never repeated on top of it. */
 internal fun passHasState(status: PassStatus): Boolean =
     status.parts.any { it.count != null }
 
@@ -166,7 +166,7 @@ internal data class ConvergenceLine(
 /**
  * The expanded convergence detail lines, one per NON-ZERO sweep counter, in the
  * [ConvergenceSummary] field order (copies rewritten first, then the per-reason
- * skips) — the per-reason breakdown of the status, which the sheet's expansion repeats
+ * skips) - the per-reason breakdown of the status, which the sheet's expansion repeats
  * on one line on top (the state totals' only home). A null summary (no readable state)
  * answers the shared "No data" line; an all-zero summary the shared clean line.
  */

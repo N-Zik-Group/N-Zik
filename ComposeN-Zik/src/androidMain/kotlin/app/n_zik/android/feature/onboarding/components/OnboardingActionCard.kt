@@ -47,7 +47,7 @@ internal const val ONBOARDING_ACTION_LABEL_MAX_WIDTH_DP = 104
  *
  * Single line, capped at [ONBOARDING_ACTION_LABEL_MAX_WIDTH_DP]: a longer label (small
  * screen, enlarged font, long translation) scrolls in a marquee, honoring the global
- * "disable scrolling text" setting, which falls back to ellipsis — the same convention
+ * "disable scrolling text" setting, which falls back to ellipsis - the same convention
  * as the header badges ([app.n_zik.android.design.header.HeaderBadgeBox]).
  */
 @Composable
@@ -66,7 +66,7 @@ internal fun OnboardingActionLabel(text: String) {
 }
 
 /**
- * Shared onboarding card: icon, title, description and an optional trailing action — the
+ * Shared onboarding card: icon, title, description and an optional trailing action - the
  * same pattern behind every onboarding step (permissions, restore, profile, accounts).
  *
  * Overflow-safe by design (small screens / enlarged system font): the title is a single

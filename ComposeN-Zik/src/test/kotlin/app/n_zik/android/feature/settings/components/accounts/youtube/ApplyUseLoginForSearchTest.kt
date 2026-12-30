@@ -17,7 +17,7 @@ import app.n_zik.innertube.Innertube
 
 /**
  * Startup restoration of [Innertube.useLoginForSearch] by [applyUseLoginForSearch]
- * (called from `MainApplication.onCreate`, next to the `useLoginForBrowse` restore —
+ * (called from `MainApplication.onCreate`, next to the `useLoginForBrowse` restore -
  * the call-site wiring itself is fixed by [StartupSearchRestoreWiringTest]):
  *
  * - a persisted OFF is restored as OFF (matrix line "app restart");

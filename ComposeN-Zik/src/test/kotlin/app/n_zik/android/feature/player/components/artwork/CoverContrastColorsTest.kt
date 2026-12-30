@@ -15,8 +15,8 @@ import org.robolectric.annotation.Config
 /**
  * Pins the pure contrast helpers of spec-achromatic-ramp-luminance-cap (2026-09-28):
  * [textOutlineColor] (halo keyed on the effective tone), [monochromeControlsColor] (the
- * effective palette's text), [placeholderCompositeBase] (the placeholder composite base) and —
- * loopback 2, EC-1 — [m3eRecapRestoredDynamicPalette] (the one-shot re-cap of a restored
+ * effective palette's text), [placeholderCompositeBase] (the placeholder composite base) and -
+ * loopback 2, EC-1 - [m3eRecapRestoredDynamicPalette] (the one-shot re-cap of a restored
  * dynamic palette, which the Saver `ColorPalette.Companion` rebuilds through the legacy
  * non-capped `dynamicColorPaletteOf`).
  *

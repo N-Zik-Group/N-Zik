@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import java.nio.file.Files
 
-/** Tests the import-target list behind the "Import into which profile?" dialog (the per-profile import flow): the base profile is always present (first, with the app default name), local profiles keep their resolved display names, the active profile is marked, and every imported profile that does not exist locally yet (a single file tag, or several profiles carried by an all-import's state file) is offered as its own "from the file" row — an untagged file or an imported profile that matches a local one never adds a row. */
+/** Tests the import-target list behind the "Import into which profile?" dialog (the per-profile import flow): the base profile is always present (first, with the app default name), local profiles keep their resolved display names, the active profile is marked, and every imported profile that does not exist locally yet (a single file tag, or several profiles carried by an all-import's state file) is offered as its own "from the file" row - an untagged file or an imported profile that matches a local one never adds a row. */
 class ImportProfileTargetTest {
 
     private val defaultName = "N-Zik Fan"
@@ -109,7 +109,7 @@ class ImportProfileTargetTest {
         profilesOf("work\n")
 
         // The state file lists "work" (already local) plus "guest" and "home"
-        // (not on this device yet) — all of them must be offerable as targets.
+        // (not on this device yet) - all of them must be offerable as targets.
         val options = buildProfileTargetOptions(
             context,
             listOf("work" to "Work", "guest" to "Guest", "home" to ""),
@@ -134,7 +134,7 @@ class ImportProfileTargetTest {
         profilesOf("work\n")
 
         // An all-import reads the state file, whose base-only name line is carried as
-        // ("default", <renamed name>) — the base row must show that name, because that
+        // ("default", <renamed name>) - the base row must show that name, because that
         // is exactly what the base will be named once the import applies.
         val options = buildProfileTargetOptions(
             context,
@@ -142,7 +142,7 @@ class ImportProfileTargetTest {
             defaultName
         )
 
-        // The base is local: it keeps its first, local row — no from-file row for it.
+        // The base is local: it keeps its first, local row - no from-file row for it.
         assertEquals(listOf("default", "work"), options.map { it.id })
         assertEquals("Moi", options.first().displayName)
         assertFalse(options.first().fromFileTag)
@@ -154,7 +154,7 @@ class ImportProfileTargetTest {
     fun aRawDefaultTagIsNotMistakenForADisplayName() {
         profilesOf("work\n")
 
-        // A single/both import offers the database tag as `id to id` — the raw
+        // A single/both import offers the database tag as `id to id` - the raw
         // "default" tag must not be interpreted as a display name and must not
         // rename the local base row.
         val options = buildProfileTargetOptions(context, listOf("default" to "default"), defaultName)

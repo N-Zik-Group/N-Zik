@@ -45,7 +45,7 @@ class PlaylistItemRemoteCardContractTest {
     @Before
     fun setUp() {
         // The card's thumbnail pipeline dereferences Dependencies.application
-        // (lateinit) — init it or the class fails 2/2 in an isolated run.
+        // (lateinit) - init it or the class fails 2/2 in an isolated run.
         val app = ApplicationProvider.getApplicationContext<Application>()
         val mainApplication = mockk<MainApplication>()
         every { mainApplication.applicationContext } returns app
@@ -87,7 +87,7 @@ class PlaylistItemRemoteCardContractTest {
         }
     }
 
-    /** Renders through the production default — the parameter is omitted. */
+    /** Renders through the production default - the parameter is omitted. */
     @Composable
     private fun renderRemoteCardWithDefault() {
         CompositionLocalProvider(LocalAppearance provides appearance) {

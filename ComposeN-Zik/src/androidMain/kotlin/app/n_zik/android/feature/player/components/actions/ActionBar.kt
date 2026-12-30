@@ -147,7 +147,7 @@ fun BoxScope.ActionBar(
     // Listen Together guest lock (spec-listen-together-guest-lock-hardening): stateful
     // toolbar controls (discover / loop / shuffle / radio / queue editing) are non-interactive
 
-    // AND visibly disabled (grayed out) for a guest — the host owns those states.
+    // AND visibly disabled (grayed out) for a guest - the host owns those states.
     val ltGuestLocked = preview == null && rememberListenTogetherGuestLock()
     val guestLockAlpha = guestLockedAlpha(ltGuestLocked)
 

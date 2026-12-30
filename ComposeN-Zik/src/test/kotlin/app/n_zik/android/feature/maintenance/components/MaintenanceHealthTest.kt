@@ -9,12 +9,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * The settings card's one-line health status (spec "Maintenance — état de l'app en un
- * regard"): the broken-system count follows the sheet's RED-row rules exactly —
+ * The settings card's one-line health status (spec "Maintenance - état de l'app en un
+ * regard"): the broken-system count follows the sheet's RED-row rules exactly -
  * abnormal jobs (FAILED/CANCELLED), a last crash block, an INVALID/EXPIRED YouTube
  * session, a Discord RPC error, a Listen Together error state, a failed update
  * download, a rate-limited MusicBrainz circuit, a failed download. Neutral states
- * are NOT counted. Plain unit test — no Android context is needed (R is a constant
+ * are NOT counted. Plain unit test - no Android context is needed (R is a constant
  * class, WorkInfo is plain Java).
  */
 class MaintenanceHealthTest {

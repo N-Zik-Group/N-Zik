@@ -170,7 +170,7 @@ internal fun BoxScope.QueueSurface(
     }
     val maxFraction = ((screenHeightPx - statusBarTopPx).toFloat() / screenHeightPx).coerceAtMost(1f)
 
-    // Scrim — read fraction inside graphicsLayer to avoid recomposition
+    // Scrim - read fraction inside graphicsLayer to avoid recomposition
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -184,7 +184,7 @@ internal fun BoxScope.QueueSurface(
             ) { onDismiss() }
     )
 
-    // Queue panel — height controlled via Modifier.layout to avoid recomposition
+    // Queue panel - height controlled via Modifier.layout to avoid recomposition
     val queuePanelBackground = if (queueType == QueueType.Modern) Color.Transparent else colorPalette().background2
     GlassQueuePanel(
         panelBackgroundColor = queuePanelBackground,
@@ -261,7 +261,7 @@ internal fun BoxScope.QueueSurface(
             handle()
         }
 
-        // QueueToolBar at bottom of panel — slides down and fades out when closing
+        // QueueToolBar at bottom of panel - slides down and fades out when closing
         QueueToolBar(
             onShowPlayer = onShowPlayer,
             modifier = Modifier

@@ -33,7 +33,7 @@ class CustomBottomSheetBackgroundTest {
 
     @Test
     fun `the card base background is drawn at the exact removed upper boundary`() {
-        // The old guard stopped drawing just below 0.99f — the gap that
+        // The old guard stopped drawing just below 0.99f - the gap that
         // exposed the screen behind the sheet (issue #855). Pin it.
         assertTrue(shouldDrawCardBackground(0.99f))
     }

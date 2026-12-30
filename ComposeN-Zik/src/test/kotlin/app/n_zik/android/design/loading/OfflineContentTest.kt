@@ -68,8 +68,8 @@ import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.playback.songInfo
 
 /**
- * Compose tests for the offline load state (spec-offline-load-state) — the
- * shared [OfflineContent] "Unable to load — no connection" message and the
+ * Compose tests for the offline load state (spec-offline-load-state) - the
+ * shared [OfflineContent] "Unable to load - no connection" message and the
  * [OfflineAwareLoader] seam the screens branch on, covering the I/O matrix:
  * OFFLINE_LOCAL (local Quick Picks content without shimmer),
  * OFFLINE_ONLINE_CONTENT (YTM sections replaced by the centered message),
@@ -147,7 +147,7 @@ class OfflineContentTest {
         runBlocking { withContext(NzikDispatchers.DATA) { DatabaseInitializer.Instance.clearAllTables() } }
     }
 
-    // I/O matrix: OFFLINE_ONLINE_CONTENT — the shared message, centered.
+    // I/O matrix: OFFLINE_ONLINE_CONTENT - the shared message, centered.
     @Test
     fun offlineContentShowsTheCenteredMessage() {
         composeRule.mainClock.autoAdvance = false
@@ -174,7 +174,7 @@ class OfflineContentTest {
         )
     }
 
-    // I/O matrix: OFFLINE_LOCAL + OFFLINE_ONLINE_CONTENT — local Quick Picks
+    // I/O matrix: OFFLINE_LOCAL + OFFLINE_ONLINE_CONTENT - local Quick Picks
     // content renders (no shimmer/spinner), the YTM sections are replaced
     //
     // by the message, even when YTM data is already in memory.
@@ -182,19 +182,19 @@ class OfflineContentTest {
     fun quickPicksOfflineShowsTheMessageInsteadOfTheYtmSections() =
         offlineQuickPicksScenarios.quickPicksOfflineShowsTheMessageInsteadOfTheYtmSections()
 
-    // I/O matrix: ONLINE_OK — online with loaded data, the normal content renders
+    // I/O matrix: ONLINE_OK - online with loaded data, the normal content renders
     // and no offline message.
     @Test
     fun quickPicksOnlineWithLoadedDataShowsTheContent() =
         offlineQuickPicksScenarios.quickPicksOnlineWithLoadedDataShowsTheContent()
 
-    // I/O matrix: ONLINE_FETCH_FAILS — online while the fetch is in flight, the
+    // I/O matrix: ONLINE_FETCH_FAILS - online while the fetch is in flight, the
     // loader/shimmer is kept (current online behavior unchanged).
     @Test
     fun quickPicksOnlineWhileLoadingKeepsTheShimmer() =
         offlineQuickPicksScenarios.quickPicksOnlineWhileLoadingKeepsTheShimmer()
 
-    // I/O matrix: RECONNECT — starting offline, the offline→online transition
+    // I/O matrix: RECONNECT - starting offline, the offline→online transition
     // triggers exactly one refresh (never on the initial composition); the
     //
     // message disappears.
@@ -202,7 +202,7 @@ class OfflineContentTest {
     fun quickPicksReconnectTriggersRefreshOnceAndHidesTheMessage() =
         offlineQuickPicksScenarios.quickPicksReconnectTriggersRefreshOnceAndHidesTheMessage()
 
-    // OFFLINE_ONLINE_CONTENT — the branch the ArtistScreen/legacy screens use:
+    // OFFLINE_ONLINE_CONTENT - the branch the ArtistScreen/legacy screens use:
     // message when offline, plain loader when online.
     @Test
     fun offlineAwareLoaderShowsTheMessageWhenOffline() {
@@ -230,7 +230,7 @@ class OfflineContentTest {
         offlineQuickPicksScenarios.assertNoText(offlineMessage, "online must keep the loader, not the offline message")
     }
 
-    // RECONNECT — with an onReconnect handler (ArtistScreen refetch), the
+    // RECONNECT - with an onReconnect handler (ArtistScreen refetch), the
     // offline→online transition invokes it exactly once.
     @Test
     fun offlineAwareLoaderInvokesOnReconnectOnceWhenTheNetworkReturns() {
@@ -299,7 +299,7 @@ class OfflineContentTest {
     }
 
     // MB_ROW_MISSING (ViewModels): a missing DB row must end the load (no stuck
-    // Loader) with the entity null — the screen branch then renders the message.
+    // Loader) with the entity null - the screen branch then renders the message.
     @Test
     fun artistInsightsMissingDbRowEndsLoadingWithANullEntity() {
         val vm = ArtistInsightsViewModel(ApplicationProvider.getApplicationContext<Application>())
@@ -372,7 +372,7 @@ class OfflineContentTest {
         }
     }
 
-    // MB_OFFLINE: DB row present, network down — the local content renders as
+    // MB_OFFLINE: DB row present, network down - the local content renders as
     // today (existing behavior unchanged, no message).
     @Test
     fun artistInsightsRendersLocalContentWhenTheDbRowExists() = runBlocking<Unit> {

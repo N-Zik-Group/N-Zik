@@ -54,7 +54,7 @@ class MaintenanceSheetMappingTest {
             dbCleanupEmptyRes(MaintenanceDbCleanupState(timestamp = 1L, removed = 0)),
         )
         // A state predating per-link records (no `links` array) still answers the
-        // counter sentence — now with its argument (the literal `%d` bug)
+        // counter sentence - now with its argument (the literal `%d` bug)
         assertEquals(
             R.string.maintenance_pass_cleaned to 3,
             dbCleanupEmptyRes(MaintenanceDbCleanupState(timestamp = 1L, removed = 3)),
@@ -137,7 +137,7 @@ class MaintenanceSheetMappingTest {
         val noData = dedupStatusRes(null)
         assertEquals(listOf(PassStatusPart(R.string.maintenance_no_data)), noData.parts)
 
-        // One part per non-zero STATE, in fixed order (cleaned / skipped / deferred) —
+        // One part per non-zero STATE, in fixed order (cleaned / skipped / deferred) -
         // the states are never combined into one word (user decision 2026-10-23);
 
         // cleaned counts the groups actually resolved (primary plus song-fallback)
@@ -163,7 +163,7 @@ class MaintenanceSheetMappingTest {
             mixed.parts,
         )
 
-        // Skipped and deferred are two distinct words, never one combined counter —
+        // Skipped and deferred are two distinct words, never one combined counter -
         // the per-group reasons stay in the expansion lines
         val skippedAndDeferred = dedupStatusRes(
             MaintenanceDedupState(
@@ -251,7 +251,7 @@ class MaintenanceSheetMappingTest {
 
     @Test
     fun allFivePassStatusesShareTheSameWordsPerState() {
-        // User decision 2026-10-23: every row answers one shared fixed sentence —
+        // User decision 2026-10-23: every row answers one shared fixed sentence -
         // "No data" without a state, "Nothing to clean" on an all-zero run
         for (status in listOf(
             dedupStatusRes(

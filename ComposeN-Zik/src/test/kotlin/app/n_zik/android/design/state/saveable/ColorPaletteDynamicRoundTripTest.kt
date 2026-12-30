@@ -17,9 +17,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * Issue #881 (gh-881): the DYNAMIC branch of the `ColorPalette` tolerant restore (spec M5) — a
+ * Issue #881 (gh-881): the DYNAMIC branch of the `ColorPalette` tolerant restore (spec M5) - a
  * non-sentinel accent ARGB round-trips through `save` → `restore` to the exact same palette,
- * while the sentinels (0–3) still map to the static palettes. Runs on Robolectric because
+ * while the sentinels (0-3) still map to the static palettes. Runs on Robolectric because
  * `ColorUtils.colorToHSL` reads the channel bytes through `android.graphics.Color`, which a
  * plain JVM unit test cannot provide.
  */
@@ -56,11 +56,11 @@ class ColorPaletteDynamicRoundTripTest {
         val palette = dynamicColorPaletteOf(hsl, isDark = false)
 
         val saved = requireNotNull(ColorPalette.Companion.saveIn(scope, palette))
-        // The payload carries the palette's OWN accent ARGB — its saturation is clamped by
+        // The payload carries the palette's OWN accent ARGB - its saturation is clamped by
         // `dynamicColorPaletteOf` (coerceAtMost 0.5f), so it is NOT necessarily the input accent.
         assertEquals(listOf<Any>(palette.accent.toArgb(), false), saved)
 
-        // Restore follows the dynamic branch from the SAVED accent — same deterministic
+        // Restore follows the dynamic branch from the SAVED accent - same deterministic
         // computation as `restore` itself (an HSL->RGB->HSL round trip is not bit-exact, so the
 
         // comparison is against the payload-derived palette, not the original).

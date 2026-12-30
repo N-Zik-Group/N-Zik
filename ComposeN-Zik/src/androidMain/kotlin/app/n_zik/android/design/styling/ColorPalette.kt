@@ -40,12 +40,12 @@ data class ColorPalette(
     )
 
     companion object : Saver<ColorPalette, Any> {
-        /** Process-wide fallback (dark default) for corrupted payloads — the dark default is the app's own default mode (issue #881, gh-881). */
+        /** Process-wide fallback (dark default) for corrupted payloads - the dark default is the app's own default mode (issue #881, gh-881). */
         val fallback: ColorPalette get() = DefaultDarkColorPalette
 
         /**
          * Issue #881 (gh-881): tolerant restore (spec M5). The saved payload is the 2-element
-         * `List` `[accentArgb, isDark]` — but a positional saveable shift can deliver a foreign
+         * `List` `[accentArgb, isDark]` - but a positional saveable shift can deliver a foreign
          * payload (any type) or a truncated list: safe casts + [fallback] instead of a
          * `ClassCastException`. A valid payload restores exactly the same palette as before.
          */
@@ -60,7 +60,7 @@ data class ColorPalette(
                 reportSaveableMismatch<Int>("colorPalette.accent", list.getOrNull(0))
                 return fallback
             }
-            // A valid palette payload always has 2 elements — accent present but `isDark` missing.
+            // A valid palette payload always has 2 elements - accent present but `isDark` missing.
             if (list.size < 2) reportTruncatedSaveable("colorPalette.truncated", list.size, 2)
             return when (accent) {
                 0 -> DefaultDarkColorPalette

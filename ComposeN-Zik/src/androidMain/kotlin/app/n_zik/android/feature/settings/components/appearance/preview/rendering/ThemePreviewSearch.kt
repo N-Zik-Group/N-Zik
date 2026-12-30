@@ -76,7 +76,7 @@ internal fun themePreviewSearchPage(tab: Int, continuation: String?): Innertube.
         }
         3 -> ThemePreviewDemo.songs.take(3).map { song ->
             Innertube.VideoItem(
-                info = Innertube.Info("${song.title} — live session", Watch(videoId = "${song.id}-video")),
+                info = Innertube.Info("${song.title} - live session", Watch(videoId = "${song.id}-video")),
                 authors = listOf(Innertube.Info(song.artistsText, null)),
                 viewsText = null,
                 durationText = song.durationText,

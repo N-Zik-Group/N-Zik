@@ -20,7 +20,7 @@ internal const val PENDING_SEEK_POLL_INTERVAL_MS = 50L
  * target and fall back to the player's position.
  *
  * The player keeps reporting the PRE-seek position until the seek commits (out-of-window
- * seeks: 80–760 ms measured on device), so the bar used to flash back on every tap. The
+ * seeks: 80-760 ms measured on device), so the bar used to flash back on every tap. The
  * target is released when the position converges within [PENDING_SEEK_SETTLE_TOLERANCE_MS],
  * or after [PENDING_SEEK_RELEASE_TIMEOUT_MS] as a safety net. Lifted out of the composable
  * so the release decision is unit-testable (same pattern as [resolutionOutcomeLevel] in
@@ -44,7 +44,7 @@ internal fun shouldReleasePendingSeekPosition(
  *
  * Field logs 2026-10-04 (FURY): after a track change while the screen was off, every skip
  * tap computed from the same frozen value (the previous track's pre-screen-off position)
- * while the player had long moved on — the composed `position` was stale because the
+ * while the player had long moved on - the composed `position` was stale because the
  * player UI stopped recomposing. The base is now read live: the in-flight drag, else a
  * still-pending seek target (consecutive taps chain from it before the player commits),
  * else the player's live position.

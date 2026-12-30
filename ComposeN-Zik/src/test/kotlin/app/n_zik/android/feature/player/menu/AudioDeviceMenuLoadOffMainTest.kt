@@ -23,7 +23,7 @@ import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.playback.audio.isBluetoothAudioType
 
 /**
- * Issue #606 M8 — `AudioDeviceMenu.kt`'s `refreshDevices()` and the `bluetoothLauncher` callback
+ * Issue #606 M8 - `AudioDeviceMenu.kt`'s `refreshDevices()` and the `bluetoothLauncher` callback
  * used to call the synchronous, non-suspend [loadDevices] (device enumeration + Bluetooth battery
  * reflection) directly from Main -- reached from a `LaunchedEffect`, three `BroadcastReceiver`s,
  * an `AudioDeviceCallback`, and a 30s `Handler(Looper.getMainLooper())` poll. Both call sites now

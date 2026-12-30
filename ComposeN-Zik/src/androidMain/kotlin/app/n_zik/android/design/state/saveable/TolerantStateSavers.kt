@@ -10,22 +10,22 @@ import timber.log.Timber
 
 /**
  * Issue #881 (gh-881): tolerant `Saver`s for the `rememberSaveable` slots of the Player screen
- * and the MainActivity root (spec M5) — fix for the `ClassCastException: ArrayList cannot be
+ * and the MainActivity root (spec M5) - fix for the `ClassCastException: ArrayList cannot be
  * cast to MutableState` crash of 2026-10-03T15:23:55 (field logs, gh-881).
  *
  * Mechanism (verified in the Compose runtime 1.12.0 sources): `rememberSaveable` keys its state
  * POSITIONALLY (`currentCompositeKeyHashCode.toString(36)`) and EVERY saveable of the Activity
- * — main composition and sub-compositions alike — shares one key space. When the composition
+ * - main composition and sub-compositions alike - shares one key space. When the composition
  * structure differs between the save and the restore (the Player screen is the only subtree
  * composed in a `BoxWithConstraints` sub-composition AND holds the most conditional saveables),
  * a saved payload lands in a FOREIGN slot (e.g. the `appearance` `ArrayList` arriving at a
- * `mutableStateOf(false)` slot) and the auto-saver's typed `restore` throws — CCE on the
+ * `mutableStateOf(false)` slot) and the auto-saver's typed `restore` throws - CCE on the
  * `MutableState` checkcast, or IAE when the `stateSaver` overload's wrapper `require`s a
  * `SnapshotMutableState`.
  *
  * These savers break that chain: they are passed through the PLAIN `saver =` overload only
- * (the `stateSaver =` overload is prohibited — its wrapper `require`s a `SnapshotMutableState`
- * payload). Their `restore(value: Any)` safe-casts (`as?`) — a foreign payload yields the
+ * (the `stateSaver =` overload is prohibited - its wrapper `require`s a `SnapshotMutableState`
+ * payload). Their `restore(value: Any)` safe-casts (`as?`) - a foreign payload yields the
  * default plus one `SAVEABLE_MISMATCH` line naming the slot and payload class (names only, no
  * sensitive data). The net only exists in the converted in-scope slots: a shift landing on an
  * unconverted slot still crashes (out of scope, spec §3bis). The registry only ever calls
@@ -33,24 +33,24 @@ import timber.log.Timber
  * so the non-null parameter is a runtime guarantee.
  */
 
-/** Pure restore of a `Boolean` saveable payload: [default] when the payload is null or not a `Boolean` (the foreign-payload case — see the file KDoc). */
+/** Pure restore of a `Boolean` saveable payload: [default] when the payload is null or not a `Boolean` (the foreign-payload case - see the file KDoc). */
 fun restoreTolerantBool(payload: Any?, default: Boolean = false): Boolean =
     payload as? Boolean ?: default
 
 /**
  * Pure restore of an `Int` saveable payload: [default] when the payload is null or not an `Int`
- * (the foreign-payload case — see the file KDoc). Checks the TYPE only — a type-correct but
+ * (the foreign-payload case - see the file KDoc). Checks the TYPE only - a type-correct but
  * out-of-domain value is guarded by [TolerantIntStateSaver]'s `isValid` domain check.
  */
 fun restoreTolerantInt(payload: Any?, default: Int): Int = payload as? Int ?: default
 
-/** Pure restore of a `String?` saveable payload: `null` when the payload is null or not a `String` (the foreign-payload case — see the file KDoc). */
+/** Pure restore of a `String?` saveable payload: `null` when the payload is null or not a `String` (the foreign-payload case - see the file KDoc). */
 fun restoreTolerantString(payload: Any?): String? = payload as? String
 
 /**
  * The `SAVEABLE_MISMATCH` net (spec M5): one `PlaybackDiag` warn line naming [slot] (the
  * destination site), the payload class (therefore the source of the shift) and the expected type
- * [E]. No sensitive data — slot label and class names only. A null payload is a legitimate
+ * [E]. No sensitive data - slot label and class names only. A null payload is a legitimate
  * "nothing was saved" restore and is NOT reported.
  *
  * Reified `is` check on purpose: `payload.javaClass == E::class.java` would NEVER match for
@@ -70,7 +70,7 @@ inline fun <reified E : Any> reportSaveableMismatch(slot: String, payload: Any?)
 
 /**
  * The truncated-list counterpart of [reportSaveableMismatch]: a saved `List` that is the RIGHT
- * TYPE (the reified type check would not fire) but SHORTER than the expected size — a corrupted
+ * TYPE (the reified type check would not fire) but SHORTER than the expected size - a corrupted
  * save. Same tag, same `SAVEABLE_MISMATCH slot=…` prefix, plus the observed size.
  */
 fun reportTruncatedSaveable(slot: String, size: Int, expectedSize: Int) {
@@ -85,7 +85,7 @@ fun reportTruncatedSaveable(slot: String, size: Int, expectedSize: Int) {
 /**
  * Tolerant saver for `rememberSaveable { mutableStateOf(<boolean>) }` slots: the payload is the
  * plain `Boolean` value (Bundle-compatible), and a foreign payload (any other type landing in
- * this slot — the generics are erased at runtime, so no `checkcast` is ever inserted) restores
+ * this slot - the generics are erased at runtime, so no `checkcast` is ever inserted) restores
  * to the default without crashing. [slot] is the site label reported in `SAVEABLE_MISMATCH`
  * (which screen/slot received the foreign payload).
  */
@@ -99,13 +99,13 @@ class TolerantBoolStateSaver(private val slot: String) : Saver<MutableState<Bool
 }
 
 /**
- * Tolerant saver for `rememberSaveable { mutableStateOf(<int>) }` slots — used for
+ * Tolerant saver for `rememberSaveable { mutableStateOf(<int>) }` slots - used for
  * `PlayerSheetState.previousAnchor`, where [default] MUST be a valid PlayerSheet anchor
  * (`dismissedAnchor`/`collapsedAnchor`/`expandedAnchor`).
  *
  * [isValid] additionally guards the TYPE-CORRECT case: a foreign `Int` payload (another
  * saveable's value shifted into this slot) passes the `as? Int` cast but would crash
- * `rememberPlayerSheetState` on `error("Unknown PlayerSheet anchor")` — an [isValid]-rejected
+ * `rememberPlayerSheetState` on `error("Unknown PlayerSheet anchor")` - an [isValid]-rejected
  * value restores to [default] and is reported as a `SAVEABLE_MISMATCH` domain violation.
  */
 class TolerantIntStateSaver(
@@ -120,7 +120,7 @@ class TolerantIntStateSaver(
         reportSaveableMismatch<Int>(slot, value)
         val restored = restoreTolerantInt(value, default)
         if (!isValid(restored)) {
-            // Type-correct but out-of-domain payload — a positional shift from another Int saveable.
+            // Type-correct but out-of-domain payload - a positional shift from another Int saveable.
             Timber.tag(PLAYBACK_DIAG_TAG).w(
                 "SAVEABLE_MISMATCH slot=%s payload=%d is outside the allowed domain -> default",
                 slot,
@@ -134,7 +134,7 @@ class TolerantIntStateSaver(
 
 /** Tolerant saver for `rememberSaveable { mutableStateOf<String?>(…) }` slots (the LyricsScreen edited-title/artist slots, spec M5 review fix): a `null` value saves nothing (the registry takes the `init` lambda on restore), and a foreign payload restores to `null` without crashing. */
 class TolerantStringStateSaver(private val slot: String) : Saver<MutableState<String?>, Any> {
-    // `null` saveable = "nothing was saved" — the registry takes the `init` lambda on restore.
+    // `null` saveable = "nothing was saved" - the registry takes the `init` lambda on restore.
     override fun SaverScope.save(value: MutableState<String?>): Any? = value.value
 
     override fun restore(value: Any): MutableState<String?> {
@@ -145,7 +145,7 @@ class TolerantStringStateSaver(private val slot: String) : Saver<MutableState<St
 
 /**
  * Tolerant saver for the root `appearance` saveable (`MainActivity`, previously
- * `stateSaver = Appearance.Companion` — a prohibited overload, see the file KDoc). [fallback]
+ * `stateSaver = Appearance.Companion` - a prohibited overload, see the file KDoc). [fallback]
  * is the same preference-derived default the saveable's `init` lambda computes
  * (`::computeAppearance` at the site), used when the payload is not a saved appearance `List`
  * at all (the structural-corruption case). A `List` payload is restored through

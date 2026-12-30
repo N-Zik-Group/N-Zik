@@ -57,7 +57,7 @@ import org.robolectric.annotation.Config
 
  *
 
- * The row must be visible for BOTH player types (Essential and Modern) — it used to be
+ * The row must be visible for BOTH player types (Essential and Modern) - it used to be
 
  * rendered only inside the `playerType == PlayerType.Essential` block, while the setting
 
@@ -148,7 +148,7 @@ class CropVideoThumbnailsSettingTest {
 
     // `assertExists` (not `assertIsDisplayed`): the row is deep in the settings screen,
 
-    // outside the Robolectric test viewport, so visibility cannot be asserted — but the
+    // outside the Robolectric test viewport, so visibility cannot be asserted - but the
 
 
     // behavior under test is composition itself: before the fix the row was only

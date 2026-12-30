@@ -29,7 +29,7 @@ import kotlinx.coroutines.launch
 /** Icon size in dp, identical to the other header badges. */
 private const val ICON_SIZE_DP = 18
 
-/** Gap between the badge and the previous item — the header's own 5dp badge spacing. */
+/** Gap between the badge and the previous item - the header's own 5dp badge spacing. */
 private const val START_PADDING_DP = 5
 
 // User-requested slower travel (see spec change log): deliberate exception to the
@@ -52,14 +52,14 @@ internal val OFFLINE_BADGE_TOTAL_WIDTH_DP: Dp = (ICON_SIZE_DP + START_PADDING_DP
 /**
  * Airplane badge of the app header, visible only while full offline mode is on.
  *
- * Rendered as a sibling of the logo — OUTSIDE the header's clipped "extras" box — so
+ * Rendered as a sibling of the logo - OUTSIDE the header's clipped "extras" box - so
  * the plane stays visible through its whole travel: on enable it emerges from under
  * the logo, glides above the title, and lands at its slot after the last badge; on
  * disable it flies out to the right with a progressive fade, then leaves the tree
  * (0 space in the row, no reserved slot).
  *
  * Motion is draw-level only: a graphicsLayer translationX + alpha driven by
- * [Animatable]s with pre-computed px targets — no per-frame layout, no per-frame
+ * [Animatable]s with pre-computed px targets - no per-frame layout, no per-frame
  * recomposition.
  *
  * @param offlineMode live state of the full offline mode flag
@@ -79,7 +79,7 @@ fun OfflineModeBadge(
     val ready = enterTravelPx > 0
 
     // Composition gate: the badge leaves the tree only after the exit animation
-    // finished — while the mode is off it contributes 0 space to the row.
+    // finished - while the mode is off it contributes 0 space to the row.
     var visible by remember { mutableStateOf(false) }
     // True once the badge is at rest in its final position.
     var atRest by remember { mutableStateOf(false) }
@@ -99,7 +99,7 @@ fun OfflineModeBadge(
             // Every entry starts from under the logo, even one that interrupts an exit.
             // The 5dp start padding places the badge's rest position at logo + extras +
             // gap, so subtracting the travel lands it exactly 5dp from the row's left
-            // edge — under the 36dp logo.
+            // edge - under the 36dp logo.
             offsetX.snapTo(-enterTravelPx.toFloat())
             alphaAnim.snapTo(0f)
             coroutineScope {

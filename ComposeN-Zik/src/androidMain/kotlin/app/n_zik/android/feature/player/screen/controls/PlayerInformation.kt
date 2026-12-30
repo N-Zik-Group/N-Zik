@@ -170,7 +170,7 @@ private fun QueueTimeRow(totalPlayTimes: PlayerQueueDuration, textoutline: Boole
                     is PlayerQueueDuration.AtLeast -> totalPlayTimes.milliseconds
                     else -> null
                 }
-                val durationText = durationMs?.let { " ${formatAsTime(it)}" } ?: " —"
+                val durationText = durationMs?.let { " ${formatAsTime(it)}" } ?: " -"
                 BasicText(
                     text = durationText,
                     style = typography().xxs.semiBold.merge(

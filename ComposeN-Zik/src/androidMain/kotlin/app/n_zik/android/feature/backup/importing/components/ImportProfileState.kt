@@ -18,7 +18,7 @@ import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
 
 /**
- * Accounts import — the profile state (the list + every face) from a single .txt file; a
+ * Accounts import - the profile state (the list + every face) from a single .txt file; a
  * legacy list-only .txt is still accepted (the faces are then simply absent). No app restart
  * is required on its own: the list, the names and the faces are re-read on recomposition.
  */
@@ -33,7 +33,7 @@ class ImportProfileState private constructor(
          *   closes the flow
          * @param onCancelled immediate mode: the picker was cancelled (chained
          *   callers wrap up the flow)
-         * @param onFilePicked deferred mode: the picked URI is only reported back —
+         * @param onFilePicked deferred mode: the picked URI is only reported back -
          *   the host keeps it and imports it later, into the profile chosen in the
          *   target dialog (the all-import chain)
          */

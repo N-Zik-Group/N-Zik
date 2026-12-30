@@ -24,7 +24,7 @@ import org.robolectric.annotation.Config
 /**
  * Compose UI test for [OfflineModeBadge] (spec-full-offline-mode wave 2, rework): the
  * airplane badge is composed only while the offline mode flag is on, glides in from
- * under the logo on enable, and stays composed — fading out to the right — until the
+ * under the logo on enable, and stays composed - fading out to the right - until the
  * exit animation finishes before leaving the tree on disable.
  *
  * The flag is driven as a composable parameter: the production caller
@@ -54,7 +54,7 @@ class OfflineModeBadgeTest {
     /**
      * Advances the frozen frame clock past every badge animation (400ms entry) and settles.
      * A state write from the test body is recomposed during the idle pass, not during the
-     * clock advance — so the advance and the idle must alternate: the idle pass processes
+     * clock advance - so the advance and the idle must alternate: the idle pass processes
      * the recomposition, the next advance gives the animation the frames it needs.
      */
     private fun settle() {

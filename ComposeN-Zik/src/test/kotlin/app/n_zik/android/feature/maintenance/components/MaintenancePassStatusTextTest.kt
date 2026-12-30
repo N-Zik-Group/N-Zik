@@ -12,12 +12,12 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * The [passStatusText] formatting point (spec "Maintenance — état de l'app en un
+ * The [passStatusText] formatting point (spec "Maintenance - état de l'app en un
  * regard"): every non-zero state part is rendered on its own, the parts are joined by
  * the shared " · " separator, the count is interpolated into the %d placeholder, and
  * the fixed "No data" / "Nothing to clean" sentences render without a count.
  *
- * JUnit 4 + [RobolectricTestRunner] + [createComposeRule] (vintage engine) — stringResource
+ * JUnit 4 + [RobolectricTestRunner] + [createComposeRule] (vintage engine) - stringResource
  * needs a composition, so the plain-JVM mapping tests cannot exercise this point.
  */
 @RunWith(RobolectricTestRunner::class)

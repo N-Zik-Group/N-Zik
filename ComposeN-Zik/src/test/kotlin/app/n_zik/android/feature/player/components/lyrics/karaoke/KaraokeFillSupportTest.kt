@@ -129,7 +129,7 @@ class KaraokeFillSupportTest {
             KaraokeLine(timeMs = 6000L, text = "B", words = listOf(KaraokeWord("B", 6000L, 7000L)))
         )
 
-        // the chorus ended: the gap before the next line must be empty — the
+        // the chorus ended: the gap before the next line must be empty - the
         // previous non-background line must NOT snap back to selected
         val active = computeActiveLineIndices(lines, currentPositionMs = 4000L)
 

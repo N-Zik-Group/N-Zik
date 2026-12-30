@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test
 
 /**
  * Bug 2026-09-26 ("valeurs infinis au chargement", Listen Together host track changes):
- * while the stream is loading the player reports an unknown duration — C.DURATION_UNSET
+ * while the stream is loading the player reports an unknown duration - C.DURATION_UNSET
  * (Long.MIN_VALUE) was observed on device, producing a `2562047788015:…` flash in the
  * remaining-time label because `duration - position` overflows signed 64-bit.
  *
@@ -23,7 +23,7 @@ class DurationIndicatorTimeRemainingOffMainTest {
         val remaining = displayedTimeRemainingOf(durationMs = Long.MIN_VALUE, positionMs = 135_000L)
         assertEquals(-1L, remaining)
         // Regression property: the legacy expression `duration - position` overflows to a
-        // huge positive here — the guard must never surface that.
+        // huge positive here - the guard must never surface that.
         val legacyOverflow = (Long.MIN_VALUE - 135_000L).coerceAtLeast(0L)
         assertTrue(
             legacyOverflow > 1_000_000_000_000L,

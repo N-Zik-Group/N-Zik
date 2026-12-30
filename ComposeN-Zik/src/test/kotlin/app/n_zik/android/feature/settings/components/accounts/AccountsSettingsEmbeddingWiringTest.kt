@@ -266,7 +266,7 @@ class AccountsSettingsEmbeddingWiringTest {
 
         // logged out, so a bare text match is ambiguous: select MY row by its exact
 
-        // merged text content — title + connect-first (the greyed-out state).
+        // merged text content - title + connect-first (the greyed-out state).
 
         val greyedOutRow = SemanticsMatcher.expectValue(
 

@@ -37,7 +37,7 @@ import org.robolectric.annotation.Config
  * screen qualifiers (w360dp) approximate a small phone viewport.
  *
  * The marquee itself is draw-only (BasicMarquee animates the drawing offset, not the
- * layout), so it is not observable through layout in a unit test — the tests assert the
+ * layout), so it is not observable through layout in a unit test - the tests assert the
  * layout invariants instead: action labels are clamped to
  * [ONBOARDING_ACTION_LABEL_MAX_WIDTH_DP] so they can never push the card past the screen
  * edge.
@@ -81,7 +81,7 @@ class OnboardingActionCardTest {
             // The Text semantics node reports the full natural width of the text even when
             // clamped (the clamp is a layout effect), so assert the clamp on the container
 
-            // the label occupies — the same convention as the header badge tests.
+            // the label occupies - the same convention as the header badge tests.
             Box(Modifier.testTag("labelContainer")) {
                 OnboardingActionLabel(label)
             }

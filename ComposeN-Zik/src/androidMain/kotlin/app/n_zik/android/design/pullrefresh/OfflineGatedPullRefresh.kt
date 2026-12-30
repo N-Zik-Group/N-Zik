@@ -29,7 +29,7 @@ internal suspend fun offlineGatedRefreshDecision(
 /**
  * Shared pull-to-refresh gate of the full offline mode (spec-full-offline-mode):
  * online pulls run the real [onRefresh]; offline pulls are consumed with a "no
- * connection" toast and a brief indicator spin — no network load. The effective
+ * connection" toast and a brief indicator spin - no network load. The effective
  * refresh state is `isRefreshing || <offline engagement>`, as before the per-screen
  * extraction.
  */

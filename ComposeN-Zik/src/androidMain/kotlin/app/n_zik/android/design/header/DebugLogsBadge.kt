@@ -17,7 +17,7 @@ import app.n_zik.android.core.debug.purgeDebugLogs
  * Reactive "DEBUG" badge for the app header (title = [HEADER_BADGE_REF_TITLE], which is
  * also the width reference capping every header badge).
  *
- * Only visible while debug logging is enabled. The preference is read live — this header
+ * Only visible while debug logging is enabled. The preference is read live - this header
  * stays composed across the whole session, so a one-shot read would keep a stale value
  * after a flip in the settings or the burger menu.
  *

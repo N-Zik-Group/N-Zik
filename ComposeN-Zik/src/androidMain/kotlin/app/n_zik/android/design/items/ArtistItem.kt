@@ -149,7 +149,7 @@ fun ArtistItem(
                     .clip(artistThumbnailShape())
             ) {
                 // Explicit modifier: the default Thumbnail modifier carries the song clip
-                // (thumbnailShape) — without this, the visible radius is min(artist, song),
+                // (thumbnailShape) - without this, the visible radius is min(artist, song),
 
                 // so the artist roundness setting is masked above the song value.
                 ImageCacheFactory.Thumbnail(

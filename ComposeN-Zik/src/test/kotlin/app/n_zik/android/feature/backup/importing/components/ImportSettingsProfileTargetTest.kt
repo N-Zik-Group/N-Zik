@@ -24,7 +24,7 @@ import app.n_zik.android.data.settings.ytCookieKey
 import app.n_zik.android.data.settings.ytDataSyncIdKey
 import app.n_zik.android.data.settings.ytVisitorDataKey
 
-/** Tests the profile targeting of the settings import (the "Import into which profile?" flow): [ImportSettings.onImport] routes every row into the requested profile's own prefs — the profiled plain prefs plus the profiled secure prefs — and leaves the base profile's prefs untouched when the target is not the base one, so a backup can be imported into an inactive profile. */
+/** Tests the profile targeting of the settings import (the "Import into which profile?" flow): [ImportSettings.onImport] routes every row into the requested profile's own prefs - the profiled plain prefs plus the profiled secure prefs - and leaves the base profile's prefs untouched when the target is not the base one, so a backup can be imported into an inactive profile. */
 class ImportSettingsProfileTargetTest {
 
     private lateinit var files: File
@@ -55,7 +55,7 @@ class ImportSettingsProfileTargetTest {
         every { targetSecureEditor.remove(any()) } returns targetSecureEditor
         every { targetSecureEditor.putString(any(), any()) } returns targetSecureEditor
         every { targetSecureEditor.commit() } returns true
-        // The base profile's plain prefs — an import into "work" must not touch them
+        // The base profile's plain prefs - an import into "work" must not touch them
         basePlain = mockk()
         every { context.getSharedPreferences("preferences", Context.MODE_PRIVATE) } returns basePlain
         every { context.getSharedPreferences("preferences_work", Context.MODE_PRIVATE) } returns targetPlain

@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Test
 
-/** Tests [onboardingAccountButtonResId]: the single generic login/logoff pair shared by the three onboarding menus (Last.fm, Discord, YouTube) — one key per action so every card reads identically in every locale (spec I/O matrix). */
+/** Tests [onboardingAccountButtonResId]: the single generic login/logoff pair shared by the three onboarding menus (Last.fm, Discord, YouTube) - one key per action so every card reads identically in every locale (spec I/O matrix). */
 class OnboardingAccountButtonTest {
 
     @Test

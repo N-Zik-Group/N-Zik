@@ -72,7 +72,7 @@ internal class OfflineQuickPicksScenarios(
 
     /**
      * Compose variant of [waitUntilReal]: besides idling the main looper it must also
-     * advance the fake main clock — recompositions and the `LaunchedEffect` restarts
+     * advance the fake main clock - recompositions and the `LaunchedEffect` restarts
      * (the fetch effects, the offline→online transition) only fire on a frame, which a
      * plain looper idle never produces (same rationale as
      * `RescueScreenProcessStatusTest.awaitStatus`).
@@ -88,7 +88,7 @@ internal class OfflineQuickPicksScenarios(
         assertTrue("condition not met within ${timeoutMs}ms", condition())
     }
 
-    /** Absence check — `onAllNodesWithText` never throws (unlike `onNodeWithText`). */
+    /** Absence check - `onAllNodesWithText` never throws (unlike `onNodeWithText`). */
     fun assertNoText(text: String, description: String) {
         assertTrue(
             description,
@@ -123,7 +123,7 @@ internal class OfflineQuickPicksScenarios(
 
     /**
      * [HomeFeedState] with plain states (no DataStore persistence): the
-     * content composable never calls load()/refresh() itself — the screen-level
+     * content composable never calls load()/refresh() itself - the screen-level
      * `refresh` lambda is what the tests observe.
      */
     private fun quickPicksState(loadedData: Boolean, homePageInit: HomePage?): HomeFeedState =
@@ -192,7 +192,7 @@ internal class OfflineQuickPicksScenarios(
         )
 
         composeRule.onNodeWithText(offlineMessage).assertIsDisplayed()
-        // The local "For You" header renders directly — it needs no network.
+        // The local "For You" header renders directly - it needs no network.
         composeRule.onNodeWithText(tipsTitle).assertIsDisplayed()
         // The YTM section (and its shimmer) is gone, replaced by the message.
         assertNoText(mixedForYouTitle, "the YTM section (and its shimmer) must be replaced by the message")

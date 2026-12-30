@@ -142,7 +142,7 @@ internal class KaraokeFillGeometryScenarios(
         // GH #820 residual: the sung (SING) long-word envelope reuses these full-progress per-line
         // rects. A long word starting at the end of line 1 and wrapping to a wider line 2 used to
 
-        // be clipped by a single first-char..last-char box — wrapped characters fell out of the
+        // be clipped by a single first-char..last-char box - wrapped characters fell out of the
         // envelope until the static branch redrew the whole word (text "reappearing" at the line
 
         // end); at full progress every line must span its own full bounds.
@@ -339,7 +339,7 @@ internal class KaraokeFillGeometryScenarios(
     fun `a single character word produces one entry for its own line only`() {
         val layout = fakeTwoLineLayout()
 
-        // word is char 4, on line 1 only — the range crosses no earlier line,
+        // word is char 4, on line 1 only - the range crosses no earlier line,
         // so line 0 is not in the geometry at all (one entry per crossed line)
         val geometry = collectActiveFillGeometry(layout, startIdx = 4, endIdx = 4)
 
@@ -393,7 +393,7 @@ internal class KaraokeFillGeometryScenarios(
 
     fun `line gate rect starts closed at the line frontier`() {
         // a line just revealed: fillRight == lineLeft, so the padded rect is only
-        // 2*pad wide and the gate collapses to zero width — nothing is revealed
+        // 2*pad wide and the gate collapses to zero width - nothing is revealed
 
         // on the first frame (no half-open flash on a short final line)
         val lineRect = FillLineRect(left = 50f - 8f, top = 0f, right = 50f + 8f, bottom = 12f, revealed = true)

@@ -51,13 +51,13 @@ import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.feature.listentogether.session.transport.ListenTogetherClient
 
 /**
- * Chunk-isolation tests for [loadMaintenanceSnapshot] (spec "Maintenance — état de
- * l'app en un regard"): a failing disk-I/O chunk blanks ONLY its own row — the snapshot
+ * Chunk-isolation tests for [loadMaintenanceSnapshot] (spec "Maintenance - état de
+ * l'app en un regard"): a failing disk-I/O chunk blanks ONLY its own row - the snapshot
  * stays partial with every other field present, instead of aborting the whole sheet.
  *
  * Plain Robolectric application (no app init): the seeded crash log + seeded prefs make
  * the healthy chunks deterministic, and three chunks (images cache, downloads cache,
- * library counts) are made to throw by mocking — each must blank only its own row.
+ * library counts) are made to throw by mocking - each must blank only its own row.
  * (The library chunk is forced to fail because the lazy Room instance would otherwise
  * self-initialize under Robolectric with an empty file-backed database.) The sync-time
  * and MusicBrainz chunks fall back to their placeholders by default, without touching
@@ -199,7 +199,7 @@ class MaintenanceSnapshotLoaderTest {
     @Test
     fun aLiveProfileSeparateDirsAreCountedInTheStorageRows() {
         // A live user profile ("work") with its own (separate) coil + downloads dirs, and a
-        // second profile ("home") sharing BOTH — its dirs map onto the base, which must be
+        // second profile ("home") sharing BOTH - its dirs map onto the base, which must be
         // counted exactly once (spec-profile-data-separation).
         File(context.filesDir, "Profiles_names.txt").writeText("work\nhome\n")
         context.profilePreferences.edit {
@@ -210,7 +210,7 @@ class MaintenanceSnapshotLoaderTest {
         File(context.cacheDir, "coil_work/a.bin").writeBytes(ByteArray(100))
         File(context.cacheDir, "exo_downloads_work").apply { mkdirs() }
         File(context.cacheDir, "exo_downloads_work/dl.bin").writeBytes(ByteArray(200))
-        // The base dirs hold data too — a broken dedup would walk them a second time
+        // The base dirs hold data too - a broken dedup would walk them a second time
         // (via "home" or instead of the active-profile exclusion) and inflate the totals.
         File(context.cacheDir, "coil").apply { mkdirs() }
         File(context.cacheDir, "coil/base.bin").writeBytes(ByteArray(50))
@@ -219,7 +219,7 @@ class MaintenanceSnapshotLoaderTest {
 
         // The live (memory-tracked) sizes are non-deterministic across test JVMs (a stale
         // lazy DiskCache / download cache from another test class may point at old dirs):
-        // stub the tracked reads to 0 — NOT a failure injection — so the disk walk, the
+        // stub the tracked reads to 0 - NOT a failure injection - so the disk walk, the
         // cross-profile aggregation under test, is exact.
         mockkObject(ImageCacheFactory)
         every { ImageCacheFactory.getCacheSize() } returns 0L
@@ -232,11 +232,11 @@ class MaintenanceSnapshotLoaderTest {
 
         // images = active tracked (0, stubbed) + the other distinct coil dirs walked:
         // exactly coil_work (100). The base coil is the active dir (excluded) and "home"
-        // maps onto it (deduped) — so the base is counted exactly once, via the tracked read.
+        // maps onto it (deduped) - so the base is counted exactly once, via the tracked read.
         assertNotNull("the images row must be present without any failure injection", snapshot.imagesCache)
         assertEquals(100L, snapshot.imagesCache!!.first)
         // downloads = active tracked (0, stubbed) + the other distinct download dirs walked:
-        // exactly exo_downloads_work (200) — same base-counted-once property.
+        // exactly exo_downloads_work (200) - same base-counted-once property.
         assertNotNull("the downloads row must be present without any failure injection", snapshot.downloadsCache)
         assertEquals(200L, snapshot.downloadsCache!!.first)
     }

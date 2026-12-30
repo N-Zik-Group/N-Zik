@@ -19,7 +19,7 @@ import org.robolectric.annotation.Config
  * Pins [MAINTENANCE_JOB_NAMES] (the sheet's scheduled-jobs row) to the scheduled
  * work name of each of the seven workers, read by reflection (precedent:
  * [app.n_zik.android.feature.rewind.data.RewindPlaylistWorkersTest]). If a worker renames its
- * unique-work name — or a new worker is added to the boot/refresh set — this test
+ * unique-work name - or a new worker is added to the boot/refresh set - this test
  * fails until [MAINTENANCE_JOB_NAMES] is updated, so the sheet can never silently stop
  * reporting a job.
  *

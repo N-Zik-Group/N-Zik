@@ -101,7 +101,7 @@ internal data class ListenTogetherSnapshot(
 )
 
 /**
- * Everything the sheet needs, loaded ONCE at open (and again on "refresh") — no polling,
+ * Everything the sheet needs, loaded ONCE at open (and again on "refresh") - no polling,
  * no background refresh. Disk I/O (crash log, WorkManager, DB counts, cache walks) runs
  * on [NzikDispatchers.DATA]; a failed chunk falls back to its placeholder ("No data")
  * instead of aborting the whole sheet.
@@ -184,7 +184,7 @@ internal suspend fun loadMaintenanceSnapshot(context: Context): MaintenanceSnaps
         val imagesCache = runCatching {
             val max = configuredImageCacheBytes(preferences)
             // The ACTIVE profile's coil cache (tracked) + the other distinct coil dirs
-            // (base + every profile, deduped — spec-profile-data-separation) walked.
+            // (base + every profile, deduped - spec-profile-data-separation) walked.
             val activeCoilDir = coilImageCacheDir(app, activeProfileId)
             val activeCoil = ImageCacheFactory.getCacheSize()
             val otherCoil = allDataDirs(app) { coilImageCacheDir(app, it) }
@@ -202,7 +202,7 @@ internal suspend fun loadMaintenanceSnapshot(context: Context): MaintenanceSnaps
         val downloadsCache = runCatching {
             val limit = downloadLimit ?: return@runCatching null
             // The ACTIVE profile's download cache (tracked) + the other distinct
-            // download dirs (base + every profile, deduped — spec-profile-data-separation)
+            // download dirs (base + every profile, deduped - spec-profile-data-separation)
             // walked. Null active dir (a Disabled cache lives in a temp dir) is
             // excluded from the dedup, so it is never double-counted.
             val activeDownloadsDir = downloadsDir(app, activeProfileId)
@@ -217,7 +217,7 @@ internal suspend fun loadMaintenanceSnapshot(context: Context): MaintenanceSnaps
         }.getOrDefault(false)
 
         // Scheduled jobs (one chunk feeding TWO rows: the jobs row and the backup row's
-        // last-run state — WorkManager is disk-backed: await on the DATA dispatcher)
+        // last-run state - WorkManager is disk-backed: await on the DATA dispatcher)
         val jobs = runCatching {
             val workManager = WorkManager.getInstance(app)
             val all = MAINTENANCE_JOB_NAMES.map { name ->
@@ -241,7 +241,7 @@ internal suspend fun loadMaintenanceSnapshot(context: Context): MaintenanceSnaps
             val client = ListenTogetherClient.getInstance()
             if (client == null) {
                 // LT_NEVER_STARTED (spec matrix): the client was never started in this
-                // process — a distinct state from "disconnected", so it gets its own label
+                // process - a distinct state from "disconnected", so it gets its own label
                 ListenTogetherSnapshot(
                     stateResId = R.string.maintenance_lt_not_started,
                     roleResId = null,
@@ -274,7 +274,7 @@ internal suspend fun loadMaintenanceSnapshot(context: Context): MaintenanceSnaps
         val batteryOptimizationsIgnored =
             runCatching { app.isIgnoringBatteryOptimizations }.getOrDefault(false)
 
-        // Last crash: read the log file once — the row shows the LAST complete block's
+        // Last crash: read the log file once - the row shows the LAST complete block's
         // presence (not its content) plus the total number of complete crash blocks
         val crashLogContent = runCatching {
             File(profileDiagnosticsDir(app), "N-Zik_crash_log.txt")

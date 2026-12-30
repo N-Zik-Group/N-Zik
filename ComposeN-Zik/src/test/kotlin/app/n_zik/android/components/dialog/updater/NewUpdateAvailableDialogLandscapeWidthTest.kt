@@ -66,7 +66,7 @@ class NewUpdateAvailableDialogLandscapeWidthTest {
     @Before
     fun setUp() {
         // Render() reads Updater.build.readableSize -> appContext(): stub the service
-        // locator with the repo convention (MediaItemUtilsTest) — a mockk'd MainApplication.
+        // locator with the repo convention (MediaItemUtilsTest) - a mockk'd MainApplication.
 
         // The running app must stay the plain Application (MainApplication.onCreate touches
         // the AndroidKeyStore, absent on the JVM), so the stub only needs applicationContext.

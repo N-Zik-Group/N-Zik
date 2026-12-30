@@ -36,7 +36,7 @@ enum class NotificationButtons(
 
     Radio( R.string.radio_action_start, R.drawable.radio ),
 
-    // Issue #866 (gh-866): discover command button (notification + AA overflow) —
+    // Issue #866 (gh-866): discover command button (notification + AA overflow) -
     // joins the "other" command buttons.
 
     // PlaybackNotificationButtons applies the active-state icon.

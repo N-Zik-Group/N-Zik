@@ -96,9 +96,9 @@ class HeaderVersionBadgeTest {
     @Test
     fun clampedLongestBadgeLabelStaysAtDebugBadgeWidth() {
         // "MINIFIED 32" is the longest real badge label: it must stay clamped to the
-        // reference width. (The marquee itself is draw-only — BasicMarquee animates the
+        // reference width. (The marquee itself is draw-only - BasicMarquee animates the
 
-        // drawing offset, not the layout — so its scrolling cannot be observed through
+        // drawing offset, not the layout - so its scrolling cannot be observed through
         // layout positions in a unit test.)
         content {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

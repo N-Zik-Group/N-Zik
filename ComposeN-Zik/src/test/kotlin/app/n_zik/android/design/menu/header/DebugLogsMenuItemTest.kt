@@ -93,7 +93,7 @@ class DebugLogsMenuItemTest {
         showItem()
         composeRule.onNodeWithText(disableLabel).assertIsDisplayed()
 
-        // Flip from outside the menu (settings / badge path) — no restart
+        // Flip from outside the menu (settings / badge path) - no restart
         prefs.edit { putBoolean(logDebugEnabledKey, false) }
         composeRule.waitForIdle()
         composeRule.onNodeWithText(enableLabel).assertIsDisplayed()

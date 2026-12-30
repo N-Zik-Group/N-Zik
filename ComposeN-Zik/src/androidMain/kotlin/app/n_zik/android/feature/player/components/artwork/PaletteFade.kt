@@ -107,7 +107,7 @@ private data class PlayerPaletteFrame(
  * while the global palette switches in a single step.
  *
  * Only the wrapped subtree (player / mini-player) recomposes during the
- * transition — the rest of the app applies the new palette instantly, which
+ * transition - the rest of the app applies the new palette instantly, which
  * keeps track changes cheap. The subtree is always wrapped in a
  * [CompositionLocalProvider] (no structural if/else), so the player is never
  * remounted when the fade finishes. The palette currently shown is tracked in

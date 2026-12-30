@@ -33,8 +33,8 @@ data class Appearance(
     companion object : Saver<Appearance, Any> {
         /**
          * Issue #881 (gh-881): tolerant restore (spec M5). The saved payload is a `List<Any>`
-         * (an `ArrayList` after the Bundle round-trip) — but a positional saveable shift can
-         * deliver a FOREIGN payload (any type — the Saver generics are erased at runtime) or a
+         * (an `ArrayList` after the Bundle round-trip) - but a positional saveable shift can
+         * deliver a FOREIGN payload (any type - the Saver generics are erased at runtime) or a
          * truncated list. A non-List payload falls back to [fallback] (the site passes the same
          * preference-derived default its `init` lambda computes) instead of crashing; a List
          * payload is parsed with safe casts, each missing element falling back to its default
@@ -48,7 +48,7 @@ data class Appearance(
                 reportSaveableMismatch<List<*>>("appearance", value)
                 return fallback()
             }
-            // A valid appearance payload always has 5 elements — a shorter List is a truncated
+            // A valid appearance payload always has 5 elements - a shorter List is a truncated
             // (corrupted) save: report it, then parse what is present (missing elements fall back).
             if (list.size < 5) reportTruncatedSaveable("appearance.truncated", list.size, 5)
             val thumbRadius = list.getOrNull(2) as? Float ?: (list.getOrNull(2) as? Int)?.toFloat() ?: 12f

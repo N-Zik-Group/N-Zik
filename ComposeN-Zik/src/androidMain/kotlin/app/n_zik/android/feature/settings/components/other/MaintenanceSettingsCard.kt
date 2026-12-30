@@ -111,7 +111,7 @@ fun MaintenanceSettingsCard(
     }
     val healthColor = if (health is MaintenanceHealth.NeedsAttention) palette.red else palette.textSecondary
 
-    // The debug-log switch moved from the (removed) legacy Debug card into this card —
+    // The debug-log switch moved from the (removed) legacy Debug card into this card -
     // it is the single source of truth for the switch; the Export entry below it stays
 //
     // always visible (the dialog greys out the debug-dependent options when it is off)
@@ -150,7 +150,7 @@ fun MaintenanceSettingsCard(
                 onCheckedChange = {
                     logDebugEnabled = it
                     if (!it) {
-                        // Only the debug log is purged — the crash log is captured
+                        // Only the debug log is purged - the crash log is captured
                         // independently of this switch (always installed at startup)
 //
                         // and wipes itself after two clean boots (CrashLogAutoWipe)
@@ -176,7 +176,7 @@ fun MaintenanceSettingsCard(
             // The same sheet as the burger item (composed here so the card is self-contained).
             // renderLogsDialog = false: the single CopyLogsDialog.Render() host lives in
 //
-            // the persistent header, and Render() is a singleton — a second Render() from
+            // the persistent header, and Render() is a singleton - a second Render() from
             // this sheet would stack a second dialog on top of the first.
             MaintenanceSheet(
                 showSheet = showSheet,

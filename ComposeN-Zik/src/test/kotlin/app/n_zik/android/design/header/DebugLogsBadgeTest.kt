@@ -125,7 +125,7 @@ class DebugLogsBadgeTest {
         showBadge()
         composeRule.onNodeWithText("DEBUG").assertIsDisplayed()
 
-        // Flip from outside the header (settings / burger menu path) — no restart
+        // Flip from outside the header (settings / burger menu path) - no restart
         prefs.edit { putBoolean(logDebugEnabledKey, false) }
         composeRule.waitForIdle()
         composeRule.onNodeWithText("DEBUG").assertDoesNotExist()
@@ -154,7 +154,7 @@ class DebugLogsBadgeTest {
         }
 
         val badgeContainer = composeRule.onNodeWithText("DEBUG").onParent()
-        // The badge is clamped to the 40dp container — it never pushes the header layout.
+        // The badge is clamped to the 40dp container - it never pushes the header layout.
         badgeContainer.assertWidthIsEqualTo(40.dp)
     }
 }

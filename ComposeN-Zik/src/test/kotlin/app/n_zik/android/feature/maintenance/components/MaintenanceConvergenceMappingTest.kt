@@ -22,7 +22,7 @@ class MaintenanceConvergenceMappingTest {
         assertEquals(listOf(PassStatusPart(R.string.maintenance_pass_cleaned, 3)), changed.parts)
 
         // Found but nothing corrected: the shared skipped state, all per-reason skips
-        // combined into one counter — the expansion lines keep the per-reason breakdown
+        // combined into one counter - the expansion lines keep the per-reason breakdown
         val skippedMixed = convergenceStatusRes(
             MaintenanceConvergenceState(1L, ConvergenceSummary(0, 1, 0, 0, 0, 1, 0, 0)),
         )

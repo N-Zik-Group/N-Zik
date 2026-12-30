@@ -31,7 +31,7 @@ import org.robolectric.annotation.Config
  * would not have run the lambdas at that point.
  *
  * JUnit 4 + [RobolectricTestRunner], executed through the project's
- * junit-vintage-engine on the JUnit 5 platform — do not convert the annotations
+ * junit-vintage-engine on the JUnit 5 platform - do not convert the annotations
  * to JUnit 5, the Robolectric runner only works with JUnit 4.
  */
 @RunWith(RobolectricTestRunner::class)

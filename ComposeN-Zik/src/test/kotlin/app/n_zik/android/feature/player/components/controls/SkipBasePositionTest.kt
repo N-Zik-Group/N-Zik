@@ -13,7 +13,7 @@ class SkipBasePositionTest {
     @Test
     fun `uses the live player position when nothing is held`() {
         // Field log 2026-10-04: the composed position froze at 53 795 ms (previous track)
-        // while the player played on — the base must come from the player, not the UI.
+        // while the player played on - the base must come from the player, not the UI.
         assertEquals(12_000L, skipBasePosition(null, null, 0, livePlayerPositionMs = 12_000))
     }
 

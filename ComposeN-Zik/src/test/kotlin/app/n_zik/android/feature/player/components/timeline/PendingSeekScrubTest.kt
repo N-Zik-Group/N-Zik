@@ -19,7 +19,7 @@ class PendingSeekScrubTest {
 
     @Test
     fun `releases once the player converges within the tolerance`() {
-        // Committed at the nearest sample (480 ms off the tapped target) — inside the 500 ms
+        // Committed at the nearest sample (480 ms off the tapped target) - inside the 500 ms
         // tolerance.
         assertTrue(shouldReleasePendingSeekPosition(90_000, 89_520, 400))
         assertTrue(shouldReleasePendingSeekPosition(90_000, 90_400, 900))
@@ -54,7 +54,7 @@ class PendingSeekScrubTest {
 
     @Test
     fun `a tap near the current position releases immediately`() {
-        // Tapping within the tolerance of where the player already is is indistinguishable —
+        // Tapping within the tolerance of where the player already is is indistinguishable -
         // no point holding the bar.
         assertTrue(shouldReleasePendingSeekPosition(100_300, 100_000, 0))
     }
