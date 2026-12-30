@@ -26,7 +26,7 @@ nzikVersionCode = "100"
 nzikVersionName = "8.7.3"
 androidCompileSdk = "37"
 androidCompileSdkMinor = "2"
-androidMinSdk = "24"
+androidMinSdk = "26"
 androidTargetSdk = "37"
 androidNdk = "28.2.13676358"
 androidCmake = "3.22.1"
@@ -98,7 +98,7 @@ tooling-bcprov = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bo
 tooling-bcpkix = { module = "org.bouncycastle:bcpkix-jdk18on", version.ref = "bouncyCastle" }
 tooling-bcutil = { module = "org.bouncycastle:bcutil-jdk18on", version.ref = "bouncyCastle" }
 tooling-httpclient = { module = "org.apache.httpcomponents:httpclient", version = "4.5.14" }
-tooling-guava = { module = "com.google.guava:guava", version = "33.8.0-android" }
+tooling-guava = { module = "com.google.guava:guava", version = "33.8.0-jre" }
 tooling-jose4j = { module = "org.bitbucket.b_c:jose4j", version = "0.9.7" }
 tooling-jdom = { module = "org.jdom:jdom2", version = "2.0.6.1" }
 commons-lang3 = { module = "org.apache.commons:commons-lang3", version = "3.22.0" }

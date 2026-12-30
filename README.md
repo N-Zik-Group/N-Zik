@@ -70,6 +70,8 @@
 
 ## 📦 Available Builds
 
+Starting with the next update, N-Zik requires **Android 8.0 (Oreo, API 26) or later**. Devices running Android 7 can keep their installed version.
+
 > **Upgrading from a build with the previous Android component names?** You may need to remove existing N-Zik widgets and add them again from your home screen. Background jobs scheduled before the update may fail because Android can no longer find the old worker classes.
 
 - **Release64** & **Beta64** (`com.nevar.nzik`): Complete build with all components, 64-bit devices only (arm64-v8a + x86_64).

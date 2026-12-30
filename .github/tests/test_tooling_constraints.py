@@ -7,13 +7,18 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULES = ("betterlyrics", "discordrpc", "nextvisualizer")
-TOOLS = {
-    "tooling-bcprov": ("org.bouncycastle:bcprov-jdk18on", "1.85"),
-    "tooling-bcpkix": ("org.bouncycastle:bcpkix-jdk18on", "1.85"),
-    "tooling-bcutil": ("org.bouncycastle:bcutil-jdk18on", "1.85"),
-    "tooling-guava": ("com.google.guava:guava", "33.7.2-jre"),
-    "tooling-httpclient": ("org.apache.httpcomponents:httpclient", "4.5.14"),
-    "commons-lang3": ("org.apache.commons:commons-lang3", "3.18.0"),
+LINT_TOOLS = {
+    "tooling-bcprov": ("org.bouncycastle:bcprov-jdk18on", (1, 87)),
+    "tooling-bcpkix": ("org.bouncycastle:bcpkix-jdk18on", (1, 87)),
+    "tooling-bcutil": ("org.bouncycastle:bcutil-jdk18on", (1, 87)),
+    "tooling-guava": ("com.google.guava:guava", (33, 8, 0)),
+    "tooling-httpclient": ("org.apache.httpcomponents:httpclient", (4, 5, 14)),
+    "commons-lang3": ("org.apache.commons:commons-lang3", (3, 22, 0)),
+}
+BUILD_TOOLS = {
+    **LINT_TOOLS,
+    "tooling-jose4j": ("org.bitbucket.b_c:jose4j", (0, 9, 7)),
+    "tooling-jdom": ("org.jdom:jdom2", (2, 0, 6, 1)),
 }
 
 
@@ -31,7 +36,21 @@ def coordinate(data, key):
 
 
 class ToolingConstraintsTest(unittest.TestCase):
+    def assert_artifact(self, data, key, module, floor, variant=""):
+        artifact, version = coordinate(data, key)
+        self.assertEqual(artifact, module)
+        number, _, classifier = version.partition("-")
+        self.assertEqual(classifier, variant, key)
+        self.assertGreaterEqual(tuple(map(int, number.split("."))), floor, key)
+        return number
+
+    def test_mobile_minimum_is_android_oreo(self):
+        self.assertEqual(catalog(ROOT)["versions"]["androidMinSdk"], "26")
+        script = (ROOT / "ComposeN-Zik/build.gradle.kts").read_text(encoding="utf-8")
+        self.assertIn("minSdk = libs.versions.androidMinSdk.get().toInt()", script)
+
     def test_mobile_and_standalone_lint_keep_the_agp_engine(self):
+        mobile = catalog(ROOT)
         for root in [ROOT, *(ROOT / "modules" / name for name in MODULES)]:
             with self.subTest(root=root.name):
                 data = catalog(root)
@@ -41,21 +60,26 @@ class ToolingConstraintsTest(unittest.TestCase):
                 lint = consumer.split('if (name == "androidLintTool") {', 1)[1].split("\n}", 1)[0]
                 self.assertIn("project.dependencies.constraints {", lint)
                 self.assertNotIn('add("androidLintTool"', consumer)
-                for key, expected in TOOLS.items():
-                    self.assertEqual(coordinate(data, key), expected)
+                for key, (module, floor) in BUILD_TOOLS.items():
+                    self.assert_artifact(data, key, module, floor, "jre" if key == "tooling-guava" else "")
+                    self.assertEqual(coordinate(data, key), coordinate(mobile, key))
                     accessor = "libs." + key.replace("-", ".")
                     self.assertIn(f'add("classpath", {accessor})', script)
-                    self.assertIn(f"add(scope, {accessor})", lint)
+                    if key in LINT_TOOLS:
+                        self.assertIn(f"add(scope, {accessor})", lint)
 
     def test_processor_and_android_consumers_keep_their_own_guava_flavor(self):
         data = catalog(ROOT)
-        self.assertEqual(coordinate(data, "guava-android"), ("com.google.guava:guava", "33.7.2-android"))
+        guava = LINT_TOOLS["tooling-guava"]
+        android = self.assert_artifact(data, "guava-android", *guava, "android")
+        self.assertEqual(android, self.assert_artifact(data, "tooling-guava", *guava, "jre"))
         script = (ROOT / "ComposeN-Zik/build.gradle.kts").read_text(encoding="utf-8")
         self.assertIn('add("kspAndroid", libs.tooling.guava)', script)
         self.assertIn('add("androidMainImplementation", libs.guava.android)', script)
         self.assertIn('listOf("androidMainImplementation", "androidTestImplementation")', script)
-        for key in ("wire-runtime", "wire-jvm"):
-            self.assertEqual(coordinate(data, key)[1], "6.4.5")
+        for key, artifact in (("wire-runtime", "wire-runtime"), ("wire-jvm", "wire-runtime-jvm")):
+            version = self.assert_artifact(data, key, f"com.squareup.wire:{artifact}", (7, 2, 2))
+            self.assertEqual(version, data["versions"]["wire"])
             self.assertIn(f"add(scope, libs.{key.replace('-', '.')})", script)
 
     def test_codeql_maps_each_language_to_its_own_category(self):
