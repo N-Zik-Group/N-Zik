@@ -30,6 +30,7 @@ import app.n_zik.android.playback.services.automotive.browse.collections.Dislike
 import app.n_zik.android.playback.services.automotive.browse.collections.autoCollectionActionParent
 import app.n_zik.android.playback.services.automotive.browse.collections.loadAutoCollectionQueue
 import app.n_zik.android.playback.services.automotive.browse.handlers.autoOriginParent
+import app.n_zik.android.playback.services.automotive.browse.handlers.canBrowseAutoDeviceFolder
 import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoDeviceFolderParent
 import app.n_zik.android.playback.services.automotive.browse.handlers.loadAutoDeviceFolder
 import app.n_zik.android.playback.services.automotive.browse.handlers.loadAutoHomeSongs
@@ -78,13 +79,14 @@ internal class AutoSelectionResolver(
         }
         val playlistShuffle = AutoMediaIdContract.parsePlaylistShuffle(selectedId)
         val playlistPlayAll = AutoMediaIdContract.parsePlaylistPlayAll(selectedId)
-        val collectionCategory = autoCollectionActionParent(selectedId)
-        val actionParent = actionParent(selectedId, playlistShuffle, playlistPlayAll)
-        if (actionParent != null && collectionCategory == null && !AutoMediaIdContract.isDeviceGroupCategoryAction(selectedId)) {
-            resolveDisplayed(selectedId, actionParent, playlistShuffle)?.let { return it }
-        }
         if (AutoMediaIdContract.isDeviceGroupCategoryAction(selectedId)) {
             return resolveDeviceGroup(selectedId, playlistPlayAll, playlistShuffle)
+        }
+        val collectionCategory = autoCollectionActionParent(selectedId)
+        val actionParent = actionParent(selectedId, playlistShuffle, playlistPlayAll)
+        if (actionParent != null && collectionCategory == null) {
+            resolveDisplayed(selectedId, actionParent, playlistShuffle)?.let { return it }
+            resolveSongCategory(selectedId, actionParent)?.let { return it }
         }
         if (playlistPlayAll != null) {
             val parentalControl = AutoParentalControl(context)
@@ -110,6 +112,9 @@ internal class AutoSelectionResolver(
         actionParent: String,
         playlistShuffle: String?,
     ): MediaSession.MediaItemsWithStartPosition? {
+        if (isAutoDeviceFolderParent(actionParent) && !canBrowseAutoDeviceFolder(context, actionParent)) {
+            return MediaSession.MediaItemsWithStartPosition(emptyList(), 0, 0)
+        }
         val displayed = autoBrowseTree.selectionStore.itemsForParent(actionParent)
         if (displayed.isNullOrEmpty()) return null
         val eligibleItems = accessPolicy().eligible(displayed, actionParent)
@@ -151,9 +156,6 @@ internal class AutoSelectionResolver(
         if (selectedId == AutoSessionConstants.ID_LUCKY_SHUFFLE || selectedId == AutoSessionConstants.ID_LUCKY_SHUFFLE.replace("_SHUFFLE", "_PLAY_ALL")) {
             return resolveQuickPicks(selectedId, excludedIds, generation)
         }
-        if (collectionCategory == null && AutoMediaIdContract.isQueueAction(selectedId) && !selectedId.contains('/')) {
-            resolveSongCategory(selectedId, excludedIds)?.let { return it }
-        }
         if (collectionCategory != null) {
             return resolveCollection(selectedId, collectionCategory, excludedIds)
         }
@@ -170,26 +172,17 @@ internal class AutoSelectionResolver(
 
     private suspend fun resolveSongCategory(
         selectedId: String,
-        excludedIds: Set<String>,
+        actionParent: String,
     ): MediaSession.MediaItemsWithStartPosition? {
-        val category = when (val target = selectedId.removeSuffix("_SHUFFLE").removeSuffix("_PLAY_ALL")) {
+        if ('/' in selectedId) return null
+        val category = when (actionParent) {
             AutoSessionConstants.ID_SONG_SHUFFLE.removeSuffix("_SHUFFLE") -> AutoSessionConstants.ID_SONGS_ALL
-            else -> target
+            else -> actionParent
         }
-        val base = autoOriginParent(category)
-        val queue = when (base) {
-            AutoSessionConstants.ID_SONGS_ALL,
-            AutoSessionConstants.ID_SONGS_FAVORITES,
-            AutoSessionConstants.ID_SONGS_DOWNLOADED,
-            AutoSessionConstants.ID_SONGS_ONDEVICE,
-            AutoSessionConstants.ID_SONGS_CACHED,
-            AutoSessionConstants.ID_SONGS_TOP,
-            AutoSessionConstants.ID_SONGS_HISTORY,
-            AutoSessionConstants.ID_SONGS_DISLIKED -> loadAutoHomeSongs(
-                context, database, downloadHelper, currentBinder(), category, excludedIds, queueAction = true,
-            )
-            else -> return null
-        }
+        if (!category.startsWith("SONGS_")) return null
+        // The browse loader rejects hidden categories and unknown origins before any library lookup.
+        val queue = loadAutoHomeSongs(context, database, downloadHelper, currentBinder(), category, queueAction = true)
+        if (queue.isEmpty()) return MediaSession.MediaItemsWithStartPosition(emptyList(), 0, 0)
         val ordered = if (AutoMediaIdContract.isShuffle(selectedId)) queue.shuffled() else queue
         val items = ordered.map { CancellableAutoMediaItemMapper.mapSongToMediaItem(it, loadArtwork = it.isLocal) }
         val online = accessPolicy().online
@@ -212,16 +205,7 @@ internal class AutoSelectionResolver(
             return MediaSession.MediaItemsWithStartPosition(emptyList(), 0, startPositionMs)
         }
         val deviceGroupDetail = autoBrowseTree.deviceGroupsHandler.detailParent(selection.parentId) != null
-        val deviceFolder = isAutoDeviceFolderParent(selection.parentId)
-        val source = if (scopedAction && selection.parentId == ID_QUICK_PICKS &&
-            selection.items.any { it.mediaMetadata.isBrowsable == true }
-        ) resolveHomeRail(selection.items, currentBinder()) else selection.items
-        val allowed = retainScopedTracks(
-            selection.parentId,
-            accessPolicy().eligible(source, selection.parentId),
-            deviceFolder,
-            deviceGroupDetail,
-        )
+        val allowed = eligibleScopedTracks(selection, scopedAction, deviceGroupDetail)
         val currentSelection = scopedSelection(selectedId, scopedAction)
         if (currentSelection == null || currentSelection.items !== selection.items || currentSelection.startIndex != selection.startIndex) {
             Timber.tag("AutoSessionCallback").w("Automotive selection invalidated during queue resolution")
@@ -237,6 +221,20 @@ internal class AutoSelectionResolver(
         }
         val queue = scopedQueue(selection, playable, shuffle)
         return MediaSession.MediaItemsWithStartPosition(queue, selectedIndex, if (scopedAction) 0 else startPositionMs)
+    }
+
+    private suspend fun eligibleScopedTracks(
+        selection: AutoSelectionStore.Selection,
+        scopedAction: Boolean,
+        deviceGroupDetail: Boolean,
+    ): List<IndexedValue<MediaItem>> {
+        val parentId = selection.parentId
+        val deviceFolder = isAutoDeviceFolderParent(parentId)
+        if (deviceFolder && !canBrowseAutoDeviceFolder(context, parentId)) return emptyList()
+        val source = if (scopedAction && parentId == ID_QUICK_PICKS &&
+            selection.items.any { it.mediaMetadata.isBrowsable == true }
+        ) resolveHomeRail(selection.items, currentBinder()) else selection.items
+        return retainScopedTracks(parentId, accessPolicy().eligible(source, parentId), deviceFolder, deviceGroupDetail)
     }
 
     private suspend fun filterScopedQueue(
@@ -284,9 +282,7 @@ internal class AutoSelectionResolver(
         val devicePlaylist = AutoMediaIdContract.isDevicePlaylistSection(parentParts.getOrNull(2))
         val currentIds = when {
             deviceFolder -> {
-                val folder = loadAutoDeviceFolder(
-                    context, database, parentId, DislikedExclusion.excludedSongIds(context, database),
-                )
+                val folder = loadAutoDeviceFolder(context, database, parentId)
                 folder?.let { (path, songs) ->
                     songs.asSequence().filter { it.value == path }.mapTo(HashSet()) { it.key.id }
                 }.orEmpty()

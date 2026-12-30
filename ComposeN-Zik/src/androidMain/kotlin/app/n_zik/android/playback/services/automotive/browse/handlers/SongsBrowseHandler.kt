@@ -101,7 +101,7 @@ class SongsBrowseHandler : BrowseHandler {
             return folders
         }
         if (isAutoDeviceFolderParent(parentId)) {
-            return deviceFolderChildren(parentId, context, database, DislikedExclusion.excludedSongIds(context, database))
+            return deviceFolderChildren(parentId, context, database)
         }
 
         if (!autoSongCategoryVisible(context, autoOriginParent(parentId))) return emptyList()
@@ -124,10 +124,9 @@ class SongsBrowseHandler : BrowseHandler {
         parentId: String,
         context: Context,
         database: Database,
-        excludedIds: Set<String>,
     ): List<MediaItem> {
         val root = AutoSessionConstants.ID_SONGS_DEVICE_FOLDERS
-        val (path, visible) = loadAutoDeviceFolder(context, database, parentId, excludedIds) ?: return emptyList()
+        val (path, visible) = loadAutoDeviceFolder(context, database, parentId) ?: return emptyList()
         val folders = PathUtils.getAvailablePaths(visible.values, path).map { folder ->
             val id = "$root/${Uri.encode(PathUtils.childPath(path, folder))}"
             browsableMediaItem(id, folder, null, drawableUri(context, R.drawable.folder),
@@ -157,27 +156,26 @@ internal fun isAutoFavoritesParent(parentId: String): Boolean =
 internal fun isAutoDeviceFolderParent(parentId: String): Boolean =
     parentId.substringBefore('/') == AutoSessionConstants.ID_SONGS_DEVICE_FOLDERS
 
+internal fun canBrowseAutoDeviceFolder(context: Context, parentId: String): Boolean =
+    isAutoDeviceFolderParent(parentId) && '/' !in parentId.substringAfter('/', "") &&
+        autoSongCategoryVisible(context, AutoSessionConstants.ID_SONGS_ONDEVICE) &&
+        context.preferences.getBoolean(showFoldersOnDeviceKey, true)
+
 internal suspend fun loadAutoDeviceFolder(
     context: Context,
     database: Database,
     parentId: String,
-    excludedIds: Set<String>,
 ): Pair<String, Map<Song, String>>? {
-    if (!autoSongCategoryVisible(context, AutoSessionConstants.ID_SONGS_ONDEVICE) ||
-        !context.preferences.getBoolean(showFoldersOnDeviceKey, true)
-    ) return null
+    if (!canBrowseAutoDeviceFolder(context, parentId)) return null
 
+    val excludedIds = DislikedExclusion.excludedSongIds(context, database)
     val parental = context.preferences.getBoolean(parentalControlEnabledKey, false)
     val visible = loadDeviceSongs(context, database).filterKeys {
         it.id !in excludedIds && (!parental || !it.title.hasExplicitPrefix())
     }
     val path = if (parentId == AutoSessionConstants.ID_SONGS_DEVICE_FOLDERS) PathUtils.resolveFolder(
         visible.values, null, context.preferences.getString(defaultFolderKey, "/").orEmpty(),
-    ) else {
-        val token = parentId.substringAfter('/')
-        if ('/' in token) return null
-        Uri.decode(token)
-    }
+    ) else Uri.decode(parentId.substringAfter('/'))
     return path to visible
 }
 
@@ -212,7 +210,7 @@ internal suspend fun loadAutoHomeSongs(
     if (!autoSongCategoryVisible(context, category)) return emptyList()
     val explicitOrigin = autoOriginSelection(parentId)
     if (category != parentId && (explicitOrigin == null || !autoOriginAvailable(category))) return emptyList()
-    // Counts and queue actions share a snapshot. Direct browse must validate the route before reading exclusions.
+    // Counts and individual taps can supply exclusions. Other requests validate the route before reading them.
     val exclusions = excludedIds ?: DislikedExclusion.excludedSongIds(context, database)
     val sort = autoSongSort(context, prefs, category, explicitOrigin, countOnly)
     val downloadedIds = sort.downloadedIds(context, downloadHelper, binder)

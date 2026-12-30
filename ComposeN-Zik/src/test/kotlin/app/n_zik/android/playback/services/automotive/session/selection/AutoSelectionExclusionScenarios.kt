@@ -1,5 +1,6 @@
 package app.n_zik.android.playback.services.automotive.session.selection
 
+import java.util.concurrent.TimeUnit
 import android.content.Context
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
@@ -58,9 +59,7 @@ internal class AutoSelectionExclusionScenarios(
             startIndex,
             0L
         )
-        // ListenableFuture.get() is a blocking API, runBlocking is forced here
-        // (AGENTS.md runBlocking exception).
-        return runBlocking { future.get() }
+        return future.get(15, TimeUnit.SECONDS)
     }
 
     fun dislikedShuffle() {
@@ -97,8 +96,11 @@ internal class AutoSelectionExclusionScenarios(
             upsertSong("ok-2")
             upsertSongWithLikedAt("dis-1", -1L)
         }
-        val result = setMediaItems(AutoSessionConstants.ID_SONGS_ALL_SHUFFLE)
-        assertEquals(setOf("ok-1", "ok-2"), result.mediaItems.map { it.mediaId }.toSet())
+        val actions = listOf(AutoSessionConstants.ID_SONGS_ALL_SHUFFLE, AutoSessionConstants.ID_SONG_SHUFFLE, "SONG_PLAY_ALL")
+        for (action in actions) {
+            val result = setMediaItems(action)
+            assertEquals(action, listOf("ok-1", "ok-2"), result.mediaItems.map { it.mediaId }.sorted())
+        }
     }
 
     fun allShuffleWithDislikesDisabled() {
@@ -168,8 +170,7 @@ internal class AutoSelectionExclusionScenarios(
         val songOk = Song(id = "local:5", title = "Local OK", durationText = null, thumbnailUrl = null, likedAt = null, totalPlayTimeMs = 1000)
         val songDis = Song(id = "local:6", title = "Local DIS", durationText = null, thumbnailUrl = null, likedAt = -1L, totalPlayTimeMs = 1000)
         onDatabase {
-            Database.songTable.upsert(songOk)
-            Database.songTable.upsert(songDis)
+            Database.songTable.upsert(listOf(songOk, songDis))
         }
         val deviceLibrary = "app.n_zik.android.data.ondevice.DeviceLibraryKt"
         val localSongs = "app.n_zik.android.data.ondevice.ProfileLocalSongsKt"
@@ -265,21 +266,18 @@ internal class AutoSelectionExclusionScenarios(
 
     // The synchronous scenario waits for suspend Room work before checking artist-detail selection.
     fun artistDetailExemption() = runBlocking<Unit> {
-        // Finish seeding both artists in Room before opening either detail.
-        runBlocking {
-            onDatabase {
-                upsertSong("art-ok-1")
-                upsertSong("art-dis-1")
-                Database.artistTable.insertIgnore(Artist(id = "UCok"))
-                Database.artistTable.insertIgnore(Artist(id = "UCdis", dislikedAt = 1L))
-                Database.songArtistMapTable.insertIgnore(SongArtistMap(songId = "art-ok-1", artistId = "UCok"))
-                // art-dis-1 belongs to the normal artist AND the disliked one -
-                // the phone's artist queue is NOT triple-filtered (user decision:
-
-                // details follow the app), so it stays in the queue.
-                Database.songArtistMapTable.insertIgnore(SongArtistMap(songId = "art-dis-1", artistId = "UCok"))
-                Database.songArtistMapTable.insertIgnore(SongArtistMap(songId = "art-dis-1", artistId = "UCdis"))
-            }
+        onDatabase {
+            upsertSong("art-ok-1")
+            upsertSong("art-dis-1")
+            Database.artistTable.insertIgnore(listOf(Artist(id = "UCok"), Artist(id = "UCdis", dislikedAt = 1L)))
+            // Artist details retain a shared track when the selected artist is allowed.
+            Database.songArtistMapTable.insertIgnore(
+                listOf(
+                    SongArtistMap(songId = "art-ok-1", artistId = "UCok"),
+                    SongArtistMap(songId = "art-dis-1", artistId = "UCok"),
+                    SongArtistMap(songId = "art-dis-1", artistId = "UCdis"),
+                )
+            )
         }
         val result = setMediaItems("artist/UCok/art-ok-1")
         assertEquals(setOf("art-ok-1", "art-dis-1"), result.mediaItems.map { it.mediaId }.toSet())
@@ -288,17 +286,14 @@ internal class AutoSelectionExclusionScenarios(
 
     // The synchronous scenario waits for suspend Room work before checking the three filters together.
     fun tripleFilteredAllSelection() = runBlocking<Unit> {
-        // Finish staging the suspend Room writes before requesting the filtered selection.
-        runBlocking {
-            onDatabase {
-                upsertSong("ok-1")
-                upsertSong("via-art")
-                upsertSong("via-alb")
-                Database.artistTable.insertIgnore(Artist(id = "UCdis", dislikedAt = 1L))
-                Database.albumTable.insertIgnore(Album(id = "ALB-DIS", dislikedAt = 1L))
-                Database.songArtistMapTable.insertIgnore(SongArtistMap(songId = "via-art", artistId = "UCdis"))
-                Database.songAlbumMapTable.map("via-alb", "ALB-DIS", 0)
-            }
+        onDatabase {
+            upsertSong("ok-1")
+            upsertSong("via-art")
+            upsertSong("via-alb")
+            Database.artistTable.insertIgnore(Artist(id = "UCdis", dislikedAt = 1L))
+            Database.albumTable.insertIgnore(Album(id = "ALB-DIS", dislikedAt = 1L))
+            Database.songArtistMapTable.insertIgnore(SongArtistMap(songId = "via-art", artistId = "UCdis"))
+            Database.songAlbumMapTable.map("via-alb", "ALB-DIS", 0)
         }
         val result = setMediaItems("SONGS_ALL/ok-1")
         assertEquals(setOf("ok-1"), result.mediaItems.map { it.mediaId }.toSet())

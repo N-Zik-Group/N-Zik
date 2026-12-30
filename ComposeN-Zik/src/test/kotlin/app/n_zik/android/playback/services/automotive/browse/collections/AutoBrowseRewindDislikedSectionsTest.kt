@@ -13,6 +13,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+
 import app.n_zik.android.data.metadata.PINNED_PREFIX
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.feature.rewind.data.RewindPlaylists
@@ -25,6 +26,7 @@ import app.n_zik.android.playback.services.automotive.browse.collections.AutoRew
 import app.n_zik.android.playback.services.automotive.browse.collections.AutoRewindDislikedBrowseTestFixtures.seedRewindPlaylists
 import app.n_zik.android.playback.services.automotive.browse.collections.AutoRewindDislikedBrowseTestFixtures.seedSongs
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
+import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
 import app.n_zik.android.data.settings.defaultFolderKey
 import app.n_zik.android.data.settings.excludeDislikedAlbumsKey
 import app.n_zik.android.data.settings.excludeDislikedArtistsKey
@@ -35,6 +37,7 @@ import app.n_zik.android.data.settings.showMonthlyPlaylistsKey
 import app.n_zik.android.data.settings.showYtPlaylistsKey
 import app.n_zik.android.playback.services.automotive.browse.TestApplication
 
+// Synchronous Robolectric tests use runBlocking to await suspend handlers and Room fixture writes.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = TestApplication::class)
 internal class AutoBrowseRewindDislikedSectionsTest : AutoBrowseRewindDislikedSectionsTestBase() {
@@ -188,52 +191,45 @@ internal class AutoBrowseRewindDislikedSectionsTest : AutoBrowseRewindDislikedSe
         assertEquals("2", all.mediaMetadata.subtitle)
     }
 
+    // JUnit waits for Room and the suspend browse handlers before restoring the profile settings.
     @Test
     fun `on-device list and root count exclude the disliked songs per phone DislikeMode`() = runBlocking<Unit> {
         val songOk = Song(id = "local:5", title = "Local OK", durationText = null, thumbnailUrl = null, likedAt = null, totalPlayTimeMs = 1000)
         val songDis = Song(id = "local:6", title = "Local DIS", durationText = null, thumbnailUrl = null, likedAt = -1L, totalPlayTimeMs = 1000)
-        runBlocking { onDatabase { Database.songTable.upsert(songOk) } }
-        runBlocking { onDatabase { Database.songTable.upsert(songDis) } }
+        onDatabase {
+            Database.songTable.upsert(listOf(songOk, songDis))
+        }
+        suspend fun browse(id: String) = onDatabase {
+            songsHandler.getChildren(id, context, Database, downloadHelper, null)
+        }.map { it.mediaId }
         mockkStatic("app.n_zik.android.core.device.OnDeviceMediaKt")
         try {
             every { any<Context>().getLocalSongs(any(), any()) } returns flowOf(mapOf(songOk to "Music/Live", songDis to "Music/Live"))
 
-            // Default phone settings (songs DislikeMode Enabled): the disliked
-            // local song is filtered out of both the list and the root counter.
-            val items = runBlocking {
-                onDatabase { songsHandler.getChildren(AutoSessionConstants.ID_SONGS_ONDEVICE, context, Database, downloadHelper, null) }
-            }
-            assertEquals(listOf(AutoSessionConstants.ID_SONGS_ONDEVICE_SHUFFLE, AutoSessionConstants.ID_SONGS_DEVICE_FOLDERS, "SONGS_ONDEVICE/local:5"), items.map { it.mediaId })
-            val onDevice = runBlocking { songsRoot() }.first { it.mediaId == AutoSessionConstants.ID_SONGS_ONDEVICE }
+            val folders = AutoSessionConstants.ID_SONGS_DEVICE_FOLDERS
+            val onDeviceId = AutoSessionConstants.ID_SONGS_ONDEVICE
+            assertEquals(listOf(AutoSessionConstants.ID_SONGS_ONDEVICE_SHUFFLE, folders, "$onDeviceId/local:5"), browse(onDeviceId))
+            val onDevice = songsRoot().first { it.mediaId == onDeviceId }
             assertEquals("1", onDevice.mediaMetadata.subtitle)
 
-            val folders = AutoSessionConstants.ID_SONGS_DEVICE_FOLDERS
             context.preferences.edit().putString(defaultFolderKey, "Music/Live").commit()
-            val folderItems = runBlocking {
-                onDatabase { songsHandler.getChildren(folders, context, Database, downloadHelper, null) }
-            }
-            assertTrue(folderItems.any { it.mediaId == "$folders/local:5" })
-            assertTrue(folderItems.none { it.mediaId == "$folders/local:6" })
+            val shuffle = AutoMediaIdContract.playlistShuffle("device-folder")
+            val live = "$folders/Music%2FLive"
+            assertEquals(listOf(shuffle, "$folders/", "$folders/local:5"), browse(folders))
+            assertEquals(listOf("$folders/Music"), browse("$folders/"))
+            assertEquals(listOf(live), browse("$folders/Music"))
+            assertEquals(listOf(shuffle, "$live/local:5"), browse(live))
+            assertTrue(browse("$folders/Missing").isEmpty())
             context.preferences.edit().putBoolean(showFoldersOnDeviceKey, false).commit()
-            assertTrue(runBlocking {
-                onDatabase { songsHandler.getChildren(folders, context, Database, downloadHelper, null) }
-            }.isEmpty())
-            context.preferences.edit().remove(showFoldersOnDeviceKey).remove(defaultFolderKey).commit()
+            assertTrue(browse(folders).isEmpty())
+            context.preferences.edit().remove(showFoldersOnDeviceKey).commit()
 
-            // Phone settings: "exclude disliked" off -> both local songs come
-            // back in the list and the counter.
             context.preferences.edit().putString(excludeDislikedSongsKey, DislikeMode.Disabled.name).apply()
-            try {
-                val items2 = runBlocking {
-                    onDatabase { songsHandler.getChildren(AutoSessionConstants.ID_SONGS_ONDEVICE, context, Database, downloadHelper, null) }
-                }
-                assertEquals(setOf("SONGS_ONDEVICE/local:5", "SONGS_ONDEVICE/local:6"), items2.drop(2).map { it.mediaId }.toSet())
-                val onDevice2 = runBlocking { songsRoot() }.first { it.mediaId == AutoSessionConstants.ID_SONGS_ONDEVICE }
-                assertEquals("2", onDevice2.mediaMetadata.subtitle)
-            } finally {
-                context.preferences.edit().remove(excludeDislikedSongsKey).apply()
-            }
+            assertEquals(setOf("$onDeviceId/local:5", "$onDeviceId/local:6"), browse(onDeviceId).drop(2).toSet())
+            assertEquals(listOf(shuffle, "$live/local:5", "$live/local:6"), browse(live))
+            assertEquals("2", songsRoot().first { it.mediaId == onDeviceId }.mediaMetadata.subtitle)
         } finally {
+            context.preferences.edit().remove(showFoldersOnDeviceKey).remove(defaultFolderKey).remove(excludeDislikedSongsKey).commit()
             unmockkStatic("app.n_zik.android.core.device.OnDeviceMediaKt")
         }
     }
@@ -330,23 +326,21 @@ internal class AutoBrowseRewindDislikedSectionsTest : AutoBrowseRewindDislikedSe
 
     @Test
     fun `all playlists folder includes yt pinned and rewind with matching count`() = runBlocking<Unit> {
-        runBlocking {
-            onDatabase {
-                Database.playlistTable.insertIgnore(Playlist(id = 1, name = "YT One", browseId = "VL1", isYoutubePlaylist = true))
-                Database.playlistTable.insertIgnore(Playlist(id = 2, name = "${PINNED_PREFIX}Pin"))
-                Database.playlistTable.insertIgnore(Playlist(id = 3, name = "rewind-monthly:202609"))
-                Database.playlistTable.insertIgnore(Playlist(id = 4, name = "An ordinary playlist"))
-            }
+        onDatabase {
+            Database.playlistTable.insertIgnore(Playlist(id = 1, name = "YT One", browseId = "VL1", isYoutubePlaylist = true))
+            Database.playlistTable.insertIgnore(Playlist(id = 2, name = "${PINNED_PREFIX}Pin"))
+            Database.playlistTable.insertIgnore(Playlist(id = 3, name = "rewind-monthly:202609"))
+            Database.playlistTable.insertIgnore(Playlist(id = 4, name = "An ordinary playlist"))
         }
         // The root "All" (Library) counter includes every playlist - YT, pinned, rewind
         // and ordinary (the phone toggles for pinned/rewind default on).
-        val all = runBlocking { playlistsRoot() }.first { it.mediaId == AutoSessionConstants.ID_PLAYLISTS_LOCAL }
+        val all = playlistsRoot().first { it.mediaId == AutoSessionConstants.ID_PLAYLISTS_LOCAL }
         assertEquals("4", all.mediaMetadata.subtitle)
 
         // And the "All" folder lists every playlist - YT included (not only local).
-        val ids = runBlocking {
-            onDatabase { playlistsHandler.getChildren(AutoSessionConstants.ID_PLAYLISTS_LOCAL, context, Database, downloadHelper, null) }.map { it.mediaId }
-        }
+        val ids = onDatabase {
+            playlistsHandler.getChildren(AutoSessionConstants.ID_PLAYLISTS_LOCAL, context, Database, downloadHelper, null)
+        }.map { it.mediaId }
         assertTrue(ids.any { it.endsWith("/1") })
         assertTrue(ids.any { it.endsWith("/2") })
         assertTrue(ids.any { it.endsWith("/3") })

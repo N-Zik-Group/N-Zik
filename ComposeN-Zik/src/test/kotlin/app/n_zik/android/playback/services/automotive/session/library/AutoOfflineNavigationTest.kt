@@ -13,8 +13,10 @@ import androidx.test.core.app.ApplicationProvider
 import io.mockk.Called
 import io.mockk.clearMocks
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import io.mockk.verify
@@ -48,7 +50,10 @@ import app.n_zik.android.core.network.offline.fullOfflineModeKey
 import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.data.ondevice.DEVICE_LIBRARY_ENABLED_KEY
 import app.n_zik.android.data.ondevice.DeviceLibrarySnapshot
+import app.n_zik.android.data.ondevice.getProfileLocalSongs
 import app.n_zik.android.data.ondevice.scanDeviceLibrary
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.profiles.storage.profileDataPrefs
 import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.data.settings.options.DislikeMode
 import app.n_zik.android.feature.home.screen.songs.historySongsFlow
@@ -56,6 +61,7 @@ import app.n_zik.android.feature.library.options.SongSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.playback.services.automotive.browse.collections.DislikedExclusion
 import app.n_zik.android.playback.services.automotive.browse.handlers.PlaylistDetailHandler
 import app.n_zik.android.playback.services.automotive.browse.handlers.QuickPicksBrowseHandler
 import app.n_zik.android.playback.services.automotive.browse.handlers.RootBrowseHandler
@@ -77,9 +83,11 @@ import app.n_zik.android.data.settings.homeTabsOrderKey
 import app.n_zik.android.data.settings.playEventsTypeKey
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.settings.showFavoritesArtistKey
+import app.n_zik.android.data.settings.showFoldersOnDeviceKey
 import app.n_zik.android.data.settings.showHistoryAlbumsKey
 import app.n_zik.android.data.settings.showHistoryArtistsKey
 import app.n_zik.android.data.settings.showHistoryPlaylistsKey
+import app.n_zik.android.data.settings.showOnDevicePlaylistKey
 import app.n_zik.android.data.settings.useLoginForBrowseKey
 import app.n_zik.android.data.settings.ytCookieExpiredKey
 import app.n_zik.android.data.settings.ytCookieKey
@@ -255,6 +263,37 @@ class AutoOfflineNavigationTest {
         }
     }
 
+    @Test fun `disabled or malformed device folders skip exclusions and stored and scanned songs`() = songTest {
+        val root = AutoSessionConstants.ID_SONGS_DEVICE_FOLDERS
+        val prefs = app.preferences
+        val device = profileDataPrefs(app, getActiveProfile(app))
+        mockkObject(DislikedExclusion)
+        mockkStatic("app.n_zik.android.data.ondevice.DeviceLibraryKt", "app.n_zik.android.data.ondevice.ProfileLocalSongsKt")
+        val handler = SongsBrowseHandler()
+        suspend fun reject(id: String) {
+            assertTrue(id, handler.getChildren(id, app, database, downloads, null).isEmpty())
+        }
+        try {
+            prefs.edit().putBoolean(showOnDevicePlaylistKey, true).putBoolean(showFoldersOnDeviceKey, true).commit()
+            device.edit().putBoolean(DEVICE_LIBRARY_ENABLED_KEY, false).commit()
+            reject(root)
+            device.edit().putBoolean(DEVICE_LIBRARY_ENABLED_KEY, true).commit()
+            for (key in listOf(showOnDevicePlaylistKey, showFoldersOnDeviceKey)) {
+                prefs.edit().putBoolean(key, false).commit()
+                reject("$root/Music%2FLive")
+                prefs.edit().putBoolean(key, true).commit()
+            }
+            for (token in listOf("Music/Live", "/Music", "Music/", "/")) reject("$root/$token")
+            coVerify(exactly = 0) { DislikedExclusion.excludedSongIds(any(), any()) }
+            verify { database wasNot Called }
+            verify(exactly = 0) { any<Context>().getProfileLocalSongs(any(), any(), any()) }
+            coVerify(exactly = 0) { any<Context>().scanDeviceLibrary(any()) }
+        } finally {
+            device.edit().remove(DEVICE_LIBRARY_ENABLED_KEY).commit()
+            prefs.edit().remove(showOnDevicePlaylistKey).remove(showFoldersOnDeviceKey).commit()
+        }
+    }
+
     @Test fun `all songs count skips download ordering but keeps browse eligibility and queue exclusions`() = songTest {
         val table = mockk<SongTable>()
         every { database.songTable } returns table
@@ -414,7 +453,7 @@ class AutoOfflineNavigationTest {
         try {
             app.preferences.edit().putBoolean(fullOfflineModeKey, true).commit()
             val result = callback.onGetChildren(session, controller, parent, 0, 20, null)
-                .get(15, java.util.concurrent.TimeUnit.SECONDS)
+                .get(15, TimeUnit.SECONDS)
             assertTrue(result.value.orEmpty().isEmpty())
             callback.refreshArtwork(session)
             verify { session.notifyChildrenChanged(parent, 0, null) }

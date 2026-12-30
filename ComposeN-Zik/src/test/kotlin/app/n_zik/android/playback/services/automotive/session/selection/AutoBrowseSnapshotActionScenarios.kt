@@ -27,6 +27,14 @@ import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.settings.excludeSongsWithDurationLimitKey
 import app.n_zik.android.data.settings.preferences
 
+internal fun AutoBrowseSnapshotSelectionTest.assertQueue(parent: String, ids: List<String>) {
+    val shown = tree.selectionStore.capture(parent, mapped(parent, ids))
+    val result = select(shown[1].mediaId)
+    assertEquals(parent, ids, result.mediaItems.map { it.mediaId })
+    assertEquals(parent, 1, result.startIndex)
+    assertEquals(parent, ids[1], result.mediaItems[result.startIndex].mediaId)
+}
+
 // The synchronous scenario waits for browse refreshes before replaying captured actions.
 internal fun AutoBrowseSnapshotSelectionTest.refreshKeepsCapture() = runBlocking<Unit> {
     val parent = "playlist/42"

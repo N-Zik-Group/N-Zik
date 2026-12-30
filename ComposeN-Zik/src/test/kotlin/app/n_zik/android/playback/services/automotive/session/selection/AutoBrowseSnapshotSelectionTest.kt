@@ -1,43 +1,26 @@
 package app.n_zik.android.playback.services.automotive.session.selection
 
-import app.n_zik.android.data.settings.excludeDislikedSongsKey
-import app.n_zik.android.playback.services.automotive.session.callback.AutoSessionCallback
-import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
-import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
-import app.n_zik.android.data.ondevice.DeviceLibrarySnapshot
-import app.n_zik.android.data.ondevice.scanDeviceLibrary
-import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
-import io.mockk.mockkObject
-import io.mockk.unmockkAll
+import java.util.concurrent.TimeUnit
+
 import android.content.Context
+import android.os.Bundle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
-import androidx.media3.session.MediaSession
+import androidx.media3.session.MediaConstants
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
+import androidx.media3.session.MediaSession
+import androidx.media3.session.SessionError
+import androidx.media3.session.SessionResult
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.feature.library.options.MaxSongs
-import app.n_zik.android.data.settings.excludeSongsWithDurationLimitKey
-import app.n_zik.android.models.Song
-import app.n_zik.android.models.Album
-import app.n_zik.android.models.Artist
-import app.n_zik.android.models.Playlist
-import app.n_zik.android.models.SongArtistMap
-import app.n_zik.android.data.sync.isYouTubeSyncEnabled
-import app.n_zik.android.data.settings.maxSongsInQueueAndroidAutoKey
-import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.Dependencies
-import app.n_zik.android.MainApplication
-import app.n_zik.android.data.database.Database
-import app.n_zik.android.data.downloads.MyDownloadHelper
-import app.n_zik.android.playback.services.automotive.browse.AutoBrowseTree
-import app.n_zik.android.playback.services.automotive.browse.handlers.BrowseHandler
-import app.n_zik.android.playback.services.automotive.selection.AutoSearchState
-import app.n_zik.android.playback.services.automotive.selection.AutoSelectionStore
-import app.n_zik.android.core.coroutines.NzikDispatchers
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
-import kotlinx.coroutines.flow.first
+import io.mockk.mockkObject
+import io.mockk.mockkStatic
+import io.mockk.unmockkAll
+import io.mockk.verify
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.junit.After
@@ -51,7 +34,37 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.util.concurrent.TimeUnit
+
+import app.n_zik.android.Dependencies
+import app.n_zik.android.MainApplication
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.downloads.MyDownloadHelper
+import app.n_zik.android.data.ondevice.DeviceLibrarySnapshot
+import app.n_zik.android.data.ondevice.getProfileLocalSongs
+import app.n_zik.android.data.ondevice.isDeviceLibraryEnabled
+import app.n_zik.android.data.ondevice.scanDeviceLibrary
+import app.n_zik.android.data.settings.excludeDislikedSongsKey
+import app.n_zik.android.data.settings.excludeSongsWithDurationLimitKey
+import app.n_zik.android.data.settings.maxSongsInQueueAndroidAutoKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.data.settings.showFoldersOnDeviceKey
+import app.n_zik.android.data.sync.isYouTubeSyncEnabled
+import app.n_zik.android.feature.library.options.MaxSongs
+import app.n_zik.android.models.Album
+import app.n_zik.android.models.Artist
+import app.n_zik.android.models.Playlist
+import app.n_zik.android.models.Song
+import app.n_zik.android.models.SongArtistMap
+import app.n_zik.android.playback.services.automotive.browse.AutoBrowseTree
+import app.n_zik.android.playback.services.automotive.browse.collections.DislikedExclusion
+import app.n_zik.android.playback.services.automotive.browse.handlers.BrowseHandler
+import app.n_zik.android.playback.services.automotive.selection.AutoSearchState
+import app.n_zik.android.playback.services.automotive.selection.AutoSelectionStore
+import app.n_zik.android.playback.services.automotive.session.callback.AutoSessionCallback
+import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
+import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.playback.services.automotive.session.selection.AutoBrowseSnapshotTestFixtures.clearDatabase
 import app.n_zik.android.playback.services.automotive.session.selection.AutoBrowseSnapshotTestFixtures.mapped
 
@@ -59,6 +72,7 @@ import app.n_zik.android.playback.services.automotive.session.selection.AutoBrow
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = TestApplication::class)
 class AutoBrowseSnapshotSelectionTest {
+    private val downloads = mockk<MyDownloadHelper>(relaxed = true)
     internal lateinit var context: Context
         private set
     internal lateinit var callback: AutoSessionCallback
@@ -78,7 +92,7 @@ class AutoBrowseSnapshotSelectionTest {
         context.preferences.edit().remove(maxSongsInQueueAndroidAutoKey).commit()
         clearDatabase()
         AutoSearchState.clear()
-        callback = AutoSessionCallback(context, Database, mockk<MyDownloadHelper>(relaxed = true))
+        callback = AutoSessionCallback(context, Database, downloads)
         tree = AutoSessionCallback::class.java.getDeclaredField("autoBrowseTree").apply {
             isAccessible = true
         }.get(callback) as AutoBrowseTree
@@ -97,12 +111,101 @@ class AutoBrowseSnapshotSelectionTest {
         mutableListOf(MediaItem.Builder().setMediaId(id).build()), 0, 1234L
     ).get(15, TimeUnit.SECONDS)
 
-    private fun assertQueue(parent: String, ids: List<String>) {
-        val shown = tree.selectionStore.capture(parent, mapped(parent, ids))
-        val result = select(shown[1].mediaId)
-        assertEquals(parent, ids, result.mediaItems.map { it.mediaId })
-        assertEquals(parent, 1, result.startIndex)
-        assertEquals(parent, ids[1], result.mediaItems[result.startIndex].mediaId)
+    @Test
+    fun `legacy song actions reject invalid and unsupported origins before reads without a capture`() {
+        mockkObject(DislikedExclusion)
+        mockkStatic("app.n_zik.android.data.ondevice.DeviceLibraryKt")
+        every { any<Context>().isDeviceLibraryEnabled(any()) } returns true
+        val invalid = listOf("SONGS_ALL_ORIGIN_invalid", "SONGS_ALL_ORIGIN_YoutubeLibrary", "SONGS_DOWNLOADED_ORIGIN_All")
+        for (parent in invalid + "SONGS_UNKNOWN") {
+            for (action in listOf("${parent}_SHUFFLE", "${parent}_PLAY_ALL")) {
+                val result = select(action)
+                assertTrue(action, result.mediaItems.isEmpty())
+                assertEquals(0, result.startIndex)
+                assertEquals(action, 0L, result.startPositionMs)
+            }
+        }
+        coVerify(exactly = 0) { DislikedExclusion.excludedSongIds(any(), any()) }
+        coVerify(exactly = 0) { any<Context>().scanDeviceLibrary(any()) }
+        verify(exactly = 0) {
+            downloads.getDownloadManager(any())
+            downloads.boundDownloadCache()
+            downloads.downloads
+        }
+    }
+
+    @Test
+    fun `legacy actions keep displayed occurrences and never reload a fully filtered capture`() {
+        val parent = AutoSessionConstants.ID_SONGS_ALL
+        val ids = listOf("repeat", "blocked", "middle", "repeat")
+        tree.selectionStore.capture(parent, mapped(parent, ids))
+        mockkObject(DislikedExclusion)
+        coEvery { DislikedExclusion.excludedSongIds(context, Database) } returnsMany
+            listOf(setOf("blocked"), setOf("blocked"), ids.toSet())
+        val playAll = select("${parent}_PLAY_ALL")
+        val kept = listOf("repeat", "middle", "repeat")
+        assertEquals(kept, playAll.mediaItems.map { it.mediaId })
+        assertEquals(0, playAll.startIndex)
+        assertEquals(0L, playAll.startPositionMs)
+        assertEquals(kept.sorted(), select("${parent}_SHUFFLE").mediaItems.map { it.mediaId }.sorted())
+        assertTrue(select("${parent}_PLAY_ALL").mediaItems.isEmpty())
+        coVerify(exactly = 3) { DislikedExclusion.excludedSongIds(context, Database) }
+    }
+
+    @Test
+    fun `empty category skips a second exclusion read while playable songs recheck changed exclusions`() {
+        mockkObject(DislikedExclusion)
+        mockkStatic("app.n_zik.android.data.ondevice.DeviceLibraryKt", "app.n_zik.android.data.ondevice.ProfileLocalSongsKt")
+        every { any<Context>().isDeviceLibraryEnabled(any()) } returns true
+        val tracks = listOf("local:1", "local:2").associate { Song(it, "Track", null, null, null) to "Music" }
+        every { any<Context>().getProfileLocalSongs(any(), any(), any()) } returns flowOf(tracks)
+        coEvery { DislikedExclusion.excludedSongIds(context, Database) } returnsMany
+            listOf(setOf("local:1", "local:2"), emptySet(), setOf("local:1"))
+        assertTrue(select(AutoSessionConstants.ID_SONGS_ONDEVICE_SHUFFLE).mediaItems.isEmpty())
+        coVerify(exactly = 1) { DislikedExclusion.excludedSongIds(context, Database) }
+        val playable = select("${AutoSessionConstants.ID_SONGS_ONDEVICE}_PLAY_ALL")
+        assertEquals(listOf("local:2"), playable.mediaItems.map { it.mediaId })
+        assertEquals(0L, playable.startPositionMs)
+        coVerify(exactly = 3) { DislikedExclusion.excludedSongIds(context, Database) }
+    }
+
+    @Test
+    fun `scoped folder taps and actions reject bad paths and disabled folders before eligibility reads`() {
+        val root = AutoSessionConstants.ID_SONGS_DEVICE_FOLDERS
+        val table = Database.songTable
+        mockkObject(DislikedExclusion, table)
+        mockkStatic("app.n_zik.android.data.ondevice.DeviceLibraryKt", "app.n_zik.android.data.ondevice.ProfileLocalSongsKt")
+        every { any<Context>().isDeviceLibraryEnabled(any()) } returns true
+        val shuffle = AutoSessionConstants.shuffleItem(context, AutoMediaIdContract.playlistShuffle("device-folder"))
+        val valid = "$root/Music%2FLive"
+        val retained = tree.selectionStore.capture(valid, listOf(shuffle) + mapped(valid, listOf("local:1")))
+        val malformed = "$root/Music/Live"
+        val invalid = tree.selectionStore.capture(malformed, listOf(shuffle) + mapped(malformed, listOf("local:1")))
+        try {
+            context.preferences.edit().putBoolean(showFoldersOnDeviceKey, true).commit()
+            for (row in invalid) assertTrue(select(row.mediaId).mediaItems.isEmpty())
+            tree.selectionStore.capture(root, mapped(root, listOf("local:1")))
+            assertEquals(1, tree.selectionStore.itemsForParent(root)?.size)
+            context.preferences.edit().putBoolean(showFoldersOnDeviceKey, false).commit()
+            for (row in retained) assertTrue(select(row.mediaId).mediaItems.isEmpty())
+            for (parent in listOf(root, valid, malformed)) {
+                assertTrue(select("${parent}_PLAY_ALL").mediaItems.isEmpty())
+                assertTrue(select("${parent}_SHUFFLE").mediaItems.isEmpty())
+            }
+            coVerify(exactly = 0) { DislikedExclusion.excludedSongIds(any(), any()) }
+            verify(exactly = 0) { table.allOnDevice() }
+            verify(exactly = 0) { any<Context>().getProfileLocalSongs(any(), any(), any()) }
+            coVerify(exactly = 0) { any<Context>().scanDeviceLibrary(any()) }
+            context.preferences.edit().putBoolean(showFoldersOnDeviceKey, true).commit()
+            assertEquals(listOf("local:1"), select("${root}_PLAY_ALL").mediaItems.map { it.mediaId })
+            val track = Song("local:1", "Track", null, null, null)
+            every { any<Context>().getProfileLocalSongs(any(), any(), any()) } returns flowOf(mapOf(track to "Music/Live"))
+            val restored = select(retained.last().mediaId)
+            assertEquals(listOf(track.id), restored.mediaItems.map { it.mediaId })
+            assertEquals(1234L, restored.startPositionMs)
+        } finally {
+            context.preferences.edit().remove(showFoldersOnDeviceKey).commit()
+        }
     }
 
     @Test
@@ -146,12 +249,12 @@ class AutoBrowseSnapshotSelectionTest {
     fun `favorite local tap and getItem recheck current scan including origin and keep available queue positions`() {
         val parent = "${AutoSessionConstants.ID_SONGS_FAVORITES}_ORIGIN_All"
         val ids = listOf("local:3", "remote", "local:4")
-        io.mockk.mockkStatic("app.n_zik.android.data.ondevice.DeviceLibraryKt")
+        mockkStatic("app.n_zik.android.data.ondevice.DeviceLibraryKt")
         coEvery { context.scanDeviceLibrary(false) } returns DeviceLibrarySnapshot(songIds = setOf("local:4"))
         val shown = tree.selectionStore.capture(parent, mapped(parent, ids))
         assertTrue(select(shown.first().mediaId).mediaItems.isEmpty())
         val rejected = callback.onGetItem(mockk(), mockk(), shown.first().mediaId).get(15, TimeUnit.SECONDS)
-        assertEquals(androidx.media3.session.SessionError.ERROR_BAD_VALUE, rejected.resultCode)
+        assertEquals(SessionError.ERROR_BAD_VALUE, rejected.resultCode)
         val allowed = select(shown.last().mediaId)
         assertEquals(listOf("remote", "local:4"), allowed.mediaItems.map { it.mediaId })
         assertEquals(1, allowed.startIndex)
@@ -159,7 +262,7 @@ class AutoBrowseSnapshotSelectionTest {
 
     @Test
     fun `remove dislike commands affect only published album and artist rows and cannot toggle them back`() {
-        io.mockk.mockkStatic(::isYouTubeSyncEnabled)
+        mockkStatic(::isYouTubeSyncEnabled)
         every { isYouTubeSyncEnabled() } returns true
         val session = mockk<MediaLibrarySession>(relaxed = true)
         val browser = mockk<MediaSession.ControllerInfo>(relaxed = true)
@@ -173,7 +276,7 @@ class AutoBrowseSnapshotSelectionTest {
         fun browse(parent: String) = callback.onGetChildren(session, browser, parent, 0, 200, null)
             .get(15, TimeUnit.SECONDS).value.orEmpty()
         fun remove(browser: MediaSession.ControllerInfo, item: MediaItem): Int {
-            val args = android.os.Bundle().apply { putString(androidx.media3.session.MediaConstants.EXTRA_KEY_MEDIA_ID, item.mediaId) }
+            val args = Bundle().apply { putString(MediaConstants.EXTRA_KEY_MEDIA_ID, item.mediaId) }
             return callback.onCustomCommand(session, browser, command, args).get(15, TimeUnit.SECONDS).resultCode
         }
         for ((parent, id) in listOf(
@@ -186,9 +289,9 @@ class AutoBrowseSnapshotSelectionTest {
             }.mediaId
             val target = browse(actualParent).single { it.mediaId == id }
             assertTrue(command.customAction in target.mediaMetadata.supportedCommands)
-            assertEquals(androidx.media3.session.SessionError.ERROR_BAD_VALUE, remove(otherBrowser, target))
-            assertEquals(androidx.media3.session.SessionResult.RESULT_SUCCESS, remove(browser, target))
-            assertEquals(androidx.media3.session.SessionError.ERROR_BAD_VALUE, remove(browser, target))
+            assertEquals(SessionError.ERROR_BAD_VALUE, remove(otherBrowser, target))
+            assertEquals(SessionResult.RESULT_SUCCESS, remove(browser, target))
+            assertEquals(SessionError.ERROR_BAD_VALUE, remove(browser, target))
             assertTrue(browse(actualParent).none { it.mediaId == id })
         }
     }
@@ -383,7 +486,7 @@ class AutoBrowseSnapshotSelectionTest {
         appendReappliesExclusions()
 
     @Test
-    fun `scoped song search excludes disliked songs artists and albums without moving selected song`() = runBlocking<Unit> {
+    fun `scoped song search excludes disliked songs artists and albums without moving selected song`() {
         val ids = listOf("allowed-before", "disliked-song", "disliked-artist", "disliked-album", "selected", "allowed-after")
         // Synchronous JUnit fixture setup must dispatch Room writes off its main thread.
         runBlocking { withContext(NzikDispatchers.DATA) {
@@ -430,7 +533,7 @@ class AutoBrowseSnapshotSelectionTest {
     fun `get item resolves snapshot metadata without persisted song and rejects expired token`() {
         val original = mapped(AutoSessionConstants.ID_SEARCH_VIDEOS, listOf("not-in-db")).single()
         val shown = tree.selectionStore.capture(AutoSessionConstants.ID_SEARCH_VIDEOS, listOf(original)).single()
-        val session = mockk<androidx.media3.session.MediaLibraryService.MediaLibrarySession>()
+        val session = mockk<MediaLibrarySession>()
         val controller = mockk<MediaSession.ControllerInfo>()
         val result = callback.onGetItem(session, controller, shown.mediaId).get(15, TimeUnit.SECONDS)
         assertEquals(0, result.resultCode)
