@@ -1,8 +1,10 @@
 """Check security links and update coverage for Mobile and its checked-out libraries."""
 
 from configparser import ConfigParser
-from pathlib import Path
+import os
+from pathlib import Path, PurePosixPath
 import re
+import subprocess
 import unittest
 
 
@@ -20,6 +22,17 @@ def repositories():
 
 def text(path):
     return path.read_text(encoding="utf-8")
+
+
+def python_manifest_directories():
+    patterns = ["requirements*.txt", "requirements*.in", "requirements/*.txt", "Pipfile",
+                "Pipfile.lock", "pyproject.toml", "poetry.lock", "setup.py", "setup.cfg", "uv.lock"]
+    pathspecs = [f":(glob)**/{pattern}" for pattern in patterns]
+    # Pass empty Git config values explicitly after Windows environment mocks.
+    files = subprocess.check_output(["git", "ls-files", "-z", "--", *pathspecs],
+                                    cwd=ROOT, encoding="utf-8", env=os.environ.copy())
+    return {str(PurePosixPath("/", path).parent) for path in files.split("\0")
+            if path and (ROOT / path).is_file()}
 
 
 class RepositorySecurityTest(unittest.TestCase):
@@ -41,7 +54,9 @@ class RepositorySecurityTest(unittest.TestCase):
                 expected = {"gradle": {"/"}, "github-actions": {"/"}}
                 if root == ROOT:
                     expected["gitsubmodule"] = {"/"}
-                    expected["pip"] = {"/.github", "/assets/design/preview"}
+                    expected["pip"] = python_manifest_directories()
+                    self.assertIn("/.github", expected["pip"])
+                    self.assertTrue((root / ".github/requirements.txt").is_file())
                     self.assertIn("modules/**", blocks["gradle"])
                 for action in (root / ".github/actions").glob("*/action.y*ml"):
                     expected["github-actions"].add("/" + action.parent.relative_to(root).as_posix())
@@ -49,10 +64,16 @@ class RepositorySecurityTest(unittest.TestCase):
                     block = blocks[ecosystem]
                     self.assertIn("interval: weekly", block)
                     locations = re.findall(r"""(?m)^ +(?:directory: |- )["']?(/[^"'\s]*)""", block)
-                    self.assertTrue(paths.issubset(locations), (ecosystem, paths, locations))
                     if ecosystem == "pip":
-                        for path in paths:
-                            self.assertTrue((root / path.lstrip("/") / "requirements.txt").is_file())
+                        self.assertEqual(paths, set(locations))
+                    else:
+                        self.assertTrue(paths.issubset(locations), (ecosystem, paths, locations))
+
+    def test_android_checks_cover_the_preview_converter_and_stats_workflows(self):
+        checks = text(ROOT / ".github/workflows/android-checks.yml").split("  workflow_dispatch:", 1)[0]
+        for path in ("assets/design/preview/convert-framed-preview.py", "assets/design/preview/frames/*.png",
+                     ".github/workflows/metrics.yml", ".github/workflows/build-*.y*ml", ".github/requirements.txt"):
+            self.assertIn(f"- '{path}'", checks)
 
     def test_weekly_jobs_install_from_the_tracked_manifest_after_checkout(self):
         for job, script in (("contributors", "get_developers.py"), ("translators", "get_translators.py")):

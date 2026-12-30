@@ -1,2 +1,0 @@
-# Used only by convert-framed-preview.py for local PNG frames.
-Pillow==13.0.0

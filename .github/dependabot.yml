@@ -35,9 +35,7 @@ updates:
     open-pull-requests-limit: 10
 
   - package-ecosystem: pip
-    directories:
-      - "/.github"
-      - "/assets/design/preview"
+    directory: "/.github"
     schedule:
       interval: weekly
       day: thursday
