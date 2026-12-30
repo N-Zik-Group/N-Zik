@@ -51,7 +51,7 @@ private val titleDecoration = Regex(
     """(?:^\s*[\[(]\s*(?:official (?:music )?video|music video|clip officiel|video oficial)\s*[\])]\s*|\s*[\[(]\s*(?:official (?:music )?video|music video|clip officiel|video oficial)\s*[\])]\s*$)""",
     RegexOption.IGNORE_CASE,
 )
-private val artistTitleSeparator = Regex("""\s+[-–\u2014]\s+|\s*:\s*""")
+private val artistTitleSeparator = Regex("""\s+[-\u2013\u2014]\s+|\s*:\s*""")
 
 internal data class PlayerVideoCandidate(
     val videoId: String,

@@ -255,6 +255,26 @@ class PlayerVideoResolverTest {
     }
 
     @Test
+    fun `distributor credits accept only supported artist and title separators`() {
+        fun match(title: String): String? {
+            val clip = video(
+                "abcdefghijk",
+                title = "[Official Video] $title",
+                artist = "Record Label",
+                type = "MUSIC_VIDEO_TYPE_UGC",
+            )
+            return selectPlayerVideoCounterpart("The Song", listOf("Artist"), emptySet(), 212_000, listOf(clip))?.videoId
+        }
+
+        for (dash in listOf('-', 0x2013.toChar(), 0x2014.toChar())) {
+            assertEquals("abcdefghijk", match("Artist $dash The Song"))
+            assertNull(match("Artist${dash}The Song"))
+        }
+        assertEquals("abcdefghijk", match("Artist:The Song"))
+        assertNull(match("Artist ${0x2015.toChar()} The Song"))
+    }
+
+    @Test
     fun distributorClipsRequireExplicitArtistCreditAndAnUnambiguousMatch() {
         val clip = video("abcdefghijk", title = "[Official Video] Artist - The Song",
             artist = "Record Label", type = "MUSIC_VIDEO_TYPE_UGC")
