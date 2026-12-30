@@ -8,7 +8,8 @@ omitted. These exports belong in README/site previews, not Fastlane screenshots.
 ## Requirements
 
 - FFmpeg on PATH.
-- Python with Pillow installed.
+- Python 3.11 or later with Pillow. Install the preview dependencies in a
+  virtual environment with `python -m pip install -r assets/design/preview/requirements.txt`.
 - A transparent PNG frame with an enclosed screen opening containing its center.
 
 ## Usage

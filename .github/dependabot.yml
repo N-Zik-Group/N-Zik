@@ -25,9 +25,28 @@ updates:
       - dependency-name: "org.jetbrains.kotlin.plugin.serialization"
       - dependency-name: "org.jetbrains.kotlin.jvm"
 
-  - package-ecosystem: github-actions # See documentation for possible values
-    directory: "/" # Location of package manifests
+  - package-ecosystem: github-actions
+    directories:
+      - "/"
+      - "/.github/actions/build-stable-flavor"
     schedule:
       interval: weekly
       day: wednesday
     open-pull-requests-limit: 10
+
+  - package-ecosystem: pip
+    directories:
+      - "/.github"
+      - "/assets/design/preview"
+    schedule:
+      interval: weekly
+      day: thursday
+    open-pull-requests-limit: 5
+
+  # Follow the main branch of each library through a reviewed gitlink update.
+  - package-ecosystem: gitsubmodule
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: friday
+    open-pull-requests-limit: 3

@@ -21,10 +21,10 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Install requests
-        run: pip install requests
-
       - uses: actions/checkout@v7
+
+      - name: Install workflow dependencies
+        run: python -m pip install -r .github/requirements.txt
 
       - name: Run get_developers.py script
         env:

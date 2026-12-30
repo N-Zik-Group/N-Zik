@@ -4,6 +4,12 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - '.github/dependabot.yml'
+      - '.github/requirements.txt'
+      - '.github/ISSUE_TEMPLATE/**'
+      - '.github/workflows/weekly-update-*.yaml'
+      - 'SECURITY.md'
+      - 'assets/design/preview/requirements.txt'
       - '.github/maintenance/**'
       - '.github/scripts/**'
       - '.github/tests/**'
