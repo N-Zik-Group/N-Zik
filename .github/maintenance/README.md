@@ -57,6 +57,38 @@ entries when fixing an issue. Review
 the reference diff separately, then rerun the command and script tests.
 No run updates the reference.
 
+## Kotlin method complexity
+
+The default command runs Detekt's `CyclomaticComplexMethod` with an inclusive
+threshold of 15, using the same staged sources, pinned CLI and coverage checks.
+A probe must score exactly 15. Missing evidence, a malformed score or an
+ambiguous declaration makes the run incomplete (exit 2). A new method scoring
+15 or more or an increase above a reviewed ceiling fails the check (exit 1).
+This is a conservative local guard. CodeFactor and the separate lexical
+optimization inventory count decisions differently.
+
+The guard compares the methods Detekt reports. In Detekt 1.23.8 a companion
+object and a named object in the same class can produce separate findings.
+A method in an anonymous object assigned to a property can go unreported.
+Review those methods directly. The file count and probe verify that the
+scan ran but cannot guarantee coverage of every declaration.
+
+Each complexity row in `report.json` includes the path, physical line, method,
+signature, current `score` and `previousCeiling` (null for a new declaration).
+The version 1 `complexity.json` reference stores only high legacy scores as
+`[path, method, signature, ceiling]`. The signature hashes the enclosing
+declarations and tokens from `fun` through the parameter list, including any
+extension receiver. Line shifts and formatting do not need a new ceiling.
+Moving or copying code to another path, owner or overload requires review.
+The comparison uses no Git history and works with shallow checkouts.
+
+Review `staleComplexity` separately. A smaller score passes and suggests
+tightening the ceiling to the reported value. A null score means that exact
+declaration no longer appears at or above 15. Check for a removal, rename or
+improvement before deleting its entry. Review reference diffs against the
+original and current code, simplify regressions and rerun Maintenance and its
+script tests. Never regenerate ceilings from a candidate report.
+
 ## Optional Kotlin organization inventory
 
 Run either command from Mobile with initialized submodules.

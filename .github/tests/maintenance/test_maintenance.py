@@ -2,11 +2,11 @@
 
 from collections import Counter
 from functools import partial
-import importlib.util
 import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -15,10 +15,8 @@ import xml.etree.ElementTree as ET
 # Windows drops empty GIT_CONFIG_VALUE_* entries when earlier tests restore
 # os.environ. Pass the original environment explicitly to fixture subprocesses.
 GIT_ENV = os.environ.copy()
-SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "maintenance" / "check_maintenance.py"
-SPEC = importlib.util.spec_from_file_location("check_maintenance", SCRIPT)
-checks = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(checks)
+with patch.object(sys, "path", [str(Path(__file__).resolve().parents[2] / "scripts" / "maintenance"), *sys.path]):
+    import check_maintenance as checks
 
 
 class MaintenanceTest(unittest.TestCase):
@@ -312,6 +310,7 @@ class MaintenanceTest(unittest.TestCase):
     def command_setup(self):
         self.lint = self.root / "lint.xml"
         self.report = self.root / "report.json"
+        (self.root / "complexity.json").write_text('{"version":1,"threshold":15,"ceilings":[]}')
         for name in ("ROOT", "CONFIG", "OUTPUT"):
             self.enter_patch(patch.object(checks, name, self.root))
         self.enter_patch(patch.object(checks, "stage", return_value={"Main.kt": 2}))

@@ -1,5 +1,10 @@
 build:
   maxIssues: 2147483647
+complexity:
+  active: true
+  CyclomaticComplexMethod:
+    active: true
+    threshold: 15
 style:
   active: true
   UnusedParameter:

@@ -13,6 +13,8 @@ import sys
 import tempfile
 import xml.etree.ElementTree as ET
 
+import maintenance_complexity as complexity
+
 ROOT = Path(__file__).resolve().parents[3]
 CONFIG = ROOT / ".github/maintenance"
 OUTPUT = ROOT / "build/maintenance"
@@ -176,8 +178,9 @@ def _parameter_pairs(tokens):
 
 
 class _DeclarationScope:
-    def __init__(self, tokens):
+    def __init__(self, tokens, *, methods=False):
         self.tokens = tokens
+        self.methods = methods
         self.pairs = _parameter_pairs(tokens)
         self.owners = []
         self.pending = {}
@@ -188,13 +191,25 @@ class _DeclarationScope:
         if i + 1 >= len(self.tokens) or (i >= 2 and self.tokens[i - 2][0] == self.tokens[i - 1][0] == ":"):
             return
         name = self.tokens[i + 1][0]
+        if self.methods and self.tokens[i][0] == "object" and name in {":", "{"}:
+            name = complexity.unnamed_object_owner(self.tokens, i)
         self.pending[self.depth] = "Companion" if name == "{" else name
 
+    def method_name(self, i):
+        return (self.start is not None and i > self.start and self.tokens[i - 1][0] in {"fun", ".", ">"}
+                and re.fullmatch(IDENT, self.tokens[i][0]) is not None)
+
+    def signature(self, end):
+        values = [t[0] for t in self.tokens[self.start:end + 1]]
+        if self.methods and values[-2] == ",":
+            del values[-2]
+        return values
+
     def _parameters(self, i):
-        if self.start is None or i not in self.pairs:
+        if self.start is None or i not in self.pairs or (self.methods and not self.method_name(i - 1)):
             return None
         end = self.pairs[i]
-        signature = " ".join(t[0] for t in self.tokens[self.start:end + 1])
+        signature = " ".join(self.signature(end))
         digest = hashlib.sha256(signature.encode()).hexdigest()[:16]
         owner = f"{self.tokens[i - 1][0]}#{digest}"
         self.pending[self.depth] = owner
@@ -251,6 +266,11 @@ def parameter_owner(text, line, column):
     return declaration_owner(text, line, column, True)
 
 
+def method_measurement(text, line, column, message):
+    tokens = [m for m in TOKEN.finditer(text) if not m[0].startswith(("//", "/*"))]
+    return complexity.measurement(_DeclarationScope(tokens, methods=True), text, line, column, message)
+
+
 def scan(directory, counts):
     source = """package sample
 import androidx.compose.runtime.State
@@ -263,12 +283,15 @@ private fun orphan() = 0
 private fun monthGrid(year: Int) = 0
 private fun sendPausedPresence(duration: Long) = 0
 private fun UpdateScreenContent(navController: Any) = 0
+fun complexityProbe(n: Int): Int {
 """
+    source += "".join(f"    if (n == {i}) return {i}\n" for i in range(14)) + "    return -1\n}\n"
     expected = {
         ("UnusedImport", 2), ("UnusedImport", 3), ("UnusedImport", 4),
         ("UnusedPrivateProperty", 7), ("UnusedPrivateMember", 8),
         ("UnusedPrivateMember", 9), ("UnusedPrivateMember", 10), ("UnusedPrivateMember", 11),
         ("UnusedParameter", 9), ("UnusedParameter", 10), ("UnusedParameter", 11),
+        (complexity.RULE, 12),
     }
     probe = "MaintenanceProbe.kt"
     with (directory / probe).open("x", encoding="utf-8") as file:
@@ -277,8 +300,10 @@ private fun UpdateScreenContent(navController: Any) = 0
     actual = set()
     for tool, xml in analyze(directory, len(staged)):
         for finding in kotlin_findings(directory, staged, tool, xml):
-            rule, path, _, line = finding
+            rule, path, message, line = finding
             if path == probe:
+                if rule == complexity.RULE and message.score != complexity.THRESHOLD:
+                    raise ValueError(f"Unexpected complexity probe score: {message.score}")
                 actual.add((rule, line))
             else:
                 yield finding
@@ -301,6 +326,9 @@ def kotlin_findings(directory, counts, tool, root):
             if tool == "ktlint" and source.endswith("no-unused-imports"):
                 rule = "UnusedImport"
                 message = (directory / path).read_text(encoding="utf-8").splitlines()[line - 1].strip()
+            elif tool == "detekt" and source == f"detekt.{complexity.RULE}":
+                text = (directory / path).read_text(encoding="utf-8-sig")
+                message = method_measurement(text, line, int(error.attrib["column"]), message)
             elif rule == "UnusedParameter":
                 text = (directory / path).read_text(encoding="utf-8")
                 owner = parameter_owner(text, line, int(error.get("column", 1)))
@@ -434,15 +462,20 @@ def run(*, organization=False):
             else:
                 findings.append((rule, path, message, line))
         findings.extend(long_files(directory, counts))
-        findings.extend(scan(directory, counts))
+        regular, measurements = complexity.split(scan(directory, counts))
+        findings.extend(regular)
     accepted = reference(CONFIG / "reference.json")
     rows = list(compare(findings, accepted))
+    scores, obsolete = complexity.compare(measurements, complexity.reference(CONFIG / "complexity.json"))
+    rows.extend(scores)
     stale = [dict(rule=r, path=p, message=m, count=n)
              for (r, p, m), n in sorted(accepted.items()) if n]
     by_rule = Counter(row["rule"] for row in rows)
     summary = dict(stale=sum(item["count"] for item in stale), files=len(counts), findings=len(rows), new=sum(row["new"] for row in rows),
-                   reviewedResources=len(reviewed), rules=dict(sorted(by_rule.items())))
-    report.write_text(json.dumps(dict(summary=summary, findings=rows, stale=stale, reviewedResources=reviewed), indent=2) + "\n", encoding="utf-8")
+                   reviewedResources=len(reviewed), staleComplexity=len(obsolete), rules=dict(sorted(by_rule.items())))
+    result = dict(summary=summary, findings=rows, stale=stale, staleComplexity=obsolete, reviewedResources=reviewed)
+    report.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    complexity.show_obsolete(obsolete)
     for item in stale:
         print("Review stale exception: {path} {rule} {message} x{count}".format(**item))
     for row in rows:
@@ -452,12 +485,16 @@ def run(*, organization=False):
     return int(summary["new"] > 0)
 
 
-if __name__ == "__main__":
+def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--organization", action="store_true", help="Run the repository organization inventory first")
     args = parser.parse_args()
     try:
-        sys.exit(run(organization=args.organization))
-    except (OSError, ValueError, KeyError, ET.ParseError, subprocess.CalledProcessError) as error:
+        return run(organization=args.organization)
+    except (OSError, ValueError, KeyError, ET.ParseError, subprocess.CalledProcessError, RecursionError) as error:
         print(f"Maintenance checks incomplete: {error}", file=sys.stderr)
-        sys.exit(2)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

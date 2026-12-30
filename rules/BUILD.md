@@ -1,6 +1,6 @@
 # Build & Test Rules
 
-**Version:** 1.17.2 | **Last updated:** 2026-12-21
+**Version:** 1.18.0 | **Last updated:** 2026-12-29
 
 ## Gradle Version Catalog
 
@@ -211,6 +211,7 @@ New features/bug fixes should include at least one test. If no test framework is
 ## Code Formatting
 
 - Run `python -B .github/scripts/maintenance/check_maintenance.py` for focused read-only ktlint, Detekt, Android Lint and file size checks. See [Maintenance checks](../.github/maintenance/README.md) for scope and reference maintenance.
+- Keep new Kotlin methods below a Detekt cyclomatic score of 15. Do not raise a legacy method above its reviewed `complexity.json` ceiling. Review `staleComplexity` in the report and tighten or remove obsolete ceilings after inspecting the changes.
 - Use Android Studio auto-format for consistent style
 - Follow existing file formatting patterns
 - No trailing whitespace, newline at end of file
