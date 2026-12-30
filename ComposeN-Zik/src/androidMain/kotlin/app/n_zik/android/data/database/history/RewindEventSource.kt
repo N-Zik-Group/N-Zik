@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.Flow
  * so the same DAO surface serves the monthly, yearly and all-time (global) periods
  * with bounded SQL (see spec GH-275, patch "Data loading"). [eventsBetween] is the
  * one materializing query: the fetcher aggregates its windowed rows in memory, so the
- * all-time deck pulls the whole journal at once — an accepted trade-off documented on
+ * all-time deck pulls the whole journal at once - an accepted trade-off documented on
  * the RewindDataFetcher class.
  *
  * [EventTable] implements this interface; the extra surface keeps the rewind
@@ -22,7 +22,7 @@ import kotlinx.coroutines.flow.Flow
  */
 interface RewindEventSource {
 
-    /** Return every raw play event whose timestamp falls inside `[from, to]` — the single windowed scan from which the Rewind fetcher aggregates the monthly / daily / hourly breakdowns, calendar days and first/last play in memory (on the DATA dispatcher). */
+    /** Return every raw play event whose timestamp falls inside `[from, to]` - the single windowed scan from which the Rewind fetcher aggregates the monthly / daily / hourly breakdowns, calendar days and first/last play in memory (on the DATA dispatcher). */
     @Query("SELECT * FROM Event WHERE \"timestamp\" BETWEEN :from AND :to")
     fun eventsBetween(from: Long, to: Long): Flow<List<Event>>
 
@@ -30,8 +30,8 @@ interface RewindEventSource {
      * Return each distinct song played inside `[from, to]` with its windowed
      * play count and total play time.
      *
-     * Songs are ranked by play count, then total play time, then id — the same
-     * order the deck ranking uses — so results are deterministic. Disliked songs
+     * Songs are ranked by play count, then total play time, then id - the same
+     * order the deck ranking uses - so results are deterministic. Disliked songs
      * (mirrored in [app.n_zik.android.models.Song.likedAt]) are excluded,
      * matching the existing top-song lists.
      */

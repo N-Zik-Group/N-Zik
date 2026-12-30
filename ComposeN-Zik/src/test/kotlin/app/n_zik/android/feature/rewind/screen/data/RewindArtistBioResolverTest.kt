@@ -11,7 +11,7 @@ import org.junit.Test
 
 /**
  * Contract for the Top Artist spotlight bio ([RewindArtistBioResolver]): the in-app
- * description is the sole source — a non-blank stored description short-circuits any
+ * description is the sole source - a non-blank stored description short-circuits any
  * network fetch, and otherwise only the Innertube artist page (fetched by browseId) is
  * consulted. A by-name Wikipedia lookup must never feed the bio: it is what made the
  * "E.T" spotlight render the Wikipedia article of the same-named song (bug report,
@@ -34,7 +34,7 @@ class RewindArtistBioResolverTest {
             radioEndpoint = null
         )
 
-    /** Fetch stub that fails loudly if invoked — proves no network ran. */
+    /** Fetch stub that fails loudly if invoked - proves no network ran. */
     private fun noNetwork(): suspend (String) -> Result<ArtistPage> =
         { error("network fetch must not run") }
 

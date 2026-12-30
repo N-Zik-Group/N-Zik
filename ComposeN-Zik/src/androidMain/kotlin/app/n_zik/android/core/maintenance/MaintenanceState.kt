@@ -14,7 +14,7 @@ import timber.log.Timber
  * Per-group outcome of one same-name artist dedup pass, captured in every terminal
  * branch of the sweep loop (resolved, song-resolved, skipped with its reason, or
  * deferred). Only the group name, the status, the merge/flag counters and the skip
- * reason are persisted — the display text is built from string resources at read
+ * reason are persisted - the display text is built from string resources at read
  * time, so no user-facing string ever reaches SharedPreferences.
  */
 data class DedupGroupRecord(
@@ -107,7 +107,7 @@ data class MaintenanceDownloadRevalidationState(
     val removedTracks: List<DownloadRevalidationRecord> = emptyList(),
 )
 
-/** Persisted state of the last download self-heal run: the startup clean run (empty [mediaId] = "nothing to heal" — keeps the row's "date · status" shape like the other boot-pass rows) or a real pre-playback self-heal (the healed track, one expanded line: title + mediaId). */
+/** Persisted state of the last download self-heal run: the startup clean run (empty [mediaId] = "nothing to heal" - keeps the row's "date · status" shape like the other boot-pass rows) or a real pre-playback self-heal (the healed track, one expanded line: title + mediaId). */
 data class MaintenanceDownloadSelfHealState(
     val timestamp: Long,
     val mediaId: String,
@@ -127,12 +127,12 @@ internal data class MaintenanceStorageCleanupState(
 )
 
 /**
- * Single persistence base of the maintenance entries (spec "Maintenance — état de
+ * Single persistence base of the maintenance entries (spec "Maintenance - état de
  * l'app en un regard"): one SharedPreferences key per entry in the `app_settings`
  * file (via [DataStoreUtils]). The three boot passes are written ONLY by the
  * sequential boot chain in [app.n_zik.android.MainApplication] after a successful
  * pass; the S1 download re-validation and the S2 startup clean run are written on
- * every run in which the download manager is initialized (even a clean one) — a
+ * every run in which the download manager is initialized (even a clean one) - a
  * real pre-playback self-heal overwrites the S2 state with the healed track. All
  * five states are wiped at startup by [wipeAll]: a pass that did not run this
  * launch answers "no data" instead of the previous launch's state.
@@ -328,7 +328,7 @@ object MaintenanceStateStore {
             .put("summary", summaryToJson(state.summary))
             .toString()
 
-    /** The summary as an embedded JSON OBJECT (not a stringified one — the read side
+    /** The summary as an embedded JSON OBJECT (not a stringified one - the read side
      * uses getJSONObject("summary")). */
     internal fun summaryToJson(summary: ConvergenceSummary): JSONObject =
         JSONObject()
@@ -413,7 +413,7 @@ object MaintenanceStateStore {
 
     internal fun downloadRevalidationFromJson(json: String): MaintenanceDownloadRevalidationState {
         val obj = JSONObject(json)
-        // `tracks` is read tolerantly (an absent array yields an empty list) —
+        // `tracks` is read tolerantly (an absent array yields an empty list) -
         // defensive, mirroring dbCleanupFromJson
         val tracks = mutableListOf<DownloadRevalidationRecord>()
         obj.optJSONArray("tracks")?.let { array ->

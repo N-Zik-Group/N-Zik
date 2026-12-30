@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** Tests the pure profile-store helpers (spec-profiles-page-face): [parseProfileIds] (the [PROFILE_NAMES_FILE_NAME] content — trim, drop blanks and unsafe lines, first occurrence, file order, the base [DEFAULT_PROFILE_ID] never returned), [resolveProfileDisplayName] (stored name / ID / base default) and [isProfileIdSafe] (a stable ID becomes part of file names, so path separators and the traversal sequences are rejected). */
+/** Tests the pure profile-store helpers (spec-profiles-page-face): [parseProfileIds] (the [PROFILE_NAMES_FILE_NAME] content - trim, drop blanks and unsafe lines, first occurrence, file order, the base [DEFAULT_PROFILE_ID] never returned), [resolveProfileDisplayName] (stored name / ID / base default) and [isProfileIdSafe] (a stable ID becomes part of file names, so path separators and the traversal sequences are rejected). */
 class ProfileInfoTest {
 
     private val defaultName = "N-Zik Fan"

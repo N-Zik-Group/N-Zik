@@ -5,7 +5,7 @@ import java.io.File
 /**
  * Crash log auto-wipe policy (spec-maintenance-dialog): the crash log is wiped
  * automatically after [CRASH_AUTO_WIPE_REQUIRED_CLEAN_BOOTS] consecutive app boots
- * without a NEW crash block — a new crash since the previous boot restarts the
+ * without a NEW crash block - a new crash since the previous boot restarts the
  * streak. The explicit Clear button of the crash log dialog stays the manual path.
  */
 

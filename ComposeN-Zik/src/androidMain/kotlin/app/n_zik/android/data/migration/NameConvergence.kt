@@ -26,7 +26,7 @@ import timber.log.Timber
  * (Home Songs list) and [app.n_zik.android.models.Album.authorsText] (album page).
  * After a rename (artist page, song/album author edit, dedup pin/merge) the copies stay
  * stale until the next playback reconcile. This converges them in both directions,
- * always by id/links — never by guessing:
+ * always by id/links - never by guessing:
  *
  * 1. Rename on the artist page -> [propagateRename] rewrites every linked copy
  * (songs via [SongArtistMap], albums via their songs) in the same transaction.
@@ -34,10 +34,10 @@ import timber.log.Timber
  * identical) matching exactly one linked row -> that row is renamed (`modified:`) and
  * propagated to all of its copies; 0 or 2+ candidate rows -> local `modified:` write only.
  * 3. This launch sweep rewrites the copies from the links: when EVERY name of a
- * non-custom copy is backed by a linked row (a valid browse id — whole-token, or
+ * non-custom copy is backed by a linked row (a valid browse id - whole-token, or
  * each part of a duet "A & B" with the spaced separator), the copy is wiped and
  * rewritten with the COMPLETE list of linked row names (link order, cleaned+
- * trimmed names, distinct case-insensitively) — repairs case drift, prefix
+ * trimmed names, distinct case-insensitively) - repairs case drift, prefix
  * leaks, duets, duplicates and partial lists; a copy carrying a name without a
  * linked row is skipped, the playback reconcile repairs it later. A custom
  * `modified:` copy is never touched by the sweep.
@@ -49,19 +49,19 @@ import timber.log.Timber
  *   token, split on `,`, trimmed; matching is whole-token, case-insensitive
  *   ("Aran" never touches "Aran One");
  * - a copy follows a rename only if its token equals the row's current name (the
- *   agreement rule) — an assumed divergence is preserved; the copy's `modified:`
+ *   agreement rule) - an assumed divergence is preserved; the copy's `modified:`
  *   prefix is kept on replace;
  * - 0 or 2+ candidate rows -> no action on any row (local write only), in doubt
  *   nothing moves;
  * - no prefix is ever inserted at a token position: row names are cleaned before
  *   they are embedded in a copy, and user input is normalized with [normalizeText]
- *   — the `modified:` marker is applied once, at the head, so copies stay
+ *   - the `modified:` marker is applied once, at the head, so copies stay
  *   displayable via [cleanPrefix];
  * - no write happens when the text actually changes; the sweep is idempotent (a
  *   converged database yields zero writes), so a failed run heals itself on the
  *   next launch.
  *
- * No toast: the sweep only logs (tag `NameConvergence`) — one line per rewritten
+ * No toast: the sweep only logs (tag `NameConvergence`) - one line per rewritten
  * copy, one line per skipped copy WITH the reason, and a final one-line summary
  * with the per-reason skip counters.
  *
@@ -75,12 +75,12 @@ object NameConvergence {
 
     /**
      * The launch pass, called from the sequential boot chain in [MainApplication]
-     * (`DbCleanup` -> same-name dedup -> this sweep) — strictly AFTER the dedup
+     * (`DbCleanup` -> same-name dedup -> this sweep) - strictly AFTER the dedup
      * pass has committed its pins/merges (the chain is one sequential coroutine,
      * not concurrent).
      *
      * @return the sweep summary (the 8 counters) so the boot chain can persist it
-     * (spec "Maintenance — état de l'app en un regard")
+     * (spec "Maintenance - état de l'app en un regard")
      */
     internal suspend fun runPass(): ConvergenceSummary {
         return runSweep(
@@ -270,7 +270,7 @@ object NameConvergence {
      * directly mapped to it, and the albums containing at least one such song.
      *
      * A copy is only rewritten when one of its tokens equals [oldName] (whole token,
-     * ignoreCase — the agreement rule); all occurrences of that token become
+     * ignoreCase - the agreement rule); all occurrences of that token become
      * [newName], the copy's `modified:` prefix is kept, and the user's token order
      * is preserved. Divergent copies (token differs from the row's old name) are
      * left alone. No write happens when the text would not actually change.
@@ -329,7 +329,7 @@ object NameConvergence {
      * Detects a 1:1 rename between two author texts: exactly one token changed, the
      * rest identical (order preserved, case-insensitive comparison).
      *
-     * Token convention: [cleanPrefix] the text, split on `,`, trim, drop blanks —
+     * Token convention: [cleanPrefix] the text, split on `,`, trim, drop blanks -
      * the same convention as the YTM `artistsText` lists.
      *
      * @param oldText the previously stored (cleaned) text
@@ -374,12 +374,12 @@ object NameConvergence {
      * The propagation rule for one copy: replaces every whole token of [text] that
      * equals [oldToken] (ignoreCase) with [newToken] CLEANED (ignoreCase match on
      * the token, [cleanPrefix] on the replacement), keeping all other tokens, the
-     * user's token order, and the copy's `modified:` prefix — a prefix is never
+     * user's token order, and the copy's `modified:` prefix - a prefix is never
      * inserted at a token position, the copy must stay displayable via [cleanPrefix].
      *
      * Whole-token match only: "Aran" never touches "Aran One".
      *
-     * @return the rebuilt text, or null when no token matched (divergent copy — left
+     * @return the rebuilt text, or null when no token matched (divergent copy - left
      * alone) or when the text would not actually change (no write)
      */
     internal fun replaceToken(text: String, oldToken: String, newToken: String): String? {
@@ -407,7 +407,7 @@ object NameConvergence {
      * cleaned name equals [oldToken] (whole token, ignoreCase).
      *
      * @return the single candidate row, or null when there is none (the token has no
-     * linked row) or two or more (ambiguity — in doubt, nothing moves)
+     * linked row) or two or more (ambiguity - in doubt, nothing moves)
      */
     internal fun uniqueCandidate(linkedArtists: List<Artist>, oldToken: String): Artist? {
         return linkedArtists.singleOrNull {
@@ -421,7 +421,7 @@ object NameConvergence {
      * The sweep rule for an album copy: [sharedNames] is the single set of cleaned
      * row names shared by every song of the album (in the order of the first song's
      * links). The album text is rewritten only when it carries the same NUMBER of
-     * names as that set — a copy with fewer or more tokens would lose or gain a
+     * names as that set - a copy with fewer or more tokens would lose or gain a
      * name, so it is left alone (the sweep refreshes, it never adds).
      *
      * When the tokens are exactly the shared names (ignoreCase), each token is
@@ -453,7 +453,7 @@ object NameConvergence {
 
     /**
      * Normalizes user input for a custom `modified:` write: the tokens (see
-     * [tokensOf]) re-joined with `", "` — every leading or leaked prefix cleaned, a
+     * [tokensOf]) re-joined with `", "` - every leading or leaked prefix cleaned, a
      * single clean list. The caller applies the storage marker once, at the head:
      * a prefix is never embedded at a token position.
      */
@@ -468,7 +468,7 @@ object NameConvergence {
  * The sweep summary: the number of rewritten copies plus the per-reason skip
  * counters (the same 8 numbers the one-line summary log reports). Returned by
  * [NameConvergence.runSweep] so the boot chain can persist the last successful
- * run (spec "Maintenance — état de l'app en un regard").
+ * run (spec "Maintenance - état de l'app en un regard").
  */
 data class ConvergenceSummary(
     val changed: Int,

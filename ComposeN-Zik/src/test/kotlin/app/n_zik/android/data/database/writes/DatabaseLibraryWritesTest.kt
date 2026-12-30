@@ -25,7 +25,7 @@ import app.n_zik.android.data.database.tables.SongArtistMapTable
 import app.n_zik.android.data.database.tables.SongPlaylistMapTable
 import app.n_zik.android.data.database.tables.SongTable
 
-/** Contract §10.3 (since 1.7.3, feature `library.live`): the [Database] library-write proxies — the changed entity per table, the write methods they report (every name is a real DAO method, no read-only one), and the proxy's behavior (delegates unchanged, notifies per write, never on a Flow read, silent and safe when no listener is registered). */
+/** Contract §10.3 (since 1.7.3, feature `library.live`): the [Database] library-write proxies - the changed entity per table, the write methods they report (every name is a real DAO method, no read-only one), and the proxy's behavior (delegates unchanged, notifies per write, never on a Flow read, silent and safe when no listener is registered). */
 class DatabaseLibraryWritesTest {
 
     @Test

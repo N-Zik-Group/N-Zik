@@ -58,13 +58,13 @@ class NetworkGateTest {
      * shadow [ConnectivityManager]. The default shadow state already holds an active
      * MOBILE network whose capabilities only expose TRANSPORT_CELLULAR (which reads as
      * offline), so the test swaps the capabilities of that active network to flip the
-     * connectivity state — no NetworkInfo construction needed.
+     * connectivity state - no NetworkInfo construction needed.
      */
     private fun setOnline(online: Boolean) {
         val cm = app.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         val shadow = shadowOf(cm)
         val network = checkNotNull(cm.activeNetwork)
-        // The stubbed SDK (33) keeps no usable NetworkCapabilities.Builder —
+        // The stubbed SDK (33) keeps no usable NetworkCapabilities.Builder -
         // build the capabilities through Robolectric's shadow (the same pattern
         // its own ShadowConnectivityManager default state uses).
         val caps = ShadowNetworkCapabilities.newInstance()

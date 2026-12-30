@@ -217,7 +217,7 @@ class RescueFilesTest {
         // The base caches are cleared too
         assertFalse(File(cacheDir, "exoplayer").exists())
         assertFalse(File(cacheDir, "coil").exists())
-        // Downloads are never cleared by a cache clear — neither the base's nor a profile's
+        // Downloads are never cleared by a cache clear - neither the base's nor a profile's
         assertTrue(File(cacheDir, "exo_downloads/song.bin").exists())
         assertTrue(File(cacheDir, "exo_downloads_work/song.bin").exists())
     }

@@ -10,7 +10,7 @@ import org.junit.Test
 /**
  * Contract for the Rewind home's completion gates ([isMonthComplete], [isYearComplete]):
  * a month is complete from the first millisecond of the following month and a year from
- * the first millisecond of the following year — the same instant their completion
+ * the first millisecond of the following year - the same instant their completion
  * notification would fire, so deck access never depends on whether that notification was
  * actually delivered. In-progress and future periods stay incomplete until that instant.
  */

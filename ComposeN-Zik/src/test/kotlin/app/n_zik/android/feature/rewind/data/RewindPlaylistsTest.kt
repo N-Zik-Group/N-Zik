@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** Pure tests locking the [RewindPlaylists] naming/visibility contract (spec "Retrait du mécanisme legacy « monthly playlists » + catégorie « Rewind playlists »"): the prefix predicates (valid / unknown / case) and the Month/Year/All row behavior across the 4 creation-toggle combinations (row present/absent, content per filter — TOGGLE_CHIP). */
+/** Pure tests locking the [RewindPlaylists] naming/visibility contract (spec "Retrait du mécanisme legacy « monthly playlists » + catégorie « Rewind playlists »"): the prefix predicates (valid / unknown / case) and the Month/Year/All row behavior across the 4 creation-toggle combinations (row present/absent, content per filter - TOGGLE_CHIP). */
 class RewindPlaylistsTest {
 
     private val monthlyName = "rewind-monthly:202508"

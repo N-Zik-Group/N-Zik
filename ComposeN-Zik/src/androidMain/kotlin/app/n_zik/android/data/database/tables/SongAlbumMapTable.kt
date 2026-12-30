@@ -71,7 +71,7 @@ interface SongAlbumMapTable {
      * @param artistId of artist to look for
      *
      * @return every [Album] that contains at least one song mapped to the
-     * artist — the album-level copies that a rename of the artist row must
+     * artist - the album-level copies that a rename of the artist row must
      * reach (synchronous, usable inside a transaction)
      */
     @Query("""
@@ -167,9 +167,9 @@ interface SongAlbumMapTable {
      * following [updateSongId] cannot violate the (songId, albumId) primary key.
      *
      * Must be called inside the same transaction as [updateSongId], before it, when merging
-     * the source song into an existing target: the target's own rows are kept — including
+     * the source song into an existing target: the target's own rows are kept - including
      * their [SongAlbumMap.position], so the track position curated on the target wins over
-     * the source's — and the merge yields the union of both songs' album mappings (no pair
+     * the source's - and the merge yields the union of both songs' album mappings (no pair
      * lost, no duplicate created, no orphaned source row left behind).
      *
      * @param oldId the source song whose mappings are redirected

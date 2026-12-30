@@ -39,13 +39,13 @@ import app.n_zik.android.musicbrainz.wikipedia.wikipediaExtractUrl
 
 /**
  * Thrown instead of making a request while the circuit breaker is open
- * (too many consecutive MusicBrainz failures — see [MusicBrainz.rateLimitedGet]).
+ * (too many consecutive MusicBrainz failures - see [MusicBrainz.rateLimitedGet]).
  */
 class MusicBrainzUnavailableException(message: String) : Exception(message)
 
 /**
  * Persists the circuit breaker's cooldown deadline across app restarts (the module
- * itself is JVM-only and cannot read SharedPreferences) — otherwise force-quitting and
+ * itself is JVM-only and cannot read SharedPreferences) - otherwise force-quitting and
  * reopening the app during a MusicBrainz outage would silently reset the breaker and
  * let the app start hammering it again.
  */
@@ -54,7 +54,7 @@ object MBCircuitBreakerPersistence {
     var save: (Long) -> Unit = {}
 
     // Consecutive-failure count, persisted so a partial streak (e.g. 2 of 3) isn't
-    // reset by force-quitting the app — otherwise repeatedly restarting during an
+    // reset by force-quitting the app - otherwise repeatedly restarting during an
     // outage would keep the streak just below the threshold indefinitely.
     var loadFailures: () -> Int = { 0 }
     var saveFailures: (Int) -> Unit = {}
@@ -88,7 +88,7 @@ class MusicBrainz {
         var appVersion: String = "dev"
 
         // Circuit breaker: after this many consecutive failures (503s or otherwise),
-        // MusicBrainz is almost certainly down/throttling us — stop sending it any
+        // MusicBrainz is almost certainly down/throttling us - stop sending it any
         // requests at all for a while instead of continuing to hammer it. Applies to
         // every caller (auto on-view sync, the manual resync button, and the backfill
         // worker) uniformly since they all funnel through this one client instance.
@@ -118,7 +118,7 @@ class MusicBrainz {
 
     // MusicBrainz enforces ~1 request/sec per source IP; the delay must gate every
     // individual HTTP call, not a logical operation that may issue several (e.g. a
-    // search followed by a detail lookup) — otherwise those fire back-to-back and
+    // search followed by a detail lookup) - otherwise those fire back-to-back and
     // already exceed the limit before the next operation's own delay even starts.
     //
     // Also enforces the circuit breaker: force-resync (manual button mashing) and the

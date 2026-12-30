@@ -35,8 +35,8 @@ import app.n_zik.android.core.database.DatabaseInitializer
 
 /**
  * The contract §10.3 live feature through its real entry point: the [Database] getters hand out
- * the notifying proxies, so a write performed through them — the way every write in the app is
- * performed — reaches [Database.libraryWriteNotifier] with the table's kinds, and a Flow read
+ * the notifying proxies, so a write performed through them - the way every write in the app is
+ * performed - reaches [Database.libraryWriteNotifier] with the table's kinds, and a Flow read
  * through the same getter never does. [DatabaseLibraryWritesTest] covers the proxy machinery with
  * fakes; this test proves the wiring itself, so the feature cannot ship dead while it is green.
  *
@@ -91,7 +91,7 @@ class DatabaseLibraryWritesRealDbTest {
         assertEquals(listOf(listOf("songs")), notified)
 
         // The map tables' foreign keys point at the parent rows (Room enforces them in-memory too):
-        // seed them through the raw DAOs — not the tracked getters — so the setup stays invisible
+        // seed them through the raw DAOs - not the tracked getters - so the setup stays invisible
 
         // to the notifier
         db.artistTable.insertIgnore(Artist(id = "a-1"))

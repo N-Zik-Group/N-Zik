@@ -230,7 +230,7 @@ object Store {
     /**
      * Retrieves the network cookie, fetching it if necessary.
      * Uses ghost cookie fetch + default cookie fallback.
-     * Safe to call from any thread — never blocks the caller for network I/O.
+     * Safe to call from any thread - never blocks the caller for network I/O.
      */
     suspend fun getCookieSuspend(): String {
         cookie?.let {
@@ -245,7 +245,7 @@ object Store {
     }
 
     /**
-     * Synchronous cookie getter — returns cached cookie or DEFAULT_COOKIE immediately.
+     * Synchronous cookie getter - returns cached cookie or DEFAULT_COOKIE immediately.
      * Never blocks for network I/O. Call [prefetchCookie] at app startup to warm the cache.
      */
     fun getCookie(): String {

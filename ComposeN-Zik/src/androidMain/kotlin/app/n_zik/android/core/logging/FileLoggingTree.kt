@@ -30,7 +30,7 @@ private const val FALLBACK_TAG = "NZikFileLog"
  * [log] only queues an entry into an unbounded channel: it never blocks and never drops a
  * line. A single consumer on [dispatcher] drains the queue in batches, formats the lines,
  * opens the file in append mode, writes the batch, closes it, then applies the size rule
- * ([trimLogFile]) — re-opened for every batch and never kept open, because the Rescue Center
+ * ([trimLogFile]) - re-opened for every batch and never kept open, because the Rescue Center
  * and the "debug log" setting delete the file from the outside while the tree is planted.
  *
  * A batch that cannot be written stays in memory and is retried, in order, with the next

@@ -30,7 +30,7 @@ import app.n_zik.android.core.database.DatabaseInitializer
 /**
  * Tests the artistsText write of [Database.upsert] against an in-memory Room
  * database: the stored copy follows the resolved row names, and a storage
- * marker (`modified:`) must never be copied into a display copy — a song whose
+ * marker (`modified:`) must never be copied into a display copy - a song whose
  * stored copy is natural (no leading `modified:`) and linked to a renamed row
  * `modified:X` gets a clean `X` on every playback, not a prefix re-embedded
  * mid-string (which `retainIfModified` cannot cut, it only protects custom

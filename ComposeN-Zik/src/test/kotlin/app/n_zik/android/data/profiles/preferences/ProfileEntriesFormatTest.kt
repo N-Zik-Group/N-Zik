@@ -2,7 +2,7 @@ package app.n_zik.android.data.profiles.preferences
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/** Tests the profile names file format v2 (spec-profiles-page-face, import/export adaptation): [parseProfileEntries] reads one line per profile — either a bare ID (legacy format) or `id<TAB>display name` — and [parseProfileIds] stays the ID projection of the same parser, so legacy files keep working unchanged. */
+/** Tests the profile names file format v2 (spec-profiles-page-face, import/export adaptation): [parseProfileEntries] reads one line per profile - either a bare ID (legacy format) or `id<TAB>display name` - and [parseProfileIds] stays the ID projection of the same parser, so legacy files keep working unchanged. */
 class ProfileEntriesFormatTest {
 
     // --- parseProfileEntries
@@ -20,7 +20,7 @@ class ProfileEntriesFormatTest {
     @Test
     fun `the name keeps the rest of the line after the first tab`() {
         // Round-trip stable: the writer emits `id<TAB>name`, so any tab inside the
-        // name must survive a read — the split is anchored on the first tab only.
+        // name must survive a read - the split is anchored on the first tab only.
         assertEquals(listOf("work" to "Boulot\txtra"), parseProfileEntries("work\tBoulot\txtra\n"))
     }
 

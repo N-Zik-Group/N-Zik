@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test
  * Tests [RescueFiles.backupProfileTagOf] (spec-profiles-page-face, import/export
  * adaptation): the cross-profile warning relies on the profile tag carried by a
  * profiled backup/export file name. The backup timestamp anchors the match from
- * the end, the app name anchors the prefix — anything else is untagged.
+ * the end, the app name anchors the prefix - anything else is untagged.
  */
 class BackupProfileTagTest {
 

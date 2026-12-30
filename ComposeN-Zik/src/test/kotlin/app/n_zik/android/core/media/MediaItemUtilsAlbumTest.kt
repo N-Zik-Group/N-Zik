@@ -18,7 +18,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
 /**
- * Tests for [albumTitleOrDb] — the album source the Discord RPC relies on
+ * Tests for [albumTitleOrDb] - the album source the Discord RPC relies on
  * (metadata first, then the DB). Also pins the manager-side contract: a blank or
  * literal "null" result must end up null after the `.takeIf` guard, so the
  * template renderer applies the localized "Unknown Album" fallback for

@@ -117,13 +117,13 @@ class ProfileDataSharingTest {
     }
 
     // Dir resolvers: a SHARED item is governed by the BASE profile's settings
-    // (PARTAGE_ON — the base's shared folder + the base's index), a SEPARATE item
+    // (PARTAGE_ON - the base's shared folder + the base's index), a SEPARATE item
     // by the profile's own. (spec-profile-data-separation)
 
     @Test
     fun `a shared item lives in the base folder under the base location setting`() {
         app.setProfileShares(ProfileDataItem.DOWNLOADS, "work", true)
-        // Base caches in filesDir; the profile's own setting is System (cacheDir) —
+        // Base caches in filesDir; the profile's own setting is System (cacheDir) -
         // it must be IGNORED for a shared item.
         profileDataPrefs(app, DEFAULT_PROFILE_ID).edit()
             .putString(exoPlayerCacheLocationKey, "Private")
@@ -141,7 +141,7 @@ class ProfileDataSharingTest {
 
     @Test
     fun `a separate item lives in the profile folder under its own location setting`() {
-        // The profile's own setting is Private (filesDir); the base's is System —
+        // The profile's own setting is Private (filesDir); the base's is System -
         // the base setting must be IGNORED for a separate item.
         profileDataPrefs(app, "work").edit()
             .putString(exoPlayerCacheLocationKey, "Private")

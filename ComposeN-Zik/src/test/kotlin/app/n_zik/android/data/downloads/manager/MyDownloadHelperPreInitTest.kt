@@ -24,7 +24,7 @@ import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.data.downloads.initDownloadManagerOffMain
 
 /**
- * gh-606 N1 — the UI accessors of [MyDownloadHelper] (`getDownload`, `isSongDownloaded`) must
+ * gh-606 N1 - the UI accessors of [MyDownloadHelper] (`getDownload`, `isSongDownloaded`) must
  * stay safe before the blocking download-manager initialization: they read only the `downloads`
  * StateFlow. Touching the uninitialized lateinit `downloadManager` would throw
  * `UninitializedPropertyAccessException`, so these tests passing proves the accessors never
@@ -37,7 +37,7 @@ import app.n_zik.android.data.downloads.initDownloadManagerOffMain
  * JUnit 4 + [RobolectricTestRunner], executed through the project's junit-vintage-engine on the
  * JUnit 5 platform (the Robolectric runner only works with JUnit 4). Robolectric is used only so
  * `android.net.Uri` can back a real [DownloadRequest] and so an application [Context] is
- * available for the wiring tests — no mockk is needed for the media3 classes.
+ * available for the wiring tests - no mockk is needed for the media3 classes.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])

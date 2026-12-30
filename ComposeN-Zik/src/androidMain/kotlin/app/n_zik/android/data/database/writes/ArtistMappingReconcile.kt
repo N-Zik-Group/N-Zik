@@ -12,7 +12,7 @@ import app.n_zik.innertube.models.endpoints.NavigationEndpoint
  * YTM returns different author lists for the same song depending on the playback
  * context (a channel playlist or radio credits the channel as an author). The
  * mapping must reflect the latest authoritative list, not the union of every
- * list ever seen — insert-only accumulation let a channel-derived artist row
+ * list ever seen - insert-only accumulation let a channel-derived artist row
  * collect plays of hundreds of unrelated songs (Rewind top-artist bug).
  *
  * A list may only *replace* existing rows when it is complete, i.e. every

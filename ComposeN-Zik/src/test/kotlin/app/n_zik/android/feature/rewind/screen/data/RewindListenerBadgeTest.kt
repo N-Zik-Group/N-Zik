@@ -59,7 +59,7 @@ class RewindListenerBadgeTest {
     @Test
     fun sameRawDataInAShortMonthScoresTheTopTier() {
         // The reference raws over a 30-day month: every ratio saturates at its cap, so the
-        // index lands at the top tier — the thresholds are scaled, not absolute
+        // index lands at the top tier - the thresholds are scaled, not absolute
         val badge = calculateListenerBadge(data(RewindPeriod.Month(2026, 4), 45_000L, 14_000, 201, 5_612))
         assertEquals(159, badge.index)
         assertEquals(8, badge.tier)

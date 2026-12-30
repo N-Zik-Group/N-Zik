@@ -14,7 +14,7 @@ import app.n_zik.android.data.settings.options.Languages
 /**
  * Builds the locale list applied to the app for the selected app language.
  *
- * [Languages.System] maps to an empty list — AppCompat interprets it as "reset to the
+ * [Languages.System] maps to an empty list - AppCompat interprets it as "reset to the
  * system locale". Every other language maps to its BCP-47 tag (e.g. "zh-CN", "pt-BR").
  */
 internal fun localeListForAppLanguage(language: Languages): LocaleListCompat =

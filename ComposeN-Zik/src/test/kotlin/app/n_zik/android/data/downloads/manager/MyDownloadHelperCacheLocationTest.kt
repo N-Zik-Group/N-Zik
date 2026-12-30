@@ -30,7 +30,7 @@ import app.n_zik.android.data.settings.options.ExoPlayerCacheLocation
  * The lifted download-cache resolution of [MyDownloadHelper.downloadCacheLocation]
  * (spec-profile-data-separation): a NON-default profile resolves its own suffixed dir +
  * suffixed index when separate, the base dir + base index when shared, and a null dir
- * (temp dir) when the effective download cache is Disabled — the (dir, indexDbName) that
+ * (temp dir) when the effective download cache is Disabled - the (dir, indexDbName) that
  * [MyDownloadHelper.initDownloadCache] used to compute inline. A regression to the base
  * dir or to [androidx.media3.database.StandaloneDatabaseProvider] would land here red.
  * JUnit 4 + [RobolectricTestRunner] through the junit-vintage-engine, with the plain

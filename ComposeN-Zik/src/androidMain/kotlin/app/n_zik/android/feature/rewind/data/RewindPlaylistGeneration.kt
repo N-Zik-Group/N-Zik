@@ -8,13 +8,13 @@ import timber.log.Timber
 
 private const val TAG = "RewindPlaylistGeneration"
 
-/** Write mode of [generateRewindPlaylist] (spec 2 — the single write path of every `rewind-*` playlist): */
+/** Write mode of [generateRewindPlaylist] (spec 2 - the single write path of every `rewind-*` playlist): */
 internal enum class GenerateMode {
 
     /**
      * Worker path: create the playlist only if it does not exist yet. An existing
      * playlist is left intact (idempotent WorkManager re-run, and a user deletion is
-     * never resurrected by the cycle — only the deck pill can bring it back).
+     * never resurrected by the cycle - only the deck pill can bring it back).
      */
     CreateIfMissing,
 
@@ -30,12 +30,12 @@ internal enum class GenerateMode {
 /**
  * The shared generation function of every `rewind-*` playlist (spec 2): the monthly/yearly
  * workers ([GenerateMode.CreateIfMissing]), the deck's regenerate pills and the post-import
- * job ([GenerateMode.RefreshExisting]) all funnel through it — no other code writes `rewind-*`
+ * job ([GenerateMode.RefreshExisting]) all funnel through it - no other code writes `rewind-*`
  * names.
  *
  * Window (epoch millis) -> [Database.eventTable.findSongsMostPlayedBetween]
  * (`BETWEEN`-inclusive, results in `ORDER BY SUM(playtime) DESC`) -> (re)create the playlist
- * and map each song in top order, so `SongPlaylistMap.position` becomes 0,1,2… — the
+ * and map each song in top order, so `SongPlaylistMap.position` becomes 0,1,2… - the
  * "Rewind Top" snapshot read back by `sortSongsByPosition`. An empty window is a no-op:
  * nothing is created or modified, the existing playlist is left intact, and 0 is returned
  * so the caller shows no success feedback.

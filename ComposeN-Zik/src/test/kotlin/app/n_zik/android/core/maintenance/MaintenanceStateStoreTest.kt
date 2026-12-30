@@ -16,7 +16,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * Contract of [MaintenanceStateStore] (spec "Maintenance — état de l'app en un
+ * Contract of [MaintenanceStateStore] (spec "Maintenance - état de l'app en un
  * regard"): the three boot passes persist their last SUCCESSFUL run as one JSON
  * key each in the `app_settings` SharedPreferences file.
  *
@@ -24,12 +24,12 @@ import org.robolectric.annotation.Config
  *   records, convergence with its 8-counter summary, db cleanup);
  * - absent key -> null ("no data" for the row, FIRST_INSTALL edge case);
  * - corrupted JSON -> null (the strict top-level read throws, the read maps it
- *   to null via runCatching — a bad pass never erases the previous state, and a
+ *   to null via runCatching - a bad pass never erases the previous state, and a
  *   bad blob never crashes the sheet);
  * - record entries are tolerant: missing `m`/`f`/`r` fields fall back to their
  *   defaults (forward compatibility for older blobs);
  * - wipeAll clears every one of the five pass states at startup (the sheet shows
- *   only this launch's runs — a failing pass answers "no data").
+ *   only this launch's runs - a failing pass answers "no data").
  *
  * Robolectric provides the SharedPreferences backing + the real org.json
  * (same pattern as SameNameArtistDedupPrefsSkipStoreTest).

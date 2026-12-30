@@ -282,7 +282,7 @@ object RescueFiles {
     internal fun deleteProfileDataFiles(context: Context, profileId: String): Int =
         RescueProfileOperations.deleteProfileDataFiles(context, profileId)
 
-    /** The display name of the document at [uri], or `null` when it cannot be read — used to detect the profile tag carried by a backup/export file name. */
+    /** The display name of the document at [uri], or `null` when it cannot be read - used to detect the profile tag carried by a backup/export file name. */
     internal fun documentDisplayName(context: Context, uri: Uri): String? =
         runCatching {
             context.contentResolver.query(

@@ -21,7 +21,7 @@ sealed interface RewindPeriod {
     /** Inclusive `[start, end]` window (epoch millis) of this period. */
     fun boundaries(now: Long = System.currentTimeMillis()): Pair<Long, Long>
 
-    /** Calendar days spanned by the period; 0 for [Global] (an all-time window has no fixed length — see [allTimeDaysInPeriod] for the actual span). */
+    /** Calendar days spanned by the period; 0 for [Global] (an all-time window has no fixed length - see [allTimeDaysInPeriod] for the actual span). */
     fun daysInPeriod(): Int
 
     /** Kicker label shown on the slides: "2026", "JANV. 2026" or "GLOBAL". */
@@ -98,7 +98,7 @@ internal fun RewindPeriod.fileNameToken(): String = when (this) {
  * day of the following month, 00:00 in the device's local timezone, is at or before
  * [now]. The Rewind home shows unfinished months (the in-progress one and the future
  * ones) as locked cells instead of their stats, and their deck opens only from this
- * instant — the same moment the completion notification would fire, so access never
+ * instant - the same moment the completion notification would fire, so access never
  * depends on whether that notification was actually delivered (user decision,
  * 2026-09-24: a period is not opened before it is finished).
  */
@@ -113,7 +113,7 @@ internal fun isMonthComplete(year: Int, month: Int, now: Long = System.currentTi
 /**
  * Whether [year] is fully over at [now] (January 1st of the following year, 00:00 in
  * the device's local timezone, is at or before [now]). The Rewind home locks the
- * in-progress year's deck until it is over — the same user decision as
+ * in-progress year's deck until it is over - the same user decision as
  * [isMonthComplete].
  */
 internal fun isYearComplete(year: Int, now: Long = System.currentTimeMillis()): Boolean {

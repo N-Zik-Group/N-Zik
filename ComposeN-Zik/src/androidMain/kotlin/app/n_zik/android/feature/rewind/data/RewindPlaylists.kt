@@ -9,7 +9,7 @@ import java.time.ZoneId
 import java.util.Locale
 
 /**
- * Naming and visibility contract of the "Rewind" home category — the single
+ * Naming and visibility contract of the "Rewind" home category - the single
  * source of truth shared by spec 1 (category rename + Month/Year/All filter row) and
  * spec 2 (playlist generation worker and its notification).
  *
@@ -68,18 +68,18 @@ object RewindPlaylists {
 
     /**
      * The unique all-time snapshot playlist (spec 2). Produced only by the deck's
-     * "regenerate all-time" pill — there is no worker and no creation toggle for it:
+     * "regenerate all-time" pill - there is no worker and no creation toggle for it:
      * the target keeps moving, so there is exactly one name, never a pile.
      */
     const val ALLTIME_NAME = "rewind-alltime"
 
-    /** SharedPreferences key of the selected Month/Year/All chip in the Playlists tab — stores the [Filter] enum name through `rememberPreference`, default [Filter.All]. */
+    /** SharedPreferences key of the selected Month/Year/All chip in the Playlists tab - stores the [Filter] enum name through `rememberPreference`, default [Filter.All]. */
     const val REWIND_PLAYLISTS_FILTER_KEY = "rewindPlaylistsFilter"
 
     /**
      * Extra carried by the playlist-ready notifications' content intent (spec GH-275
-     * follow-up — renegotiated: the playlist notifications deep-link to the generated
-     * 'Rewind — <period>' playlist instead of a bare app open): the database id of the
+     * follow-up - renegotiated: the playlist notifications deep-link to the generated
+     * 'Rewind - <period>' playlist instead of a bare app open): the database id of the
      * created playlist. Consumed by [app.n_zik.android.MainActivity] to open the playlist
      * directly; a missing extra falls back to the bare app open.
      */
@@ -105,7 +105,7 @@ object RewindPlaylists {
         else -> null
     }
 
-    /** Builds the database name of a monthly rewind playlist: `rewind-monthly:YYYYMM` (month zero-padded — spec 2 normalizes the legacy unpadded `monthValue`). */
+    /** Builds the database name of a monthly rewind playlist: `rewind-monthly:YYYYMM` (month zero-padded - spec 2 normalizes the legacy unpadded `monthValue`). */
     fun monthlyName(year: Int, month: Int): String =
         String.format(Locale.ROOT, "%s%04d%02d", MONTHLY_PREFIX, year, month)
 
@@ -163,7 +163,7 @@ object RewindPlaylists {
     /**
      * The `[from, to]` listening window (epoch millis, device local zone, `BETWEEN`-inclusive
      * semantics of [app.n_zik.android.data.database.tables.EventTable.findSongsMostPlayedBetween])
-     * derived from a generated playlist's database name — the single source of the
+     * derived from a generated playlist's database name - the single source of the
      * regeneration window shared by the deck pill and the post-import job (spec 2):
      * `rewind-monthly:YYYYMM` -> that month, `rewind-yearly:YYYY` -> that year,
      * `rewind-alltime` -> the whole history (`[0, now]`), anything else -> `null`.
@@ -178,7 +178,7 @@ object RewindPlaylists {
                 val tail = name.substringAfter(MONTHLY_PREFIX, "")
                 if (tail.length != 6) return null
                 // toIntOrNull: a user-created playlist can carry a prefix-shaped but
-                // non-numeric tail (e.g. "rewind-monthly:2026ab") — that is "anything
+                // non-numeric tail (e.g. "rewind-monthly:2026ab") - that is "anything
 //
                 // else", which must resolve to null, never an exception
                 val year = tail.substring(0, 4).toIntOrNull() ?: return null

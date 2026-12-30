@@ -45,7 +45,7 @@ private fun NotificationChannelSpec.ensureProfileGroup(
 
 /**
  * The channel ID [baseId] posts on for [profileId]: the base profile keeps its current ID
- * unchanged (zero migration), every other profile gets `<base id>_<profile id>` — exactly one
+ * unchanged (zero migration), every other profile gets `<base id>_<profile id>` - exactly one
  * profile suffix (the base IDs already contain underscores, e.g. `default_channel_id`, so the
  * suffix never doubles).
  *
@@ -55,7 +55,7 @@ fun channelId(baseId: String, profileId: String): String =
     if (profileId == DEFAULT_PROFILE_ID) baseId else "${baseId}_$profileId"
 
 /**
- * The channel IDs of [profileId] — what the emitters post on and what the profile
+ * The channel IDs of [profileId] - what the emitters post on and what the profile
  * switch cancels. Pure on purpose (unit-tested without Android).
  */
 fun profileChannelIds(profileId: String): Set<String> =
@@ -145,7 +145,7 @@ fun renameProfileChannels(context: Context, profileId: String) {
 }
 
 /**
- * Cancels every active notification posted on the channels of [profileId] — channel
+ * Cancels every active notification posted on the channels of [profileId] - channel
  * by channel, never by tag: the non-ongoing ones (Rewind, Listen Together, sleep timer) survive a process
  * death, the ongoing ones are cancelled as well (their services are stopped separately).
  * Called synchronously in the profile switch, before the process exit, and in the profile
@@ -155,7 +155,7 @@ fun cancelProfileNotifications(context: Context, profileId: String) {
     val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     val toCancel = notificationsOnChannels(notificationManager.activeNotifications, profileChannelIds(profileId))
     toCancel.forEach { sbn ->
-        // Cancel by (tag, id) when the notification carries a tag, by id otherwise — a plain
+        // Cancel by (tag, id) when the notification carries a tag, by id otherwise - a plain
         // id cancel would leave a same-id, different-tag notification in place.
         if (sbn.tag != null) notificationManager.cancel(sbn.tag, sbn.id) else notificationManager.cancel(sbn.id)
     }
@@ -163,7 +163,7 @@ fun cancelProfileNotifications(context: Context, profileId: String) {
 }
 
 /**
- * Purges [profileId]'s notification state — the last step of a profile deletion: cancels its
+ * Purges [profileId]'s notification state - the last step of a profile deletion: cancels its
  * pending notifications ([cancelProfileNotifications]) and deletes its channels, so a deleted
  * profile leaves no orphan channel (or surviving notification) behind in the system. Never
  * touches the base profile's startup-managed channels.

@@ -24,13 +24,13 @@ import java.util.UUID
  * Two paths cooperate:
  *
  * 1. [requestKillMain] sends an internal broadcast delivered on [KILL_REQUEST_HANDLER], a
- *    background thread — a main-thread receiver would be frozen during an ANR.
+ *    background thread - a main-thread receiver would be frozen during an ANR.
  * 2. [requestKillMain] also writes the kill-request flag: if the broadcast is lost (main
  *    process dead or fully frozen), the flag survives and the next launch consumes it in
  *    [consumeKillRequest] and ends itself BEFORE any heavy initialization.
  *
  * The flag is removed BEFORE the kill, so a failed kill can never re-trigger itself (no kill
- * loop). [cancelKillRequest] discards the flag once the main process is observed dead — only
+ * loop). [cancelKillRequest] discards the flag once the main process is observed dead - only
  * while the process probe is trustworthy (below API 31, since `getRunningAppProcesses` is
  * restricted from 31 on); from 31 the flag stays until the receiver consumes it. Either way
  * the flag must not leak into the next launch and self-kill a healthy app.
@@ -54,7 +54,7 @@ object RescueProcess {
     /**
      * A marker older than this is considered stale (the main process is no longer refreshing it,
      * i.e. it is dead). Three refresh cycles: the main process re-touches the file every
-     * [ALIVE_MARKER_REFRESH_MS] — but while the device is in deep Doze the background looper is
+     * [ALIVE_MARKER_REFRESH_MS] - but while the device is in deep Doze the background looper is
      * not woken at all, so the scheduled ticks simply do not fire: the whole 15 s budget is
      * consumed on the Doze entry itself, and the marker then reads stale for the entire Doze
      * even though the process is alive (the accepted blind spot of [isMainProcessLikelyAlive]).
@@ -77,7 +77,7 @@ object RescueProcess {
 
     /**
      * Action of the internal kill broadcast. Always sent with [Intent.setPackage], and the
-     * receiver is registered with `RECEIVER_NOT_EXPORTED` (API 33+) — it is never visible
+     * receiver is registered with `RECEIVER_NOT_EXPORTED` (API 33+) - it is never visible
      * outside the app.
      */
     const val ACTION_KILL_MAIN = "app.n_zik.android.action.kill_main"
@@ -86,7 +86,7 @@ object RescueProcess {
      * Intent extra carrying the per-request nonce.
      *
      * From API 33 on the kill receiver is registered non-exported, but on API 26 through 32
-     * it is exported and [ACTION_KILL_MAIN] is public — a third-party app could broadcast it.
+     * it is exported and [ACTION_KILL_MAIN] is public - a third-party app could broadcast it.
      * The nonce (a random UUID per request) is shared only between the flag (written by the
      * `:rescue` process) and the intent; a broadcast that does not match the pending flag is
      * ignored, flag left intact.
@@ -96,7 +96,7 @@ object RescueProcess {
     /**
      * Handler the main process registers its kill receiver on: a dedicated daemon background
      * thread with its own Looper. A main-thread receiver is frozen during an ANR, while the
-     * framework posts the receive to the handler passed to `registerReceiver` — so
+     * framework posts the receive to the handler passed to `registerReceiver` - so
      * `onReceive` runs here even while the main thread is stuck (no executor-based
      * `registerReceiver` overload exists, so a `HandlerThread` looper is the equivalent).
      * Daemon and process-lifetime like
@@ -136,7 +136,7 @@ object RescueProcess {
      * next launch by [consumeKillRequest].
      *
      * Both steps are fire-and-forget: a failed broadcast (or flag write) is logged, never
-     * thrown — the other path may still deliver the kill.
+     * thrown - the other path may still deliver the kill.
      */
     fun requestKillMain(context: Context) {
         val nonce = UUID.randomUUID().toString()
@@ -168,7 +168,7 @@ object RescueProcess {
      * receiver: in both cases the flag must be removed BEFORE the kill, so the request cannot
      * re-trigger a self-kill on the next launch (no kill loop).
      *
-     * @return true when a kill request was pending and has been consumed — the caller must
+     * @return true when a kill request was pending and has been consumed - the caller must
      *   then end the process.
      */
     fun consumeKillRequest(context: Context): Boolean = consumeKillRequestFlag(context.filesDir)
@@ -183,7 +183,7 @@ object RescueProcess {
         if (!flag.exists()) return null
         val payload = runCatching { flag.readText() }.getOrNull() ?: return null
         // A payload that does not start with the nonce token is a legacy (pre-nonce) flag:
-        // it must never yield a "nonce" — otherwise a broadcast crafted with the first
+        // it must never yield a "nonce" - otherwise a broadcast crafted with the first
 //
         // token of a legacy payload could match and trigger the kill.
         if (!payload.startsWith("nonce=")) return null
@@ -192,7 +192,7 @@ object RescueProcess {
 
     /**
      * Consumes the kill-request flag only when its nonce matches the one carried by the kill
-     * broadcast — the sender verification for API < 33, where the receiver is exported: a
+     * broadcast - the sender verification for API < 33, where the receiver is exported: a
      * third-party app can broadcast [ACTION_KILL_MAIN] but cannot know the per-request nonce,
      * which only the flag and the broadcast share.
      *
@@ -222,11 +222,11 @@ object RescueProcess {
      * crash mid-write can never leave a truncated (or empty) flag that a later consumption
      * would treat as a valid pending request. The rename always ends with the FRESH payload
      * on disk (Windows cannot rename over an existing file: the stale flag is removed first
-     * and the rename retried, with a direct write as the last resort) — a re-request must
+     * and the rename retried, with a direct write as the last resort) - a re-request must
      * never keep the previous nonce, or the hot kill would be silently refused.
      *
      * @param requestedBy free-form payload (kept out of the JVM-invisible [Process] API so
-     *   the flag logic stays unit-testable); starts with `nonce=<uuid>` — the receiver's
+     *   the flag logic stays unit-testable); starts with `nonce=<uuid>` - the receiver's
      *   sender-verification key; the rest is written for the log at consumption time.
      */
     internal fun writeKillRequestFlag(filesDir: File, requestedBy: String): File {
@@ -236,7 +236,7 @@ object RescueProcess {
         tmp.writeText(requestedBy)
         if (tmp.renameTo(flag)) return flag
         // On Windows File.renameTo cannot replace an existing destination: remove the stale
-        // flag and retry, so a re-request never silently keeps the previous (stale) nonce —
+        // flag and retry, so a re-request never silently keeps the previous (stale) nonce -
 //
         // a stale nonce would make the hot kill be refused by the receiver.
         if (flag.delete() && tmp.renameTo(flag)) return flag
@@ -253,7 +253,7 @@ object RescueProcess {
      * The flag is moved aside first (atomic on POSIX) and only then deleted: even if the
      * deletion fails, the original flag is already gone, so the request cannot re-trigger a
      * self-kill on the next launch (no kill loop). If even the move fails the flag is kept
-     * and false is returned — a stale flag is preferable to a kill loop.
+     * and false is returned - a stale flag is preferable to a kill loop.
      *
      * @return true when a kill request was pending and has been consumed.
      */
@@ -282,7 +282,7 @@ object RescueProcess {
      * is an orphan (e.g. left by an older app version that recorded the flag on every Rescue
      * open) and is discarded without killing.
      *
-     * @return true when the flag was old and has been discarded — the caller must NOT kill;
+     * @return true when the flag was old and has been discarded - the caller must NOT kill;
      *   a younger (or unreadable) flag returns false and keeps the safety-net behavior.
      */
     internal fun discardStaleKillRequest(
@@ -351,7 +351,7 @@ object RescueProcess {
                     // still claim the process is alive for up to [ALIVE_MARKER_STALE_MS] after
 //
                     // this kill (a re-opened Rescue Center would record a new request for a
-                    // dead process — the orphan flag would self-kill the next healthy launch).
+                    // dead process - the orphan flag would self-kill the next healthy launch).
                     invalidateMainAliveMarker(context.filesDir)
                     Timber.tag(TAG).i("Kill request honored; ending the main process")
                     // killProcess is the public API for ending a process from inside (the
@@ -375,7 +375,7 @@ object RescueProcess {
      * Must be called by the main process only ([MainApplication.onCreate], after the main
      * process guard): the marker is the main process's own liveness signal, and the
      * `:rescue` process must never refresh it (a `:rescue` touch would claim the main process
-     * is alive while it is not). The loop is never stopped — daemon thread, it lives with
+     * is alive while it is not). The loop is never stopped - daemon thread, it lives with
      * the process, same semantics as [KILL_REQUEST_HANDLER].
      */
     fun startAliveMarkerUpdater(context: Context) {
@@ -423,7 +423,7 @@ object RescueProcess {
      * From API 31 on `getRunningAppProcesses()` is restricted to the calling process, so the
      * alive marker (refreshed by the main process itself) is the only reliable source.
      *
-     * A stale marker reports a dead process — the SAFE direction of the misread: no kill
+     * A stale marker reports a dead process - the SAFE direction of the misread: no kill
      * request is recorded, the status row reads "stopped", the "Kill the app" button stays
      * disabled, and the main process stays alive. Known blind spot (accepted, see the rescue
      * spec): a background-throttled main process may stop refreshing the marker and read

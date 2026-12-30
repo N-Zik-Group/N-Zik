@@ -11,8 +11,8 @@ import org.junit.Test
 /**
  * Contract for the period kicker labels ([periodMonthLabel] + [RewindPeriod.label]): gates
  * every slide's kicker and the intro tagline branch. The assertions are locale-agnostic in
- * structure — the month part must be the localized short month name, uppercased, dotted,
- * followed by " <year>" — plus a round-trip against the default locale itself, so the test
+ * structure - the month part must be the localized short month name, uppercased, dotted,
+ * followed by " <year>" - plus a round-trip against the default locale itself, so the test
  * passes on any device locale (spec GH-275, patch "rewindPeriodLabel untested").
  */
 class RewindPeriodLabelTest {

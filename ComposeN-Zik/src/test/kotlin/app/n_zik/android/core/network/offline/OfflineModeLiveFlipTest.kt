@@ -21,7 +21,7 @@ import org.robolectric.annotation.Config
  * the profile-scoped `fullOfflineModeKey` preference changes at runtime.
  *
  * JUnit 4 + [RobolectricTestRunner] on the JUnit 5 platform (vintage engine),
- * same harness as OfflineModeBadgeTest — the preference store is reached from
+ * same harness as OfflineModeBadgeTest - the preference store is reached from
  * the test body through the application context (the same profile-scoped file
  * as the content context).
  */
@@ -45,7 +45,7 @@ class OfflineModeLiveFlipTest {
 
     /**
      * Settle after a test-body preference write: the recomposition is processed
-     * on the idle pass, not during the clock advance — advance, then idle.
+     * on the idle pass, not during the clock advance - advance, then idle.
      */
     private fun settle() {
         composeRule.mainClock.advanceTimeBy(100)

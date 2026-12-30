@@ -36,7 +36,7 @@ import app.n_zik.android.data.profiles.preferences.setActiveProfile
 import app.n_zik.android.data.profiles.storage.ProfileDataItem
 
 /**
- * S1 (Phase 1 download fix, 2026-10-21): the INIT call-site pin — the startup
+ * S1 (Phase 1 download fix, 2026-10-21): the INIT call-site pin - the startup
  * re-validation is wired inside the private `ensureDownloadManagerInitialized` right
  * after `getDownloads()`; the sibling function-level tests
  * ([MyDownloadHelperStaleRevalidationTest]) cover WHAT it does, this test covers that
@@ -44,22 +44,22 @@ import app.n_zik.android.data.profiles.storage.ProfileDataItem
  * (`MyDownloadHelper.getDownloadManager`) end-to-end under Robolectric with a real
  * [androidx.media3.exoplayer.offline.DownloadManager] + real [DefaultDownloadIndex]
  * (the same `exoplayer_internal.db` the init opens) + real [SimpleCache], and proves:
- *  (a) the S1 call-site runs at init — a pre-seeded stale `STATE_COMPLETED` entry is
+ *  (a) the S1 call-site runs at init - a pre-seeded stale `STATE_COMPLETED` entry is
  *      removed; delete the `coroutineScope.launch { revalidateCompletedDownloads(...) }`
  *      line and this test fails;
  *  (b) the revalidation work lands on the `NzikDispatchers.DATA` pool, never on the main
- *      thread — the off-main convention of `rules/CODE.md` (issue #606 verification pillar).
+ *      thread - the off-main convention of `rules/CODE.md` (issue #606 verification pillar).
  *
  * JUnit 4 + [RobolectricTestRunner] (executed through junit-vintage-engine on the JUnit
  * 5 platform). The revalidation thread is observed on [Cache.getCachedSpans] through a
- * delegating spy — the validator is the only index-read caller on this path, and it is
+ * delegating spy - the validator is the only index-read caller on this path, and it is
  * invoked from the revalidation coroutine. `NzikDispatchers.DATA` is `Dispatchers.IO`
- * (standard `DefaultDispatcher-worker-*` pool threads — the scope-level `CoroutineName`
+ * (standard `DefaultDispatcher-worker-*` pool threads - the scope-level `CoroutineName`
  * never renames the underlying thread), so the off-main proof is the pool thread-name
  * prefix. media3 1.10.1 `DownloadManager.removeDownload`
  * is self-contained (internal HandlerThread + `DefaultDownloadIndex.removeDownload`,
  * listener notification on the main looper), so no
- * [app.n_zik.android.data.downloads.services.MyDownloadService] start is involved — the
+ * [app.n_zik.android.data.downloads.services.MyDownloadService] start is involved - the
  * removal is deterministic. Robolectric's main looper is paused, so the wait loop
  * idles it to let the manager's listener callbacks (`onDownloadChanged`) execute.
  *
@@ -80,7 +80,7 @@ class MyDownloadHelperInitS1OffMainTest {
     private val context: Context
         get() = ApplicationProvider.getApplicationContext()
 
-    // Thread names observed on the spy cache's index reads — the S1 revalidation
+    // Thread names observed on the spy cache's index reads - the S1 revalidation
     // thread must be among them (the validator is called from the revalidation coroutine).
     private val indexReadThreads = CopyOnWriteArrayList<String>()
 
@@ -90,7 +90,7 @@ class MyDownloadHelperInitS1OffMainTest {
         context.filesDir.resolve(PROFILE_NAMES_FILE_NAME).writeText("")
         assertFalse(LegacyMediaAccess.isProtected(context, DEFAULT_PROFILE_ID, ProfileDataItem.DOWNLOADS))
         // MainApplication is final, so Dependencies.application is a mock wired to this
-        // app's context (same pattern as MediaItemUtilsTest) — the init path reads
+        // app's context (same pattern as MediaItemUtilsTest) - the init path reads
         // appContext() for the `download_prefs` SharedPreferences.
         val mainApplication = mockk<MainApplication>()
         every { mainApplication.applicationContext } returns context
@@ -100,7 +100,7 @@ class MyDownloadHelperInitS1OffMainTest {
     @After
     fun resetHelperState() {
         MyDownloadHelper.downloads.value = emptyMap()
-        // P9 (review, 2026-10-23): the S1 flow sets pendingStaleStartupCount — reset it like the
+        // P9 (review, 2026-10-23): the S1 flow sets pendingStaleStartupCount - reset it like the
         // sibling tests so the static doesn't leak into the next class of the fork.
         MyDownloadHelper.pendingStaleStartupCount.value = 0
     }
@@ -124,7 +124,7 @@ class MyDownloadHelperInitS1OffMainTest {
         // The OS/OEM wipe: the span file is gone, the index still reports it
         assertTrue(file.delete())
 
-        // A second [DefaultDownloadIndex] on the same database file — its lazy,
+        // A second [DefaultDownloadIndex] on the same database file - its lazy,
         // thread-safe ensureInitialized makes the row visible to the app's own index
         // instance (the one the real DownloadManager builds during init).
         DefaultDownloadIndex(StandaloneDatabaseProvider(context)).putDownload(download(id))
@@ -148,7 +148,7 @@ class MyDownloadHelperInitS1OffMainTest {
     fun `the s1 call site runs at init on the data thread and removes the stale entry`() {
         seedStaleCompletedDownload("ABXtWqmArUU")
 
-        // The real public entry point: drives ensureDownloadManagerInitialized — real
+        // The real public entry point: drives ensureDownloadManagerInitialized - real
         // DownloadManager + DefaultDownloadIndex + listener wiring + the S1 launch.
         val manager = MyDownloadHelper.getDownloadManager(context)
         assertTrue("S1 manager did not open the fixture's download index",
@@ -163,10 +163,10 @@ class MyDownloadHelperInitS1OffMainTest {
 
         // (a) The S1 call-site ran at init (the validator read the index)...
         assertTrue(
-            "S1 revalidation never ran — the call site in ensureDownloadManagerInitialized is missing",
+            "S1 revalidation never ran - the call site in ensureDownloadManagerInitialized is missing",
             indexReadThreads.isNotEmpty()
         )
-        // ...and on the NzikDispatchers.DATA pool (Dispatchers.IO — `DefaultDispatcher-worker-*`
+        // ...and on the NzikDispatchers.DATA pool (Dispatchers.IO - `DefaultDispatcher-worker-*`
         // threads), never on the main thread.
         assertTrue(
             "S1 revalidation did not stay on the NzikDispatchers.DATA pool: $indexReadThreads",
@@ -183,7 +183,7 @@ class MyDownloadHelperInitS1OffMainTest {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
             // The manager posts its listener callbacks on the main looper, which is
-            // paused under Robolectric — idle it so onDownloadChanged/syncDownloads run.
+            // paused under Robolectric - idle it so onDownloadChanged/syncDownloads run.
             shadowOf(Looper.getMainLooper()).idle()
             if (condition()) return
             Thread.sleep(50)

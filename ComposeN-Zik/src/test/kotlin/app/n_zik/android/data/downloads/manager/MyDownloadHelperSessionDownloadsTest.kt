@@ -20,7 +20,7 @@ import app.n_zik.android.design.items.SongRowDownloads
 
 /**
  * Session-scoped Downloads row: [MyDownloadHelper.sessionDownloads] is the
- * maintenance sheet's view of the download library — it resets to empty on
+ * maintenance sheet's view of the download library - it resets to empty on
  * every process start because only the download-manager events populate it,
  * never the init seed of [MyDownloadHelper.downloads] (which keeps the full
  * persistent library for the badges and the download manager UI).
@@ -48,7 +48,7 @@ class MyDownloadHelperSessionDownloadsTest {
 
     @Test
     fun `the init seed never populates the session row`() {
-        // getDownloads() at init seeds the shared map directly (no manager event) —
+        // getDownloads() at init seeds the shared map directly (no manager event) -
         // the session row must stay empty from startup
         MyDownloadHelper.downloads.value = mapOf(
             "MothToAFlame" to download("MothToAFlame", Download.STATE_COMPLETED, "Artist X - Song A"),

@@ -11,7 +11,7 @@ import java.net.SocketException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 
-/** S5 (offline gate, 2026-10-22): download failure toast mapping — a download that failed because the network was down (the offline fast-fail marker [StreamResolutionOfflineException]) must map to "No Internet", not the misleading "An unknown playback error has occurred" (the second "exo" toast of the offline double-toast defect, device-verified 2026-10-22). */
+/** S5 (offline gate, 2026-10-22): download failure toast mapping - a download that failed because the network was down (the offline fast-fail marker [StreamResolutionOfflineException]) must map to "No Internet", not the misleading "An unknown playback error has occurred" (the second "exo" toast of the offline double-toast defect, device-verified 2026-10-22). */
 class DownloadFailureToastTest {
 
     @Test
@@ -45,7 +45,7 @@ class DownloadFailureToastTest {
         )
     }
 
-    // P11 (review, 2026-10-23): the fallback is now download-domain — a failed download
+    // P11 (review, 2026-10-23): the fallback is now download-domain - a failed download
     // must never toast the playback-domain "unknown playback error".
     @Test
     fun `unrecognized causes fall back to the download-domain toast`() {

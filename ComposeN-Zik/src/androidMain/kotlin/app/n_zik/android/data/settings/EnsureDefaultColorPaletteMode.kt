@@ -11,7 +11,7 @@ internal val DefaultColorPaletteMode = ColorPaletteMode.System
  * Seeds the theme-mode default (spec-achromatic-ramp-luminance-cap, scope extension
  * 2026-09-28): the user-facing default is "Theme mode" ([ColorPaletteMode.System]), but
  * every pre-existing read site falls back to [ColorPaletteMode.Dark] when the key is
- * absent from a profile's prefs (fresh install, data wipe, or a newly switched profile —
+ * absent from a profile's prefs (fresh install, data wipe, or a newly switched profile -
  * prefs are per-profile). Writing the default once at process start makes every read
  * site (legacy or new namespace) observe [ColorPaletteMode.System] from the first
  * composition.

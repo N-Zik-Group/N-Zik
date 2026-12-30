@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** The pure resolver of a profile's data file names (spec-profile-data-separation): the base profile keeps EXACTLY the unsuffixed locations whatever its flags (zero migration, no rename); a user profile maps each SHARED item onto the base name and each SEPARATE item onto the suffixed `<item>_<id>` name; the index rule is per cache instance — a separate cache NEVER points at the base index database, and when both caches are separate the single suffixed database carries both indexes. */
+/** The pure resolver of a profile's data file names (spec-profile-data-separation): the base profile keeps EXACTLY the unsuffixed locations whatever its flags (zero migration, no rename); a user profile maps each SHARED item onto the base name and each SEPARATE item onto the suffixed `<item>_<id>` name; the index rule is per cache instance - a separate cache NEVER points at the base index database, and when both caches are separate the single suffixed database carries both indexes. */
 class ProfileDataDirsTest {
 
     @Test

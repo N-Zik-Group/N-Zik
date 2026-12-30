@@ -17,7 +17,7 @@ import timber.log.Timber
  * deleted once, playlists AND their `SongPlaylistMap` mappings (FK cascade on
  * `SongPlaylistMap.playlistId`), and can never come back.
  *
- * Idempotent and cheap: guarded by a SharedPreferences flag — a second run, or a run with
+ * Idempotent and cheap: guarded by a SharedPreferences flag - a second run, or a run with
  * nothing to delete, writes nothing to the database. If the read fails, the flag is NOT
  * set, so the cleanup retries on the next launch.
  *

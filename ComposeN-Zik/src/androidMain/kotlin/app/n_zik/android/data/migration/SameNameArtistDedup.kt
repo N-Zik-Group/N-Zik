@@ -270,7 +270,7 @@ object SameNameArtistDedup {
         skipStore?.remember(groupName, RememberedComposition(remaining.mapTo(mutableSetOf()) { it.id }, songs))
     }
 
-    /** Merges every mergeable YouTube row of the group into the truth row — the row whose id is the search browse id, or a freshly created canonical row. */
+    /** Merges every mergeable YouTube row of the group into the truth row - the row whose id is the search browse id, or a freshly created canonical row. */
     private suspend fun mergeGroup(
         groupName: String,
         rows: List<Artist>,

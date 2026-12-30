@@ -43,7 +43,7 @@ import java.util.Locale
 
 /**
  * Test-only application: the workers post on the application-created "rewind" channel
- * (shared with the deck reminder workers — no new channel). [MainApplication] is not used
+ * (shared with the deck reminder workers - no new channel). [MainApplication] is not used
  * because its onCreate runs the AndroidKeyStore credential migration, which is unavailable
  * on the Robolectric JVM; this app just creates that one channel, exactly like
  * MainApplication.createNotificationChannels does.
@@ -73,7 +73,7 @@ class RewindPlaylistWorkersTest {
         Dependencies.init(mainApplication)
     }
 
-    // Monthly worker — gates and delay math
+    // Monthly worker - gates and delay math
 
     @Test
     fun monthlyGateDefaultsOnAndFollowsTheCreationToggle() {
@@ -124,7 +124,7 @@ class RewindPlaylistWorkersTest {
         assertEquals(0L, RewindMonthlyPlaylistWorker.applyJitter(-50_000L, 10_000L))
     }
 
-    // Monthly worker — doWork
+    // Monthly worker - doWork
 
     @Test
     fun monthlyDoWorkCreatesTheFinishedMonthPlaylistAndPostsTheNotification() {
@@ -233,7 +233,7 @@ class RewindPlaylistWorkersTest {
         assertEquals(1, reschedules.size)
     }
 
-    // Yearly worker — gates and delay math
+    // Yearly worker - gates and delay math
 
     @Test
     fun yearlyGateDefaultsOnAndFollowsTheCreationToggle() {
@@ -279,7 +279,7 @@ class RewindPlaylistWorkersTest {
         assertEquals(0L, RewindYearlyPlaylistWorker.applyJitter(-50_000L, 10_000L))
     }
 
-    // Yearly worker — doWork
+    // Yearly worker - doWork
 
     @Test
     fun yearlyDoWorkCreatesTheFinishedYearPlaylistAndPostsTheNotification() {
@@ -371,7 +371,7 @@ class RewindPlaylistWorkersTest {
         // three existing rewind playlists with stale content (windows picked in the
         // distant past, in different years, so they cannot collide with the other
 
-        // tests' seeded events — and the monthly window cannot fall inside the yearly one)
+        // tests' seeded events - and the monthly window cannot fall inside the yearly one)
         val monthlyName = RewindPlaylists.monthlyName(2023, 3)
         val yearlyName = RewindPlaylists.yearlyName(2024)
         val alltimeName = RewindPlaylists.ALLTIME_NAME
@@ -484,7 +484,7 @@ class RewindPlaylistWorkersTest {
         // the import closes the database before the app restarts: a live run would hit the
         // dead Room singleton, so the run must retry and survive the restart (noted
 
-        // deviation from the frozen spec — guarded, not crashable)
+        // deviation from the frozen spec - guarded, not crashable)
         val field = Database::class.java.getDeclaredField("isClosed")
         field.isAccessible = true
         try {

@@ -29,7 +29,7 @@ import org.robolectric.annotation.Config
  * Regression test: when merging an old song into an existing target song, the
  * naive `UPDATE ... SET songId` violated the composite primary key
  * (songId, artistId) whenever the target was already mapped to an artist the
- * old song also referenced — observed after a database restore as
+ * old song also referenced - observed after a database restore as
  * `SQLiteConstraintException: UNIQUE constraint failed: SongArtistMap.songId,
  * SongArtistMap.artistId` (2026-09-25 log, match « Get album version »). The
  * fix purges the conflicting target rows first
@@ -76,7 +76,7 @@ class SongMapMergeRedirectTest {
     private fun albumsOf(songId: String): Set<String> =
         runBlocking { db.songAlbumMapTable.findAlbumsOfDirect(songId).map { it.id }.toSet() }
 
-    /** Bug reproduction: the pre-fix MERGE path (redirect without purge) must still throw the constraint violation — proves the test actually exercises the failing condition. */
+    /** Bug reproduction: the pre-fix MERGE path (redirect without purge) must still throw the constraint violation - proves the test actually exercises the failing condition. */
     @Test(expected = SQLiteConstraintException::class)
     fun `naive redirect without purge violates the composite primary key (bug reproduction)`() = runBlocking<Unit> {
         insertSong("song_target")

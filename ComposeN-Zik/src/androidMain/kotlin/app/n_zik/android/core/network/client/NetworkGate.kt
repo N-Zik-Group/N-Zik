@@ -27,7 +27,7 @@ object NetworkGate {
 
     /**
      * Effective online predicate, evaluated per request: real connectivity AND
-     * the per-profile "full offline mode" off — the mode override is checked
+     * the per-profile "full offline mode" off - the mode override is checked
      * inside `isNetworkConnected`, so a single read of the flag is enough.
      */
     fun isOnline(): Boolean = NetworkQualityHelper.isNetworkConnected(appContext())

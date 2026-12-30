@@ -130,11 +130,11 @@ class RescueFilesProfileOpsTest {
             File(databasesDir, firstArg<String>())
         }
         // The public entry points (clearCache / deleteDownloads) probe the external
-        // cache dir too — the unit test runs with none.
+        // cache dir too - the unit test runs with none.
         every { context.externalCacheDir } returns null
         every { context.externalCacheDirs } returns emptyArray()
         // The profile backup/restore reads the settings XMLs from the data dir
-        // (the plain shared_prefs dir — the profile suffix lives in the file name).
+        // (the plain shared_prefs dir - the profile suffix lives in the file name).
 
         // dataDir is a Java field, not a method: mockk cannot stub it, so it is set
         // reflectively on the proxy (the stub class carries the field).
@@ -145,7 +145,7 @@ class RescueFilesProfileOpsTest {
         }
         every { context.applicationInfo } returns appInfo
         // Production contract: the screen initializes the rescue target before any
-        // file operation (the first call wins — the rest are no-ops).
+        // file operation (the first call wins - the rest are no-ops).
         RescueFiles.initialize(context)
     }
 
@@ -258,7 +258,7 @@ class RescueFilesProfileOpsTest {
     @Test
     fun deleteProfilesIsANoOpForAnEmptySelection() = ignoresEmptyProfileDeletion()
 
-    // resetProfiles — the base
+    // resetProfiles - the base
 
     @Test
     fun resetProfilesResetsTheBaseLikeAnyOtherProfile() =
@@ -372,7 +372,7 @@ class RescueFilesProfileOpsTest {
     // Public entry points: the global cache clear / downloads delete must cover
     // the base AND every user profile's own suffixed data
 
-    // (spec-profile-data-separation) — the private enumerators exercised through
+    // (spec-profile-data-separation) - the private enumerators exercised through
     // the public [RescueFiles.clearCache] / [RescueFiles.deleteDownloads].
 
     @Test

@@ -16,7 +16,7 @@ import java.time.ZoneOffset
 import java.time.ZonedDateTime
 
 /**
- * Tests the in-memory aggregation layer of [RewindDataFetcher] — the part the ViewModel
+ * Tests the in-memory aggregation layer of [RewindDataFetcher] - the part the ViewModel
  * tests cannot reach because they mock the fetcher: monthly zero-fill, global per-year
  * rows, most-active selections, the all-time span fallback and the home month grid
  * (spec GH-275, re-review: aggregation untested).

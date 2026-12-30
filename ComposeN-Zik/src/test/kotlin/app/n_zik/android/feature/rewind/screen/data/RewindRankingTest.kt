@@ -10,7 +10,7 @@ import org.junit.Test
 /**
  * Contract for [rankTopSongs], the single shared top-song comparator of the deck (top 10,
  * top 5, deep cuts, finale) and the home collages: play count first, then minutes listened,
- * then song id — so the home's #1 can never disagree with the deck's #1 on a tie (spec
+ * then song id - so the home's #1 can never disagree with the deck's #1 on a tie (spec
  * GH-275, patch "Top-song tie-break"). No truncation: callers take what they need.
  */
 class RewindRankingTest {

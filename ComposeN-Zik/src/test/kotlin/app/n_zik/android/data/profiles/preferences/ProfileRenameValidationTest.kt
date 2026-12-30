@@ -5,9 +5,9 @@ import org.junit.jupiter.api.Test
 
 /**
  * Tests the display-name validation shared by profile creation and rename
- * (spec-profiles-page-face): [isProfileNameValid] — the trimmed candidate is
+ * (spec-profiles-page-face): [isProfileNameValid] - the trimmed candidate is
  * non-blank, file-name safe and not taken (compared trimmed and case-insensitively);
- * [takenProfileNames] — the resolved display names of every profile (the base
+ * [takenProfileNames] - the resolved display names of every profile (the base
  * included) plus the reserved [DEFAULT_PROFILE_ID] (a profile named "default" would
  * share the base data files). In a rename, the profile's own display name is excluded
  * from the taken set, so it is not a collision for itself.

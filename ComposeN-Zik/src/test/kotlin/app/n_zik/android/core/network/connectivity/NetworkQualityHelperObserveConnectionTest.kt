@@ -72,14 +72,14 @@ class NetworkQualityHelperObserveConnectionTest {
 
     private fun registeredCallback(): ConnectivityManager.NetworkCallback =
         checkNotNull(shadowOf(cm).getNetworkCallbacks().firstOrNull()) {
-            "no network callback registered — the flow was not collected"
+            "no network callback registered - the flow was not collected"
         }
 
     /**
      * Collects [NetworkQualityHelper.observeConnection] and drives the scenario.
      * runBlocking is forced by the synchronous test harness (AGENTS.md
      * runBlocking exception); the collector coroutine shares its event loop
-     * with the scenario, so settling must use `delay` — a Thread.sleep would
+     * with the scenario, so settling must use `delay` - a Thread.sleep would
      * block the very loop the collector resumes on.
      */
     private fun <T> runObserving(block: suspend (emissions: MutableList<Boolean>) -> T): T = runBlocking {

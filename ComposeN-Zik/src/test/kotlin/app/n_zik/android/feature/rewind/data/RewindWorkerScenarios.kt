@@ -49,7 +49,7 @@ internal object RewindWorkerScenarios {
         DataStoreUtils.saveBoolean(app, DataStoreUtils.KEY_REWIND_YEARLY_PLAYLIST_NOTIF_ENABLED, notif)
     }
 
-    /** Robolectric 4.17 keeps the runtime permission state inside [ShadowInstrumentation], but its `grantPermissions`/`denyPermissions` methods are package-private there — the test reaches them through reflection (same approach as RewindReminderWorkerTest). */
+    /** Robolectric 4.17 keeps the runtime permission state inside [ShadowInstrumentation], but its `grantPermissions`/`denyPermissions` methods are package-private there - the test reaches them through reflection (same approach as RewindReminderWorkerTest). */
     fun setPostNotificationsPermission(granted: Boolean) {
         val instrumentation = shadowOf(ShadowInstrumentation.getInstrumentation())
         val method = ShadowInstrumentation::class.java.declaredMethods
@@ -119,7 +119,7 @@ internal object RewindWorkerScenarios {
             }
         }
 
-    /** Runs [ListenableWorker.doWork] off the test thread: on the Robolectric JVM the test thread is the main thread, and Room's main-thread guard would reject the worker's blocking DAO calls — a real WorkManager run happens on a worker thread anyway. */
+    /** Runs [ListenableWorker.doWork] off the test thread: on the Robolectric JVM the test thread is the main thread, and Room's main-thread guard would reject the worker's blocking DAO calls - a real WorkManager run happens on a worker thread anyway. */
     fun runWorker(worker: CoroutineWorker): ListenableWorker.Result =
         runBlocking { withContext(NzikDispatchers.DATA) { worker.doWork() } }
 

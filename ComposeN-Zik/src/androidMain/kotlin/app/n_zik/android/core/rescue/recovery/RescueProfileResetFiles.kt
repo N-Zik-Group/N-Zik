@@ -99,7 +99,7 @@ internal object RescueProfileResetFiles {
         val suffix = if (profileId == DEFAULT_PROFILE_ID) "" else "_$profileId"
 
         // The database: swap with the live one (a profile used since the reset had a
-        // fresh database — it becomes the new backup).
+        // fresh database - it becomes the new backup).
         val backupDb = File(backup, profileDatabaseName(profileId))
         if (backupDb.exists()) {
             RescueFiles.swapDatabaseFiles(context.getDatabasePath(profileDatabaseName(profileId)), backupDb)
@@ -116,7 +116,7 @@ internal object RescueProfileResetFiles {
             check(backupFace.renameTo(faceDir)) { "Could not restore the face files of $profileId" }
         }
 
-        // The face entries — re-applied to the store.
+        // The face entries - re-applied to the store.
         restoreFaceEntries(context, profileId, File(backup, "face_entries.txt"))
 
         restoreSeparateData(context, profileId, backup)

@@ -19,8 +19,8 @@ import org.robolectric.annotation.Config
  * remember -> read-back (including the song-aware composition: songs round-trip,
  * songs == null stays null), forget on null, cross-instance persistence on the
  * same prefs file, legacy rows-only array entries read as rows + unknown (empty)
- * songs — one re-judgment, never the rows-only "primary" semantics that would
- * defer them forever — and silent degradation to empty memory on a corrupted
+ * songs - one re-judgment, never the rows-only "primary" semantics that would
+ * defer them forever - and silent degradation to empty memory on a corrupted
  * blob (no throw, store stays usable).
  *
  * Robolectric provides the SharedPreferences backing (same pattern as
@@ -81,7 +81,7 @@ class SameNameArtistDedupPrefsSkipStoreTest {
         // group; such an entry was judged by a build that did not track songs,
 
         // so its song state is UNKNOWN: it must read as rows + songs = emptySet()
-        // (the group is re-judged once, then rewritten) — never as songs = null,
+        // (the group is re-judged once, then rewritten) - never as songs = null,
 
         // the "primary-judged" semantics that would defer it forever
         context.getSharedPreferences("same_name_artist_dedup", Context.MODE_PRIVATE)
@@ -108,7 +108,7 @@ class SameNameArtistDedupPrefsSkipStoreTest {
         // A "songs" key that is PRESENT but not a valid JSON array (here: a
         // plain string) is UNKNOWN song state -> rows + songs = emptySet()
 
-        // (the group is re-judged once, then rewritten) — never songs = null,
+        // (the group is re-judged once, then rewritten) - never songs = null,
         // the "primary-judged" semantics that would defer it forever
         context.getSharedPreferences("same_name_artist_dedup", Context.MODE_PRIVATE)
             .edit()

@@ -6,16 +6,16 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 /**
- * Contract for the legacy [splitArtistNames] (`Utils.kt`, `app.n_zik.android.utils`) —
+ * Contract for the legacy [splitArtistNames] (`Utils.kt`, `app.n_zik.android.utils`) -
  * the string split shared by the "More of X" menus, the song info screen and the
  * import. Bug 2026-09-26 (device capture 12:02): the localized conjunction word
- * matched as a substring inside a name — "and" inside "Grand" — so
+ * matched as a substring inside a name - "and" inside "Grand" - so
  * "Grand Corps Malade, Kimberose" split into junk fragments ["G", "r", "Corps
  * Malade", "Kimberose"]. The conjunction must now be matched as a whole word;
  * "&" and "," stay delimiters (device captures 2026-09-26 11:40 / 12:02).
  *
  * [ArtistConjunctions.conjunctions] is a mutable global (set from the localized
- * string at app startup) — every test pins it, and the teardown restores the
+ * string at app startup) - every test pins it, and the teardown restores the
  * module default.
  */
 class SplitArtistNamesOffMainTest {

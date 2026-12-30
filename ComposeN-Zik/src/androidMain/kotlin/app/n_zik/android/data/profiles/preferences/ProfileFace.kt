@@ -12,7 +12,7 @@ const val FACE_INITIALS_COLOR_COUNT = 8
 /**
  * The resolved face of a profile: the name shown in-app and the avatar to render.
  * The name is never blank; the avatar is a photo (file path or URL) or the
- * deterministic initials generated from the name — the face always renders
+ * deterministic initials generated from the name - the face always renders
  * something (spec decision Q1).
  */
 data class ProfileFace(
@@ -33,10 +33,10 @@ sealed interface FaceAvatar {
  * Resolves the face name of a profile.
  *
  * The selected account source wins only while that account is actually logged in AND a name
- * was captured; otherwise the profile's own display name is used, then the app default name —
+ * was captured; otherwise the profile's own display name is used, then the app default name -
  * the result is never blank.
  *
- * Pure on purpose — shared by the Welcome greeting, the Rewind deck, the Accounts face card
+ * Pure on purpose - shared by the Welcome greeting, the Rewind deck, the Accounts face card
  * and the Profiles page, and unit-tested without any Android dependency.
  *
  * The three account pairs ([ytLoggedIn] / [ytName], [discordLoggedIn] / [discordName],

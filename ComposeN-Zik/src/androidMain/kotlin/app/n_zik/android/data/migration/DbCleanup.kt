@@ -24,7 +24,7 @@ import timber.log.Timber
  *
  * The old mapping was add-only: YTM author lists vary by playback context (a channel
  * playlist or radio credits the channel as an "author"), so `SongArtistMap` accumulated
- * the union of every context ever seen — a channel-derived artist row could rank as a top
+ * the union of every context ever seen - a channel-derived artist row could rank as a top
  * artist in the Rewind deck. Playback-time reconciliation (see `Database.insertIgnore` /
  * `Database.upsert`) now stops new pollution; this pass removes the remaining stale links,
  * including ones that reappear through database imports.
@@ -158,14 +158,14 @@ object DbCleanup {
         // non-letter characters (separators, punctuation, start/end of the string). The
 //
         // previous split-based matching destroyed legitimate names ("COOL&CREATE" broke into
-        // ["COOL", "CREATE"]; "Grand Corps Malade" was cut at the "and" inside "Grand" —
+        // ["COOL", "CREATE"]; "Grand Corps Malade" was cut at the "and" inside "Grand" -
 //
         // device captures 2026-09-26), so both ends are pinned against Unicode letters
         // (\p{L}): a raw substring would admit junk fragments, Java's \b does not exist
 //
         // around CJK characters, and accented-name fragments ("gr" in "Grégoire") must not
 //
-        // match. Locale-independent — no localized conjunction list involved.
+        // match. Locale-independent - no localized conjunction list involved.
         val phrase = Regex("(?<!\\p{L})" + Regex.escape(artist) + "(?!\\p{L})", RegexOption.IGNORE_CASE)
         return !phrase.containsMatchIn(cleaned)
     }

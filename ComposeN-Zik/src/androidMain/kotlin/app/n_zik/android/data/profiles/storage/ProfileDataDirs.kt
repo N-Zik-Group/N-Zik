@@ -26,7 +26,7 @@ import app.n_zik.android.data.profiles.preferences.readProfileIds
  * The four shareable data items of a profile (spec-profile-data-separation, user decision
  * 2026-10-01): the Media3 downloads, the streaming media cache, the images (the custom
  * covers and the Coil image cache merged into one toggle) and the waveforms. Separate by
- * default, shared on opt-in (one flag per item, per profile — see [profileShares]).
+ * default, shared on opt-in (one flag per item, per profile - see [profileShares]).
  */
 enum class ProfileDataItem(val shareToken: String) {
     DOWNLOADS("downloads"),
@@ -61,10 +61,10 @@ data class ProfileDataDirNames(
         const val IMAGE_CACHE_DIR = "coil"
         const val WAVEFORMS_DIR = "waveforms"
 
-        /** The base name of the Media3 index database (no extension — the suffix goes BEFORE the `.db`). */
+        /** The base name of the Media3 index database (no extension - the suffix goes BEFORE the `.db`). */
         const val INDEX_DB_BASE_NAME = "exoplayer_internal"
 
-        /** The shared (base) Media3 index database — the downloads AND the media cache indexes live there today. */
+        /** The shared (base) Media3 index database - the downloads AND the media cache indexes live there today. */
         const val INDEX_DB_FILE = "$INDEX_DB_BASE_NAME.db"
     }
 }
@@ -99,7 +99,7 @@ fun resolveProfileDataDirNames(profileId: String, shared: Set<ProfileDataItem>):
 
 /**
  * The plain settings of [profileId] (`preferences` for the base, `preferences_<id>`
- * otherwise) — the same store the app itself uses (`Context.preferences` for the active
+ * otherwise) - the same store the app itself uses (`Context.preferences` for the active
  * profile). Process-safe (plain SharedPreferences): usable at boot and in the `:rescue`
  * process, before or after a profile's settings are wiped.
  */
@@ -111,7 +111,7 @@ fun profileDataPrefs(context: Context, profileId: String): SharedPreferences =
 
 /**
  * The base directory of [profileId]'s cache-located data, from ITS location setting
- * (`System` → cacheDir, `Private` → filesDir) — the separated folders respect the settings
+ * (`System` → cacheDir, `Private` → filesDir) - the separated folders respect the settings
  * of the profile they belong to. Process-safe (plain SharedPreferences + file names only).
  */
 fun profileCacheBaseDir(context: Context, profileId: String): File =
@@ -123,7 +123,7 @@ fun profileCacheBaseDir(context: Context, profileId: String): File =
 /**
  * The settings profile that governs [item] for [profileId]: the BASE profile when the
  * item is SHARED (the data lives in the base's folder, so its size/Disabled check and
- * its location setting must be the base's — spec-profile-data-separation, PARTAGE_ON:
+ * its location setting must be the base's - spec-profile-data-separation, PARTAGE_ON:
  * the base's shared folder + the base's index); the profile itself otherwise. A
  * profile whose own setting differs from the base's must never see its own (empty)
  * separate folder while writing into the base's index database.
@@ -202,7 +202,7 @@ fun coilImageCacheDir(context: Context, profileId: String): File {
     return profileCacheBaseDir(context, settingsProfile).resolve(names.imageCacheDir)
 }
 
-/** The custom covers folder NAME of the ACTIVE profile (`app_covers` for the base, `app_covers_<id>` otherwise) — the single source the cover dialogs pass to their save step, so the save side can never drift back to a literal dir name (spec-profile-data-separation). */
+/** The custom covers folder NAME of the ACTIVE profile (`app_covers` for the base, `app_covers_<id>` otherwise) - the single source the cover dialogs pass to their save step, so the save side can never drift back to a literal dir name (spec-profile-data-separation). */
 fun activeCoversDirName(context: Context): String =
     coversDir(context, getActiveProfile(context)).name
 
@@ -213,7 +213,7 @@ fun waveformsDir(context: Context, profileId: String): File {
 }
 
 /**
- * The suffixed index database of [profileId] (`databases/exoplayer_internal_<id>.db`) — the
+ * The suffixed index database of [profileId] (`databases/exoplayer_internal_<id>.db`) - the
  * single database that carries BOTH indexes of the profile when both caches are separate.
  * The base profile has no suffixed database: its index is [ProfileDataDirNames.INDEX_DB_FILE].
  */
@@ -257,7 +257,7 @@ internal fun privateProfileMediaPaths(context: Context, profileId: String): Map<
     }
 }
 
-/** The [DatabaseProvider] of a cache pointing at [dbName] (the Media3 index): the base database keeps [StandaloneDatabaseProvider] bit-for-bit (Media3 1.10.1 has no custom-name constructor on it); a suffixed profile database wraps an anonymous [SQLiteOpenHelper] with EMPTY `onCreate`/`onUpgrade` — the same behavior as StandaloneDatabaseProvider: the Media3 features create their own tables when missing. */
+/** The [DatabaseProvider] of a cache pointing at [dbName] (the Media3 index): the base database keeps [StandaloneDatabaseProvider] bit-for-bit (Media3 1.10.1 has no custom-name constructor on it); a suffixed profile database wraps an anonymous [SQLiteOpenHelper] with EMPTY `onCreate`/`onUpgrade` - the same behavior as StandaloneDatabaseProvider: the Media3 features create their own tables when missing. */
 fun cacheDatabaseProvider(context: Context, dbName: String): DatabaseProvider {
     context.requireLibraryAccess()
     return if (dbName == ProfileDataDirNames.INDEX_DB_FILE) StandaloneDatabaseProvider(context)
@@ -272,7 +272,7 @@ fun cacheDatabaseProvider(context: Context, dbName: String): DatabaseProvider {
 
 /**
  * The [dirOf] directories of the base AND of every user profile, deduplicated by absolute
- * path — a profile that shares the item maps onto the base directory, which is already
+ * path - a profile that shares the item maps onto the base directory, which is already
  * present, so the base location is counted exactly once. Null dirs (a Disabled cache,
  * process-local temp dir) are dropped.
  */

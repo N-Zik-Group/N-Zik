@@ -35,7 +35,7 @@ import app.n_zik.android.core.coroutines.NzikDispatchers
  * Test-only application: MainApplication.onCreate() migrates credentials via
  * AndroidKeyStore (MasterKey), which is not available on the Robolectric JVM.
  * MainApplication is final, so Dependencies.application is a mock wired to
- * this app's context — enough for the Room DB under test.
+ * this app's context - enough for the Room DB under test.
  */
 class TestApplication : Application()
 

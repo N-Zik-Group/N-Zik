@@ -11,8 +11,8 @@ import org.robolectric.annotation.Config
 
 /**
  * Tests the Rewind toggles added to [DataStoreUtils] (spec GH-275, roadmap item 1): all six
- * keys must default to `true` on read — a fresh or existing install keeps the current
- * all-enabled behavior until the user flips something — and round-trip through the
+ * keys must default to `true` on read - a fresh or existing install keeps the current
+ * all-enabled behavior until the user flips something - and round-trip through the
  * `app_settings` SharedPreferences.
  *
  * Robolectric is required (not a plain JVM unit test) because the helpers read and write
@@ -62,7 +62,7 @@ class DataStoreUtilsRewindTest {
         assertFalse(DataStoreUtils.getBoolean(context, DataStoreUtils.KEY_REWIND_YEARLY_NOTIF_ENABLED, true))
     }
 
-    /** The app header (hamburger menu) stays composed across the whole session, so the menu item's visibility must follow same-process writes in real time (spec GH-275, user device feedback) — this is the listener mechanism behind `rememberDataStoreBooleanPreference`, tested without a composition. */
+    /** The app header (hamburger menu) stays composed across the whole session, so the menu item's visibility must follow same-process writes in real time (spec GH-275, user device feedback) - this is the listener mechanism behind `rememberDataStoreBooleanPreference`, tested without a composition. */
     @Test
     fun booleanPreferenceListenerFollowsSameProcessWritesInRealTime() {
         var observed: Boolean? = null
