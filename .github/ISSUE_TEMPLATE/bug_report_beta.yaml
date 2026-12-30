@@ -12,6 +12,9 @@ body:
         ****
         ### ❗ READ BEFORE SUBMITTING ❗
 
+        This issue is public. [Report a security vulnerability privately](https://github.com/N-Zik-Group/N-Zik/security/advisories/new).
+        Remove personal information, device identifiers, network addresses and credentials from logs and screenshots.
+
         This form is for bugs found specifically in the **Beta64** and **Beta32** builds of N-Zik.
         If you're on the **Release64/Release32**, **Minified64/Minified32** or **Foss** build, please use the regular Bug report template instead.
 
@@ -163,9 +166,9 @@ body:
         To get your logs, go to Settings > Misc (at the bottom), enable Debug Mode, then restart the app and reproduce the issue.
         You can export the logs from Settings > Misc, or by using the **Rescue Center** (accessible via the app shortcuts on your launcher) and tapping "Export logs".
         **If you answered "Yes" above, crash logs are mandatory**: enable the "reproduce logs" option, reproduce the crash, then use the Rescue Center to export the crash logs.
-        If the logs are too large to paste directly, attach them as a file, or upload them to https://pastebin.com/ and share the link.
+        Share only the relevant lines after removing sensitive information.
       placeholder: |
-        Paste your logs here (operation logs and/or crash logs), or a file/Pastebin link if too large
+        Paste a redacted excerpt here
     validations:
       required: false
 
@@ -177,15 +180,13 @@ body:
   - type: textarea
     id: db-settings-export
     attributes:
-      label: 🗄️ Database & Settings export (Optional)
+      label: 🗄️ Sample data or settings (Optional)
       description: |
-        If relevant to the bug, you can attach a database and/or settings export to help us reproduce the issue.
-        You can do this from Settings > Backup, or by using the **Rescue Center** (accessible via the app shortcuts on your launcher).
-
-        > [!CAUTION]
-        > When exporting settings, **DO NOT check the options that include your YouTube/Discord/LastFM account credentials**. Leave them unchecked, otherwise your credentials/tokens will be leaked if attached here.
+        If data is needed to reproduce the bug, use a test profile with sample data.
+        Exclude account credentials, listening history and private library content.
+        Leave this field blank if the export cannot be shared safely.
       placeholder: |
-        Attach the exported .sqlite/.csv file(s) here, or a Pastebin/file-hosting link
+        Attach a sanitized sample or describe the relevant settings
     validations:
       required: false
 

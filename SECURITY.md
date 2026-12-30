@@ -2,11 +2,6 @@
 
 ## Reporting a Vulnerability
 
-If you find a security vulnerability in N-Zik, **please report it immediately** using one of the following channels:
+Report vulnerabilities privately through [GitHub Security Advisories](https://github.com/N-Zik-Group/N-Zik/security/advisories/new). If private reporting is unavailable, contact a maintainer by direct message on the [N-Zik Discord](https://discord.gg/bneHC7QRje).
 
-- 💬 **Discord:** contact the developers directly on the [N-Zik Discord](https://discord.gg/bneHC7QRje)
-- 🐛 **GitHub:** open an issue using the [🔒 Security Vulnerability template](https://github.com/N-Zik-Group/N-Zik/issues/new?template=security_report.yaml)
-
-Please include as much detail as possible (affected version, steps to reproduce, potential impact) so we can fix it quickly.
-
-Thank you for helping keep N-Zik and its users safe!
+Include the affected N-Zik version or commit, steps to reproduce the issue and the expected impact. Remove credentials, tokens and personal data from your report. Keep technical details out of public issues, discussions and pull requests while maintainers investigate.
