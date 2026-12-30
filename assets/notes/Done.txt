@@ -3326,3 +3326,17 @@ Other:
   - Review changed findings across nine modules, remove obsolete decisions and keep checks for new or changed code active.
 - docs(themes): align the catalog guide and website previews
   - Document V2 compatibility for version codes 99 and 100. Use the current Artwork Gradient and Carousel images from the catalog on the website.
+
+Refactor:
+- refactor(auto): separate song ordering from download lookups
+  - SongsBrowseHandler checks the song category and origin before loading exclusions for direct song browsing. Folder counts reuse their exclusion set.
+  - AutoSongSort skips unnecessary download lookups for counts and preserves the ordering used by History and Top before applying limits.
+- refactor(playlists): separate source preparation from metadata updates
+  - PlaylistSourceRefresh groups aliases by song ID and prefers canonical metadata while keeping the first occurrence order.
+  - Refresh titles and missing podcast links from the same batched lookup inside the playlist transaction. Preserve edited titles and confirmed additions until the source catches up.
+
+Other:
+- chore(maintenance): check Kotlin method complexity with Detekt
+  - The default Maintenance command flags new methods scoring 15 or more and increases above reviewed scores. Report improvements separately so maintainers can lower obsolete ceilings.
+  - Check the analyzer with a threshold probe and distinguish owners, overloads and extension receivers. Verify the three original regressions against the simplified methods.
+  - Refresh the organization and optimization decisions affected by the Android Auto and playlist changes.
