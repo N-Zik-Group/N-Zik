@@ -292,7 +292,7 @@ class ModuleManager(
         }
     }
 
-    /** Android needs read-only libraries. File methods also work below API 26. */
+    /** Android needs read-only libraries. */
     private fun setReadOnly(file: File) {
         file.setExecutable(true, false)
         file.setWritable(false, false)

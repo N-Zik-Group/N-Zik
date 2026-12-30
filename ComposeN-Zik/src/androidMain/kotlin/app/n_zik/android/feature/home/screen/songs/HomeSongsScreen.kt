@@ -1,8 +1,6 @@
 package app.n_zik.android.feature.home.screen.songs
 
 import android.content.Context
-import android.os.Build
-import androidx.annotation.RequiresApi
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
@@ -122,7 +120,6 @@ import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.isUnmatched
 
-@RequiresApi(Build.VERSION_CODES.O)
 @UnstableApi
 @ExperimentalMaterial3Api
 @ExperimentalAnimationApi

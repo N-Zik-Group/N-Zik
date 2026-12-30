@@ -1,8 +1,6 @@
 package app.n_zik.android.data.profiles.storage
 
 import android.content.Context
-import android.os.Build
-import android.system.Os
 import app.n_zik.android.data.backup.restore.DatabaseRestoreJournal
 import java.io.File
 import java.io.FileOutputStream
@@ -76,11 +74,7 @@ internal fun invalidateProfileStorageIdentity(context: Context, id: String) {
             output.write(UUID.randomUUID().toString().toByteArray(Charsets.UTF_8))
             output.fd.sync()
         }
-        if (Build.VERSION.SDK_INT == 0 || Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Files.move(temporary.toPath(), marker.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
-        } else {
-            Os.rename(temporary.path, marker.path)
-        }
+        Files.move(temporary.toPath(), marker.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
     } finally {
         temporary.delete()
     }

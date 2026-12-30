@@ -4,7 +4,6 @@ import kotlin.math.roundToInt
 
 import android.app.PictureInPictureParams
 import android.graphics.Rect
-import android.os.Build
 import android.util.Rational
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Row
@@ -39,7 +38,7 @@ internal fun VideoWindowButtons(session: PlayerMusicVideo, modifier: Modifier, o
     if (visibility.hidden) return
     val activity = LocalContext.current.findActivityNullable()
     val actions: @Composable RowScope.() -> Unit = {
-        if (Build.VERSION.SDK_INT >= 26 && isPipSupported && activity != null) {
+        if (isPipSupported && activity != null) {
             VideoAction(R.drawable.images_sharp, R.string.settings_picture_in_picture_open) {
                 if (!visibility.permitsMedia() || !session.selected) return@VideoAction
                 val ratio = session.ratio.coerceIn(1f / 2.39f, 2.39f)

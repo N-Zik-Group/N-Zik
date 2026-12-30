@@ -7,8 +7,6 @@ import app.n_zik.android.design.layout.isLandscapeBarlessScreen
 import java.util.Locale
 import android.annotation.SuppressLint
 import android.content.res.Configuration
-import android.os.Build
-import androidx.annotation.RequiresApi
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -103,7 +101,6 @@ import app.n_zik.innertube.utils.LocalePreferenceItem
 import app.n_zik.innertube.utils.LocalePreferences
 
 @Composable
-@RequiresApi(Build.VERSION_CODES.O)
 @SuppressLint("UnusedBoxWithConstraintsScope")
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(

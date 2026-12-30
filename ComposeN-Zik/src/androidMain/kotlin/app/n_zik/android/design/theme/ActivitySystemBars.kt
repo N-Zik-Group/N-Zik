@@ -3,13 +3,9 @@ package app.n_zik.android.design.theme
 import android.graphics.Color.TRANSPARENT
 import android.os.Build
 import android.view.Window
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-
-import app.n_zik.android.core.configuration.isAtLeastAndroid8
 
 internal class ActivitySystemBars(
     private val currentWindow: () -> Window,
@@ -72,12 +68,6 @@ internal class ActivitySystemBars(
             } else if (updateVisibility) {
                 show(WindowInsetsCompat.Type.statusBars())
             }
-        }
-
-        if (!isAtLeastAndroid8) {
-            @Suppress("DEPRECATION")
-            window.navigationBarColor =
-                (if (appearance.navigationIsDark) Color.Transparent else Color.Black.copy(alpha = 0.2f)).toArgb()
         }
     }
 }

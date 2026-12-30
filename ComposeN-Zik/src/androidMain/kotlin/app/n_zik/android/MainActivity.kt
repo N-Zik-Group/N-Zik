@@ -11,7 +11,6 @@ import android.provider.Settings
 import android.view.KeyEvent
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -297,7 +296,6 @@ class MainActivity :
         Timber.tag("MainActivity").d("onPictureInPictureModeChanged: $isInPictureInPictureMode")
     }
 
-    @RequiresApi(Build.VERSION_CODES.O)
     fun startApp(isRestoredInstance: Boolean) {
         initializeLaunchPreferences()
         registerStartupCookieWarning()

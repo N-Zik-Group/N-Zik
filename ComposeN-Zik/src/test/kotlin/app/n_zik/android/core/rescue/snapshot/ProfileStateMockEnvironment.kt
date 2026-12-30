@@ -2,6 +2,7 @@ package app.n_zik.android.core.rescue.snapshot
 
 import java.io.File
 
+import android.app.NotificationManager
 import android.content.ContentResolver
 import android.content.Context
 import android.content.SharedPreferences
@@ -44,6 +45,8 @@ internal object ProfileStateMockEnvironment {
         prefs: SharedPreferences,
     ) {
         every { context.getString(R.string.profile_base_name) } returns "N-Zik Fan"
+        // Archive tests use a file-only context. ProfileNotificationChannelsTest covers the Android service.
+        every { context.getSystemService(NotificationManager::class.java) } returns null
         every { context.filesDir } returns filesDir
         every { context.cacheDir } returns tmp.resolve("cache").apply { mkdirs() }
         every { context.externalCacheDir } returns null

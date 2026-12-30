@@ -1,8 +1,6 @@
 package app.n_zik.android.app.navigation.graph
 
 import android.content.Context
-import android.os.Build
-import androidx.annotation.RequiresApi
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
@@ -114,7 +112,6 @@ fun NavHostController.navigateClean(route: String, context: Context) {
     }
 }
 
-@RequiresApi(Build.VERSION_CODES.O)
 @androidx.annotation.OptIn()
 @OptIn(
     ExperimentalFoundationApi::class,

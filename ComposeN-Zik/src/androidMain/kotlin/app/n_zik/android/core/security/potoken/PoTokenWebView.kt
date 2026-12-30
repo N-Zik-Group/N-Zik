@@ -33,9 +33,7 @@ import java.util.concurrent.atomic.AtomicLong
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
-import androidx.annotation.RequiresApi
 import okhttp3.Request
-import android.os.Build
 
 class PoTokenWebView private constructor(
     context: Context,
@@ -116,9 +114,7 @@ class PoTokenWebView private constructor(
         }
 
         webView.webViewClient = object : WebViewClient() {
-            // API 26+ callback; on providers that don't deliver it the withTimeout nets in
-            // getNewPoTokenGenerator()/generatePoToken() carry the recovery.
-            @RequiresApi(Build.VERSION_CODES.O)
+            // The token timeouts handle WebView providers that omit this callback.
             override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
                 val didCrash = runCatching { detail.didCrash() }.getOrNull()
                 Timber.tag(TAG).e("PoToken WebView render process gone (didCrash=$didCrash)")

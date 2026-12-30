@@ -3,7 +3,6 @@ package app.n_zik.android.data.downloads.services
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import androidx.core.content.edit
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.DownloadRequest
@@ -56,8 +55,7 @@ internal data class ProfileDownloadCommands(
             .setData(identityUri())
         if (replacementQuality != null) intent.putExtra(DOWNLOAD_REPLACEMENT_QUALITY_EXTRA, replacementQuality)
         val service = try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent)
-            else context.startService(intent)
+            context.startForegroundService(intent)
         } catch (_: IllegalStateException) {
             context.startService(intent.putExtra(DownloadService.KEY_FOREGROUND, false))
         }
@@ -69,8 +67,7 @@ internal data class ProfileDownloadCommands(
         check(this == capture(context) && !isPaused(context)) { "The download queue cannot start" }
         val intent = intent(context, MyDownloadService.ACTION_RESTORE_QUEUE)
             .putExtra(DownloadService.KEY_FOREGROUND, true)
-        val service = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent)
-        else context.startService(intent)
+        val service = context.startForegroundService(intent)
         checkNotNull(service) { "The download service could not be started" }
         Unit
     }

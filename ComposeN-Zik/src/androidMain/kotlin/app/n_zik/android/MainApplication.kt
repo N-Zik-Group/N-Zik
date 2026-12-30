@@ -23,7 +23,6 @@ import timber.log.Timber
 import app.n_zik.android.app.runtime.appTextResources
 import app.n_zik.android.app.shortcuts.launcherShortcutsNeedRetry
 import app.n_zik.android.app.shortcuts.registerAppShortcuts
-import app.n_zik.android.app.shortcuts.supportsLauncherShortcuts
 import app.n_zik.android.betterlyrics.BetterLyrics
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.coil.cache.materializeImageCacheCustomMb
@@ -353,7 +352,7 @@ class MainApplication : Application(), SingletonImageLoader.Factory {
         val localeTags = context.resources.configuration.locales.toLanguageTags()
         val widgetsNeedRefresh = refreshWidgets && launcherLocaleTags != localeTags
         if (widgetsNeedRefresh) launcherLocaleTags = localeTags
-        if (supportsLauncherShortcuts && (shortcutLocaleTags != localeTags || launcherShortcutsNeedRetry) &&
+        if ((shortcutLocaleTags != localeTags || launcherShortcutsNeedRetry) &&
             registerAppShortcuts(context)
         ) {
             shortcutLocaleTags = localeTags

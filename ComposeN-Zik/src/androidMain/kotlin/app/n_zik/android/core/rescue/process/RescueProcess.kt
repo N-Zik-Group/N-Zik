@@ -85,7 +85,7 @@ object RescueProcess {
     /**
      * Intent extra carrying the per-request nonce.
      *
-     * From API 33 on the kill receiver is registered non-exported, but on minSdk 24 through 32
+     * From API 33 on the kill receiver is registered non-exported, but on API 26 through 32
      * it is exported and [ACTION_KILL_MAIN] is public — a third-party app could broadcast it.
      * The nonce (a random UUID per request) is shared only between the flag (written by the
      * `:rescue` process) and the intent; a broadcast that does not match the pending flag is
@@ -360,22 +360,9 @@ object RescueProcess {
                 }
             }
         }
-        // RECEIVER_NOT_EXPORTED only exists from API 33; below it the intra-app setPackage
-        // intent plus the nonce are the only visibility/origin guarantee. The flags overload
-//
-        // needs API 26: on older devices the handler-only overload is used.
+        // Before API 33, the package-scoped intent and nonce protect this receiver.
         val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) Context.RECEIVER_NOT_EXPORTED else 0
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            context.registerReceiver(
-                receiver,
-                IntentFilter(ACTION_KILL_MAIN),
-                null,
-                KILL_REQUEST_HANDLER,
-                flags
-            )
-        } else {
-            context.registerReceiver(receiver, IntentFilter(ACTION_KILL_MAIN), null, KILL_REQUEST_HANDLER)
-        }
+        context.registerReceiver(receiver, IntentFilter(ACTION_KILL_MAIN), null, KILL_REQUEST_HANDLER, flags)
     }
 
     // Alive marker (main-process liveness, the only reliable signal from 31 on)

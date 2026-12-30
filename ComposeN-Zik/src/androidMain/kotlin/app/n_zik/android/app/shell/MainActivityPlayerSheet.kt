@@ -1,9 +1,7 @@
 package app.n_zik.android.app.shell
 
 import kotlin.math.roundToInt
-import android.os.Build
 import androidx.annotation.OptIn as AndroidOptIn
-import androidx.annotation.RequiresApi
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -64,7 +62,6 @@ import app.n_zik.android.design.toast.trackToastObstruction
 
 @Composable
 @NonRestartableComposable
-@RequiresApi(Build.VERSION_CODES.O)
 @AndroidOptIn(UnstableApi::class)
 @OptIn(ExperimentalAnimationApi::class, ExperimentalFoundationApi::class, ExperimentalTextApi::class)
 internal fun MainActivity.MainActivityPlayerSheet(

@@ -2,8 +2,6 @@ package app.n_zik.android.data.backup.restore
 
 import app.n_zik.android.data.backup.archive.ProfileStateArchive
 import android.content.Context
-import android.os.Build
-import android.system.Os
 import app.n_zik.android.data.profiles.cleanup.DeferredProfileCleanup
 import app.n_zik.android.data.profiles.preferences.isProfileIdSafe
 import app.n_zik.android.data.profiles.preferences.PROFILE_NAMES_FILE_NAME
@@ -386,8 +384,7 @@ internal object DatabaseRestoreJournal {
         private fun preserveMain(source: File, previous: File) {
             // A hard link keeps the original inode without copying a potentially large database.
             val linked = runCatching {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Files.createLink(previous.toPath(), source.toPath())
-                else Os.link(source.path, previous.path)
+                Files.createLink(previous.toPath(), source.toPath())
             }.isSuccess
             if (!linked) {
                 val copy = journal.resolve("main.tmp")
@@ -443,10 +440,6 @@ internal object DatabaseRestoreJournal {
     internal fun isSupportedEntryCount(count: Int): Boolean = count in 1..MAX_FILES
 
     private fun replace(source: File, target: File) {
-        if (Build.VERSION.SDK_INT == 0 || Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Files.move(source.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
-        } else {
-            Os.rename(source.path, target.path)
-        }
+        Files.move(source.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
     }
 }

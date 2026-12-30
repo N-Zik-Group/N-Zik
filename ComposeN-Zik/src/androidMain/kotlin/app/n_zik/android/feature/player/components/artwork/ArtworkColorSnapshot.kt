@@ -6,7 +6,6 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
-import android.os.Build
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.palette.graphics.Palette
@@ -114,7 +113,7 @@ internal suspend fun analyzeArtworkColors(
 
 /** Palette resizes via createScaledBitmap, which requires a color space on recent Android. */
 private fun artworkPaletteBitmap(bitmap: Bitmap): Bitmap {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || bitmap.colorSpace != null) return bitmap
+    if (bitmap.colorSpace != null) return bitmap
     val maxDimension = 128f
     val scale = (maxDimension / maxOf(bitmap.width, bitmap.height)).coerceAtMost(1f)
     val width = (bitmap.width * scale).roundToInt().coerceAtLeast(1)

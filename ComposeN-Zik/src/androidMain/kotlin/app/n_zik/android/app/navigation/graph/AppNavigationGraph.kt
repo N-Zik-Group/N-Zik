@@ -1,7 +1,5 @@
 package app.n_zik.android.app.navigation.graph
 
-import android.os.Build
-import androidx.annotation.RequiresApi
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -24,7 +22,6 @@ import app.n_zik.android.app.navigation.options.NavRoutes
 import app.n_zik.android.design.theme.options.TransitionEffect
 import app.n_zik.android.feature.player.screen.queue.Queue
 
-@RequiresApi(Build.VERSION_CODES.O)
 @OptIn(
     ExperimentalAnimationApi::class,
     ExperimentalFoundationApi::class,

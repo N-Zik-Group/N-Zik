@@ -1,8 +1,6 @@
 package app.n_zik.android.app.shell
 
-import android.os.Build
 import androidx.annotation.OptIn as AndroidOptIn
-import androidx.annotation.RequiresApi
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -96,7 +94,6 @@ import app.n_zik.android.playback.controls.LocalPlaybackPositionClock
 import app.n_zik.android.playback.controls.currentMediaItemIdAsState
 
 @Composable
-@RequiresApi(Build.VERSION_CODES.O)
 @AndroidOptIn(UnstableApi::class)
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 internal fun MainActivity.MainActivityScene(
@@ -232,7 +229,6 @@ internal fun MainActivity.MainActivityScene(
 }
 
 @Composable
-@RequiresApi(Build.VERSION_CODES.O)
 @AndroidOptIn(UnstableApi::class)
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 private fun MainActivity.VideoOverlays(

@@ -1,7 +1,5 @@
 package app.n_zik.android.app.shell
 
-import android.os.Build
-import androidx.annotation.RequiresApi
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -26,7 +24,6 @@ import app.n_zik.android.app.navigation.options.NavigationBarPosition
 import app.n_zik.android.feature.player.components.sheet.PlayerSheetState
 
 @Composable
-@RequiresApi(Build.VERSION_CODES.O)
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(
     ExperimentalAnimationApi::class,

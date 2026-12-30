@@ -67,7 +67,7 @@ class GlassTintSourceAvailabilityTest {
     }
 
     @Test
-    @Config(sdk = [24, 30])
+    @Config(sdk = [26, 30])
     fun `unsupported stored system accent displays none and only explicit selection changes storage`() {
         store.setTint(GlassTintSource.SystemAccent)
         val before = store.read()

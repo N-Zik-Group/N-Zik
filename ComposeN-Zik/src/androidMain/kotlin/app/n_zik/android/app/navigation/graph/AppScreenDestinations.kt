@@ -1,8 +1,6 @@
 package app.n_zik.android.app.navigation.graph
 
 import android.net.Uri
-import android.os.Build
-import androidx.annotation.RequiresApi
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -46,7 +44,6 @@ import app.n_zik.android.feature.search.results.screen.SearchResultScreen
 import app.n_zik.android.feature.statistics.screen.StatisticsScreen
 import app.n_zik.android.updater.ui.UpdateScreen
 
-@RequiresApi(Build.VERSION_CODES.O)
 @OptIn(
     ExperimentalFoundationApi::class,
     ExperimentalAnimationApi::class,

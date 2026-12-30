@@ -109,7 +109,6 @@ internal fun AccountsDiscordCard(search: Search) {
             },
             content = {
                 if (search.inputValue.isBlank()) CardCategoryLabel(stringResource(R.string.settings_group_service_connection))
-                // The encrypted preference implementation needs API 24 or later.
                 var isDiscordPresenceEnabled by key(encryptedPreferencesUpdateTrigger) {
                     rememberEncryptedPreference(isDiscordPresenceEnabledKey, false)
                 }

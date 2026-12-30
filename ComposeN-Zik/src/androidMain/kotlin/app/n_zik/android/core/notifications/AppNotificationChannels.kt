@@ -5,8 +5,6 @@ import android.app.NotificationChannelGroup
 import android.app.NotificationManager
 import android.content.Context
 import android.content.res.Resources
-import android.os.Build
-import androidx.annotation.RequiresApi
 import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
 import app.n_zik.android.R
@@ -40,7 +38,6 @@ internal data class NotificationChannelSpec(
     val badgeOff: Boolean = false,
     val appGroup: AppNotificationGroup? = null,
 ) {
-    @RequiresApi(Build.VERSION_CODES.O)
     fun pendingRegistration(
         existing: NotificationChannel?,
         strings: Resources,
@@ -59,7 +56,6 @@ internal data class NotificationChannelSpec(
     }
 }
 
-@RequiresApi(Build.VERSION_CODES.O)
 internal fun NotificationManager.ensureChannelGroup(id: String, name: String) {
     if (notificationChannelGroups.firstOrNull { it.id == id }?.name?.toString() != name) {
         createNotificationChannelGroup(NotificationChannelGroup(id, name))
@@ -164,7 +160,6 @@ internal val APP_WIDE_CHANNEL_SPECS = listOf(
 )
 
 internal fun installAppNotificationChannels(context: Context, strings: Resources) {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
     val manager = context.getSystemService(NotificationManager::class.java) ?: return
     APP_WIDE_CHANNEL_SPECS.mapNotNull { it.appGroup }.distinct().forEach { group ->
         manager.ensureChannelGroup(group.id, strings.getString(group.nameRes))
@@ -182,7 +177,6 @@ internal fun installAppNotificationChannels(context: Context, strings: Resources
 
 /** Keeps notification senders working if they run before full application initialization. */
 internal fun ensureAppNotificationChannel(context: Context, id: String) {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
     val manager = context.getSystemService(NotificationManager::class.java) ?: return
     val existing = manager.getNotificationChannel(id)
     if (existing?.group != null) return

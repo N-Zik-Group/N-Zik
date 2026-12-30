@@ -4,7 +4,6 @@ import kotlin.system.exitProcess
 import android.app.Activity
 import android.os.Build
 import androidx.activity.compose.BackHandler
-import androidx.annotation.RequiresApi
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -85,7 +84,6 @@ internal val homeScreenScope = NzikDispatchers.fireAndForget(NzikDispatchers.DAT
 
 internal const val HomePlaceholderCount = 12
 
-@RequiresApi(Build.VERSION_CODES.O)
 @ExperimentalMaterial3Api
 @ExperimentalTextApi
 @ExperimentalFoundationApi
@@ -353,7 +351,6 @@ private fun AnimatedVisibilityScope.HomeTabSurface(
     )
 }
 
-@RequiresApi(Build.VERSION_CODES.O)
 @ExperimentalMaterial3Api
 @ExperimentalTextApi
 @ExperimentalFoundationApi

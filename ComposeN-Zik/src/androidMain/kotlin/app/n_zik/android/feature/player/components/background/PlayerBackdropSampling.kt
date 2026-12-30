@@ -4,7 +4,6 @@ import kotlin.math.ceil
 import kotlin.math.floor
 
 import android.graphics.Bitmap
-import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
@@ -400,8 +399,7 @@ private class BackdropCapture(
 
     private fun readPixels(image: Bitmap): IntArray {
         // Reading a hardware bitmap requires a software copy and can wait for the GPU.
-        val hardware = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-            image.config == Bitmap.Config.HARDWARE
+        val hardware = image.config == Bitmap.Config.HARDWARE
         val readable = if (hardware)
             checkNotNull(image.copy(Bitmap.Config.ARGB_8888, false)) else image
         val pixels = IntArray(SampleSize.width * SampleSize.height)

@@ -9,8 +9,6 @@ import javax.xml.parsers.DocumentBuilderFactory
 import javax.xml.transform.TransformerFactory
 import javax.xml.transform.dom.DOMSource
 import javax.xml.transform.stream.StreamResult
-import android.os.Build
-import android.system.Os
 import org.w3c.dom.Element
 import org.xml.sax.InputSource
 import app.n_zik.android.design.glass.profile.GlassProfilePreferences
@@ -57,11 +55,7 @@ internal object RescueSettingsSnapshot {
                 TransformerFactory.newInstance().newTransformer().transform(DOMSource(restored), StreamResult(output))
                 output.fd.sync()
             }
-            if (Build.VERSION.SDK_INT == 0 || Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                Files.move(stage.toPath(), backup.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
-            } else {
-                Os.rename(stage.path, backup.path)
-            }
+            Files.move(stage.toPath(), backup.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
         } finally {
             stage.delete()
         }

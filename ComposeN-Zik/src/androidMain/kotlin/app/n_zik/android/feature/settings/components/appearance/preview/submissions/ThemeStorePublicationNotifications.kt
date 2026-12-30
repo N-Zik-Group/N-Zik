@@ -5,7 +5,6 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import timber.log.Timber
@@ -103,8 +102,6 @@ private fun publicationChannel(context: Context, profileId: String): Pair<Notifi
     if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return null
     val manager = context.getSystemService(NotificationManager::class.java) ?: return null
     val channel = ensureStartupNotificationChannel(context, THEME_STORE_PUBLICATIONS_CHANNEL_ID, profileId)
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-        if (manager.getNotificationChannel(channel)?.importance == NotificationManager.IMPORTANCE_NONE) return null
-    }
+    if (manager.getNotificationChannel(channel)?.importance == NotificationManager.IMPORTANCE_NONE) return null
     return manager to channel
 }

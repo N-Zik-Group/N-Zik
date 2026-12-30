@@ -3,7 +3,6 @@ package app.n_zik.android.feature.settings.components.appearance.preview.creator
 import android.app.NotificationManager
 import android.content.Context
 import android.content.SharedPreferences
-import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -225,7 +224,7 @@ private fun postCreatorDecisions(context: Context, id: Long, submissions: List<C
     val enabled = NotificationManagerCompat.from(context).areNotificationsEnabled()
     val channel = ensureStartupNotificationChannel(context, THEME_STORE_CREATOR_SUBMISSIONS_CHANNEL_ID, profileId)
     val available = enabled &&
-        (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || notifications.getNotificationChannel(channel)?.importance != NotificationManager.IMPORTANCE_NONE)
+        notifications.getNotificationChannel(channel)?.importance != NotificationManager.IMPORTANCE_NONE
     for (submission in submissions) {
         if (submission.number <= 0) continue
         updateCreatorDecision(preferences, "$id:${submission.number}", submission) {

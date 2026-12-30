@@ -113,7 +113,6 @@ class RescueFilesProfileOpsTest {
         every { context.getSharedPreferences(any(), any()) } returns prefs
         // The location default (System) puts the caches under the cache dir.
         every { context.cacheDir } returns cacheDir
-        // deleteSharedPreferences removes the shared_prefs XML of the name (API 24+).
         every { context.deleteSharedPreferences(any()) } answers {
             val name = firstArg<String>()
             val xml = File(sharedPrefsDir, "$name.xml")

@@ -4,9 +4,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import android.content.res.Resources
-import android.os.Build
 import android.service.notification.StatusBarNotification
-import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
 import app.n_zik.android.R
 import app.n_zik.android.data.profiles.preferences.DEFAULT_PROFILE_ID
@@ -35,7 +33,6 @@ private fun profileLabel(strings: Resources, category: String, profileName: Stri
 private fun NotificationChannelSpec.channelName(strings: Resources, profileId: String, profileName: String): String =
     if (profileId == DEFAULT_PROFILE_ID) strings.getString(nameRes) else profileLabel(strings, strings.getString(nameRes), profileName)
 
-@RequiresApi(Build.VERSION_CODES.O)
 private fun NotificationChannelSpec.ensureProfileGroup(
     manager: NotificationManager,
     strings: Resources,
@@ -71,7 +68,6 @@ fun profileChannelIds(profileId: String): Set<String> =
  * migration). Called at boot for saved profiles and when creating or switching profiles.
  */
 fun ensureProfileChannels(context: Context, profileId: String) {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
     if (profileId == DEFAULT_PROFILE_ID) return
     val manager = context.getSystemService(NotificationManager::class.java) ?: return
     val strings = ContextCompat.getContextForLanguage(context).resources
@@ -79,7 +75,6 @@ fun ensureProfileChannels(context: Context, profileId: String) {
     Timber.tag(TAG).d("Ensured notification channels for profile '%s'", profileId)
 }
 
-@RequiresApi(Build.VERSION_CODES.O)
 internal fun registerProfileChannels(
     context: Context,
     manager: NotificationManager,
@@ -101,7 +96,6 @@ internal fun registerProfileChannels(
 /** Ensures the canonical channel exists before library initialization. */
 internal fun ensureStartupNotificationChannel(context: Context, baseId: String, profileId: String): String {
     val id = channelId(baseId, profileId)
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return id
     val manager = context.getSystemService(NotificationManager::class.java) ?: return id
     val existing = manager.getNotificationChannel(id)
     if (existing?.group != null) return id
@@ -116,7 +110,6 @@ internal fun ensureStartupNotificationChannel(context: Context, baseId: String, 
 }
 
 /** Refreshes only the names and descriptions of existing channels when the app locale changes. */
-@RequiresApi(Build.VERSION_CODES.O)
 internal fun refreshNotificationChannelLabels(context: Context, strings: Resources, manager: NotificationManager) {
     for (channel in manager.notificationChannels) {
         val profileSpec = PROFILE_CHANNEL_SPECS.firstOrNull {
@@ -130,7 +123,6 @@ internal fun refreshNotificationChannelLabels(context: Context, strings: Resourc
     }
 }
 
-@RequiresApi(Build.VERSION_CODES.O)
 private fun NotificationManager.refreshChannelLabel(channel: NotificationChannel, name: String, description: String) {
     if (channel.name.toString() == name && channel.description == description) return
     channel.name = name
@@ -140,7 +132,6 @@ private fun NotificationManager.refreshChannelLabel(channel: NotificationChannel
 
 /** Updates the owning groups and channel labels in place. */
 fun renameProfileChannels(context: Context, profileId: String) {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
     val manager = context.getSystemService(NotificationManager::class.java) ?: return
     val strings = ContextCompat.getContextForLanguage(context).resources
     val name = profileName(context, strings, profileId)
@@ -158,10 +149,9 @@ fun renameProfileChannels(context: Context, profileId: String) {
  * by channel, never by tag: the non-ongoing ones (Rewind, Listen Together, sleep timer) survive a process
  * death, the ongoing ones are cancelled as well (their services are stopped separately).
  * Called synchronously in the profile switch, before the process exit, and in the profile
- * deletion flows. Notification channels are an API 26 (O) feature — a no-op below O.
+ * deletion flows.
  */
 fun cancelProfileNotifications(context: Context, profileId: String) {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
     val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     val toCancel = notificationsOnChannels(notificationManager.activeNotifications, profileChannelIds(profileId))
     toCancel.forEach { sbn ->
@@ -179,7 +169,6 @@ fun cancelProfileNotifications(context: Context, profileId: String) {
  * touches the base profile's startup-managed channels.
  */
 fun deleteProfileChannels(context: Context, profileId: String) {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
     if (profileId == DEFAULT_PROFILE_ID) return
     cancelProfileNotifications(context, profileId)
     val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager

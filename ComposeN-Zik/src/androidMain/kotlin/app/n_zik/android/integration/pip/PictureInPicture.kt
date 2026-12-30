@@ -11,26 +11,20 @@ import androidx.compose.ui.platform.LocalContext
 import app.n_zik.android.design.state.persist.findActivityNullable
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.core.configuration.isAtLeastAndroid12
-import app.n_zik.android.core.configuration.isAtLeastAndroid8
 import timber.log.Timber
-
 
 private fun logError(throwable: Throwable) = Timber.tag("PictureInPicture").e(throwable, "An error occurred")
 
-val isPipSupported: Boolean by lazy { isAtLeastAndroid8 && supportsPictureInPicture(appContext()) }
+val isPipSupported: Boolean by lazy { supportsPictureInPicture(appContext()) }
 
 internal fun supportsPictureInPicture(context: Context): Boolean =
-    isAtLeastAndroid8 && context.packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
+    context.packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
 
-@Suppress("DEPRECATION")
-fun Activity.maybeEnterPip() = when {
-    !packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE) -> false
-    else -> runCatching {
-        if (isAtLeastAndroid8) enterPictureInPictureMode(PictureInPictureParams.Builder().build())
-        else {
-            enterPictureInPictureMode()
-            true
-        }
+/** Enters picture-in-picture only when the device advertises support. */
+fun Activity.maybeEnterPip(): Boolean {
+    if (!supportsPictureInPicture(this)) return false
+    return runCatching {
+        enterPictureInPictureMode(PictureInPictureParams.Builder().build())
     }.onFailure(::logError).getOrDefault(false)
 }
 

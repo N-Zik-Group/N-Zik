@@ -6,8 +6,6 @@ import java.nio.file.LinkOption
 import java.nio.file.StandardCopyOption
 import android.content.Context
 import android.content.SharedPreferences
-import android.os.Build
-import android.system.Os
 import androidx.core.content.edit
 import timber.log.Timber
 
@@ -150,11 +148,7 @@ fun Context.readProfileEntries(): List<Pair<String, String>> =
 
 internal fun Context.readProfileEntriesOrThrow(): List<Pair<String, String>> {
     val file = filesDir.resolve(PROFILE_NAMES_FILE_NAME)
-    val missing = if (Build.VERSION.SDK_INT == 0 || Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-        Files.notExists(file.toPath(), LinkOption.NOFOLLOW_LINKS)
-    } else {
-        !file.exists() && filesDir.list()?.contains(PROFILE_NAMES_FILE_NAME) == false
-    }
+    val missing = Files.notExists(file.toPath(), LinkOption.NOFOLLOW_LINKS)
     return if (missing) emptyList() else parseProfileEntries(file.readText())
 }
 
@@ -196,11 +190,7 @@ internal fun Context.writeProfileEntriesOrThrow(entries: List<Pair<String, Strin
             output.write(contents.toByteArray(Charsets.UTF_8))
             output.fd.sync()
         }
-        if (Build.VERSION.SDK_INT == 0 || Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Files.move(temp.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
-        } else {
-            Os.rename(temp.path, file.path)
-        }
+        Files.move(temp.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
     } finally {
         if (temp.isFile) temp.delete()
     }

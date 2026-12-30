@@ -18,9 +18,6 @@ fun getVersionName(): String {
     return ""
 }
 
-inline val isAtLeastAndroid8
-    get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-
 inline val isAtLeastAndroid10
     get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
 
