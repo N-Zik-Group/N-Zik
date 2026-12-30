@@ -106,7 +106,7 @@ commons-lang3 = { module = "org.apache.commons:commons-lang3", version = "3.22.0
 guava-android = { module = "com.google.guava:guava", version = "33.8.0-android" }
 jsoup = { module = "org.jsoup:jsoup", version = "1.23.2" }
 rhino = { module = "org.mozilla:rhino", version = "1.7.15.1" }
-java-websocket = { module = "org.java-websocket:Java-WebSocket", version = "1.5.0" }
+java-websocket = { module = "org.java-websocket:Java-WebSocket", version = "1.6.1" }
 wire-runtime = { module = "com.squareup.wire:wire-runtime", version.ref = "wire" }
 wire-jvm = { module = "com.squareup.wire:wire-runtime-jvm", version.ref = "wire" }
 android-json = { module = "org.json:json", version = "20261213" }
