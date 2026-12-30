@@ -2,10 +2,22 @@ blank_issues_enabled: false
 contact_links:
   - name: 🔒 Report a vulnerability privately
     url: https://github.com/N-Zik-Group/N-Zik/security/advisories/new
-    about: Send security details directly to the maintainers. Keep them out of public issues and discussions.
-  - name: 💬 Join the Community (Discord)
+    about: Send sensitive security details directly to the maintainers.
+  - name: 📝 Before creating an issue
+    url: https://github.com/N-Zik-Group/N-Zik/issues/728
+    about: Read the issue guide and choose the right form for this project.
+  - name: 🔎 Search open and closed issues
+    url: https://github.com/N-Zik-Group/N-Zik/issues?q=is%3Aissue
+    about: Check for an existing report or feature request before opening a new issue.
+  - name: 📋 Browse issue views
+    url: https://github.com/N-Zik-Group/N-Zik/issues/views
+    about: Use shared filters to find related issues in this project.
+  - name: 🎨 Theme Store issues
+    url: https://github.com/N-Zik-Group/N-Zik-Theme-Store/issues/new/choose
+    about: Report a problem with a theme, its listing or a review.
+  - name: 💬 Discord community
     url: https://discord.gg/bneHC7QRje
-    about: Ask questions, chat with developers, or share your setups.
+    about: Ask questions and share your setup with the N-Zik community.
   - name: ❓ GitHub Discussions
     url: https://github.com/N-Zik-Group/N-Zik/discussions
-    about: Use this for Q&A and general ideas that are not yet feature requests.
+    about: Ask for help or discuss an idea before making a feature request.

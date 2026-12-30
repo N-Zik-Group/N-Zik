@@ -1,36 +1,42 @@
 name: 💡 Feature request
-description: Suggest an idea to help us improve N-Zik
+description: Suggest an improvement to playback, the library or another part of N-Zik Mobile.
 title: "[Feature]: "
 labels: ["enhancement"]
 assignees:
   - NEVARLeVrai
+
 body:
   - type: markdown
     attributes:
       value: |
-        ****
-        ### 💡 READ BEFORE SUBMITTING 💡
-        
-        Thanks for taking the time to suggest an idea for N-Zik!
-        In-depth details will help us understand your vision and implement it better.
+        ### 💡 Feature request
+
+        📝 [Issue guide](https://github.com/N-Zik-Group/N-Zik/issues/728) · 🔎 [Search open and closed issues](https://github.com/N-Zik-Group/N-Zik/issues?q=is%3Aissue) · 📋 [Browse issue views](https://github.com/N-Zik-Group/N-Zik/issues/views)
+
+        Explain what you want to do, who would benefit and why.
+
+        For a theme or its listing, use the [Theme Store forms](https://github.com/N-Zik-Group/N-Zik-Theme-Store/issues/new/choose).
+
+        > **This issue is public.** Remove personal information, credentials, device identifiers and network addresses from logs and screenshots.
+        > [Report security vulnerabilities privately](https://github.com/N-Zik-Group/N-Zik/security/advisories/new).
 
   - type: checkboxes
     id: prerequisites
     attributes:
-      label: 📝 Before submitting
-      description: Please verify the following step before submitting your request.
+      label: ✅ Before you submit
+      description: Use a short, specific title and keep the labels assigned by the form.
       options:
-        - label: I have checked for already existing feature requests.
+        - label: I searched open and closed issues for similar requests.
           required: true
 
   - type: checkboxes
     id: impact-assessment
     attributes:
-      label: 📊 Impact Assessment
-      description: Would this feature benefit many users or is it a niche use case?
+      label: 📊 Who would benefit?
+      description: Choose the option that best describes the audience for this change.
       options:
-        - label: "This would benefit many users"
-        - label: "This is for a specific/niche use case"
+        - label: This would benefit many users
+        - label: This would help people with a specific use case
 
   - type: markdown
     attributes:
@@ -40,50 +46,42 @@ body:
   - type: textarea
     id: device-information
     attributes:
-      label: 📱 Device Information (Optional)
-      description: If this feature is specific to a certain platform (e.g., Android Auto, Android TV) or hardware, please specify it here.
-      placeholder: |
-        App version: 5.0.0-r64 Release64 / Release32
-        Platform Version: Android X, Android Auto/Automotive X, ...
-        Device: Smartphone Brand & Model, Car Brand & Model Year, ...
+      label: 📱 Device and platform (optional)
+      description: If relevant, include your N-Zik version, build type, platform version and device model. For Android Auto, include the car model or head unit.
     validations:
       required: false
 
   - type: textarea
     id: problem-statement
     attributes:
-      label: 🎯 Problem Statement
-      description: What problem does this feature solve? What's your use case?
-      placeholder: |
-        I want to do '...' because '...', and currently I can only do '...'
+      label: 🎯 Problem
+      description: What are you trying to do? Explain what gets in the way and who else is affected.
+      placeholder: I use several headphones and have to change equalizer presets each time I switch.
     validations:
       required: true
 
   - type: textarea
     id: suggested-solution
     attributes:
-      label: ✨ Description or Suggested Solution
-      description: Describe the feature/solution you'd like. A clear and concise description of what you want to happen.
-      placeholder: |
-        Add a '...' button in the '...' menu to allow users to '...'
+      label: ✨ Suggested solution
+      description: Describe the change and how someone would use it.
+      placeholder: Let me save a preferred equalizer preset for each audio device.
     validations:
       required: true
 
   - type: textarea
     id: alternatives
     attributes:
-      label: 🔄 Alternatives
-      description: Describe alternatives you've considered. A clear and concise description of any alternative solutions or features you've considered.
-      placeholder: |
-        Currently, I have to '...' which is '...', or use another app to '...'
+      label: 🔄 Alternatives (optional)
+      description: What workarounds or other approaches have you considered? What are their limits?
     validations:
       required: false
 
   - type: textarea
     id: related-links
     attributes:
-      label: 🔗 Related Links & References (Optional)
-      description: Add links to similar features in other apps, mockups, wireframes, or any other references that help understand this feature request.
+      label: 🔗 Related links and examples (optional)
+      description: Link to similar features, public examples, mockups or wireframes.
     validations:
       required: false
 

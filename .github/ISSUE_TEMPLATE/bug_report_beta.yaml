@@ -1,5 +1,5 @@
-name: 🧪 Beta Bug report
-description: Report a bug found while testing the N-Zik Beta build
+name: 🧪 Beta bug report
+description: Report a problem in a Beta build of N-Zik Mobile.
 title: "[BETA BUG]: "
 labels: ["bug"]
 assignees:
@@ -9,42 +9,40 @@ body:
   - type: markdown
     attributes:
       value: |
-        ****
-        ### ❗ READ BEFORE SUBMITTING ❗
+        ### 🧪 Beta bug report
 
-        This issue is public. [Report a security vulnerability privately](https://github.com/N-Zik-Group/N-Zik/security/advisories/new).
-        Remove personal information, device identifiers, network addresses and credentials from logs and screenshots.
+        📝 [Issue guide](https://github.com/N-Zik-Group/N-Zik/issues/728) · 🔎 [Search open and closed issues](https://github.com/N-Zik-Group/N-Zik/issues?q=is%3Aissue) · 📋 [Browse issue views](https://github.com/N-Zik-Group/N-Zik/issues/views)
 
-        This form is for bugs found specifically in the **Beta64** and **Beta32** builds of N-Zik.
-        If you're on the **Release64/Release32**, **Minified64/Minified32** or **Foss** build, please use the regular Bug report template instead.
+        Use this form for a **Beta** build of N-Zik Mobile. For another build, choose [Bug report](https://github.com/N-Zik-Group/N-Zik/issues/new?template=bug_report.yaml) or [Dev bug report](https://github.com/N-Zik-Group/N-Zik/issues/new?template=bug_report_dev.yml).
 
-        * **Media cannot be played / Unknown Error / Login required:**
-        YouTube is likely blocking you. Please **do not** open a ticket for this.
-        * **Download unsuccessful:**
-        If *some* songs download but others fail, YouTube may be blocking you (try again later).
-        * **Playback issues?**
-        Try re-downloading the song, clearing the app cache, or playing a song physically stored before opening a ticket.
-        ****
+        - For **playback problems**, try a local track, download the song again or clear the app cache.
+        - If only **some downloads** fail, YouTube may be blocking them. Try again later.
+        - Please skip reports for **YouTube restrictions** showing *Media cannot be played*, *Unknown Error* or *Login required*.
+
+        For a theme or its listing, use the [Theme Store forms](https://github.com/N-Zik-Group/N-Zik-Theme-Store/issues/new/choose).
+
+        > **This issue is public.** Remove personal information, credentials, device identifiers and network addresses from logs and screenshots.
+        > [Report security vulnerabilities privately](https://github.com/N-Zik-Group/N-Zik/security/advisories/new).
 
   - type: checkboxes
     id: prerequisites
     attributes:
-      label: 📝 Before submitting
-      description: Please verify the following steps before submitting your issue. Completing these steps may fix problems!
+      label: ✅ Before you submit
+      description: Use a short, specific title and keep the labels assigned by the form. Back up your data before you reinstall or reset the app.
       options:
-        - label: I have tested the latest stable version.
+        - label: I tested the latest Beta build of N-Zik Mobile.
           required: true
-        - label: I have checked for already existing issues.
+        - label: I searched open and closed issues for this problem.
           required: true
-        - label: I have tried reinstalling/resetting the app, with all combinations (with/without database backup, with/without settings, or a full reset with nothing restored).
+        - label: I tested a reinstall or reset with all combinations of database and settings backups, including a clean reset with nothing restored.
           required: true
 
   - type: input
     id: version-number
     attributes:
-      label: 🏷️ App Version
-      description: Please specify the exact beta version of N-Zik.
-      placeholder: 5.1.0-b
+      label: 🏷️ App version
+      description: Enter the exact Beta version of N-Zik Mobile, including any suffix.
+      placeholder: Version shown in the app
     validations:
       required: true
 
@@ -52,7 +50,7 @@ body:
     id: build-type
     attributes:
       label: 🏗️ Build Type
-      description: Select the beta build type you are currently using.
+      description: Choose the build installed on your device.
       options:
         - Beta64
         - Beta32
@@ -63,7 +61,7 @@ body:
     id: android-version
     attributes:
       label: 🤖 Platform
-      description: On which Android platform does the issue occur?
+      description: Where did the problem occur?
       options:
         - Android
         - Android Auto
@@ -76,9 +74,9 @@ body:
   - type: input
     id: platform-version
     attributes:
-      label: 🔢 Platform Version
-      description: Please specify the exact version of the platform selected above.
-      placeholder: Android X, Android Auto/Automotive X, ...
+      label: 🔢 Platform version
+      description: Enter the Android version and the version of the selected platform, if different.
+      placeholder: Android version and Android Auto version, if applicable
     validations:
       required: true
 
@@ -86,8 +84,8 @@ body:
     id: device-model
     attributes:
       label: 📱 Device
-      description: Specify the phone/tablet, car model, or TV model. Specify multiple if needed.
-      placeholder: Smartphone Brand & Model, Car Brand & Model Year, ...
+      description: Include the make and model of your phone, tablet or TV. For Android Auto, add the car model and year or the head unit.
+      placeholder: Phone model and head unit model
     validations:
       required: true
 
@@ -99,41 +97,38 @@ body:
   - type: textarea
     id: description
     attributes:
-      label: 👾 Bug description
-      description: Clearly describe the bug you are experiencing.
-      placeholder: |
-        I want to use the '...' feature but '...'
+      label: 🐛 Bug description
+      description: Describe the problem and include any exact error message.
+      placeholder: Playback stops when I switch from the phone to Android Auto.
     validations:
       required: true
 
   - type: textarea
     id: reproduction
     attributes:
-      label: 🔄 How to reproduce
-      description: Provide step-by-step instructions on how to trigger the bug.
+      label: 🔄 Steps to reproduce
+      description: List each action in order. For Android Auto, say whether you connected by cable or wirelessly.
       placeholder: |
-        1. Open N-Zik
-        2. Click on '...'
-        3. Scroll down to '...'
-        4. Boom! Error happens
+        1. Start a downloaded track on the phone.
+        2. Connect to Android Auto using a USB cable.
+        3. Open N-Zik on the head unit.
     validations:
       required: true
 
   - type: textarea
     id: expected-behavior
     attributes:
-      label: ✨ Expected Behavior
-      description: What do you expect to happen instead?
-      placeholder: |
-        I expected that the '...' feature would '...'
+      label: ✨ Expected behavior
+      description: What did you expect to happen?
+      placeholder: The same track keeps playing through the car speakers.
     validations:
       required: true
 
   - type: textarea
     id: media
     attributes:
-      label: 📸 Media (Optional)
-      description: Add screenshots or screen recordings to help us see the bug in action.
+      label: 📸 Screenshots or recordings (optional)
+      description: Show the problem with a screenshot or short recording. Hide personal information and device identifiers.
     validations:
       required: false
 
@@ -146,7 +141,7 @@ body:
     id: crash-occurred
     attributes:
       label: 💥 Did the app crash?
-      description: Select "Yes" if the app crashed or closed unexpectedly. If so, crash logs become mandatory below.
+      description: Choose "Yes" if the app closed unexpectedly. A crash log is required in that case.
       options:
         - "No"
         - "Yes"
@@ -163,12 +158,12 @@ body:
     attributes:
       label: 📜 Logs
       description: |
-        To get your logs, go to Settings > Misc (at the bottom), enable Debug Mode, then restart the app and reproduce the issue.
-        You can export the logs from Settings > Misc, or by using the **Rescue Center** (accessible via the app shortcuts on your launcher) and tapping "Export logs".
-        **If you answered "Yes" above, crash logs are mandatory**: enable the "reproduce logs" option, reproduce the crash, then use the Rescue Center to export the crash logs.
-        Share only the relevant lines after removing sensitive information.
-      placeholder: |
-        Paste a redacted excerpt here
+        **If the app crashed, include the relevant crash log.** Open **Settings > Misc > Maintenance > Export logs** and select **Export crash log**. You can also use **Export logs** in the **Rescue Center** from the app shortcuts.
+
+        For debug logs, turn on **Enable debug logs** in Maintenance, restart the app and reproduce the issue. Then export the debug log.
+
+        Remove personal information, credentials, device identifiers and network addresses before sharing an excerpt.
+      placeholder: Paste only the relevant lines after removing sensitive information.
     validations:
       required: false
 
@@ -180,13 +175,9 @@ body:
   - type: textarea
     id: db-settings-export
     attributes:
-      label: 🗄️ Sample data or settings (Optional)
-      description: |
-        If data is needed to reproduce the bug, use a test profile with sample data.
-        Exclude account credentials, listening history and private library content.
-        Leave this field blank if the export cannot be shared safely.
-      placeholder: |
-        Attach a sanitized sample or describe the relevant settings
+      label: 🗄️ Sample data or settings (optional)
+      description: Use a test profile with sample data. Exclude credentials, listening history and private library content. Leave this blank if you cannot share a sample safely.
+      placeholder: Describe the relevant settings or attach a sanitized sample.
     validations:
       required: false
 
