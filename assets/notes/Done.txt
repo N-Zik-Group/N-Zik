@@ -3388,3 +3388,9 @@ Other:
   - convert-framed-preview.py uses FFmpeg and the Python standard library to follow the screen opening from the center of a transparent PNG. The 16,777,216 pixel limit bounds mask processing.
   - Render the silent MP4 and GIF from the original video at their respective frame rates. Restore the previous MP4 if the GIF cannot be replaced and report the backup path if restoration also fails.
   - Remove the obsolete preview requirements file. Keep weekly Dependabot checks for .github/requirements.txt and test the remaining manifest coverage, frame geometry and export failures.
+
+Fixed:
+- fix(deps): remove the unused MetrolistExtractor dependency blocking Gradle updates (Dependabot https://github.com/N-Zik-Group/N-Zik/actions/runs/52740588145)
+  - JitPack returned HTTP 401 when Dependabot requested the version list. Remove the obsolete dependency from Mobile, Oldtube and the version catalog. Keep the weekly Gradle scan and InnertubeX v0.14.0.
+  - Drop unused nanojson, extractor-only constraints and obsolete R8 rules. Keep the previous libraries in credits.md. JVM tests still use org.json, while Android uses the platform implementation.
+  - Replace ExtractorCompatibilityTest with FilteredSearchPageTest to check guest search, pagination and retry after an invalid response. Guard the catalog and Gradle scripts against adding the retired dependency again.
