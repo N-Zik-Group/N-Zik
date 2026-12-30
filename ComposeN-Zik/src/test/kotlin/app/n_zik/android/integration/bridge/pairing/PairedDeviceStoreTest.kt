@@ -12,6 +12,14 @@ class PairedDeviceStoreTest {
     private val store = JsonPairedDeviceStore(storage, clock = { 1_790_000_000_000L })
 
     @Test
+    fun `bridge identifiers retain the URL alphabet and omit padding`() {
+        assertEquals("", Base64Url.encode(byteArrayOf()))
+        assertEquals("_w", Base64Url.encode(byteArrayOf(-1)))
+        assertEquals("-_8", Base64Url.encode(byteArrayOf(-5, -1)))
+        assertEquals("-___", Base64Url.encode(byteArrayOf(-5, -1, -1)))
+    }
+
+    @Test
     fun `issued credential has the contract lengths and authenticates`() {
         val issued = store.issue("PC-SALON")
 

@@ -110,12 +110,8 @@ internal object SabrIntegrity {
                 stat != null && stat.st_ctime > 0 -> stat.st_ctime
                 else -> null
             }
-            if (Build.VERSION.SDK_INT >= 26) {
-                val attrs = Files.readAttributes(file.toPath(), BasicFileAttributes::class.java)
-                Stamp(span, attrs.lastModifiedTime().to(TimeUnit.NANOSECONDS), attrs.fileKey(), attrs.size(), change)
-            } else {
-                Stamp(span, file.lastModified(), stat?.st_ino, file.length(), change)
-            }
+            val attrs = Files.readAttributes(file.toPath(), BasicFileAttributes::class.java)
+            Stamp(span, attrs.lastModifiedTime().to(TimeUnit.NANOSECONDS), attrs.fileKey(), attrs.size(), change)
         }
     }
 

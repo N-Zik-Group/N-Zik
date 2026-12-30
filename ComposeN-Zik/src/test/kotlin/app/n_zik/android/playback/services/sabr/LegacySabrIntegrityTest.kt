@@ -7,8 +7,14 @@ import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
+import android.system.Os
+import android.system.StructStat
+import android.system.StructTimespec
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.cache.NoOpCacheEvictor
+import io.mockk.every
+import io.mockk.mockkStatic
+import io.mockk.unmockkStatic
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -33,9 +39,9 @@ import app.n_zik.android.playback.services.streaming.storeStreamingRendition
 
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)
+@Config(sdk = [26])
 class LegacySabrIntegrityTest : AudioCacheFixture() {
     @Test
-    @Config(sdk = [24, 25, 26])
     fun `overlapping availability reads share one scan and the next open reads again`() {
         for (size in listOf(512 * 1024, 8 * 1024 * 1024)) withCache { cache ->
             val payload = ByteArray(size) { it.toByte() }
@@ -97,7 +103,6 @@ class LegacySabrIntegrityTest : AudioCacheFixture() {
     }
 
     @Test
-    @Config(sdk = [24, 25, 26])
     fun `coarse timestamps cannot hide corruption or a repair before retirement`() {
         withCache { cache ->
             val bytes = ByteArray(32 * 1024) { it.toByte() }
@@ -122,9 +127,38 @@ class LegacySabrIntegrityTest : AudioCacheFixture() {
         }
     }
 
+    @Test
+    @Config(sdk = [27])
+    fun `Android 8 point 1 reuses a scan only while the precise change time is unchanged`() {
+        withCache { cache ->
+            writeCacheSpan(cache, SONG_ID, ByteArray(128))
+            val file = checkNotNull(cache.getCachedSpans(SONG_ID).single().file)
+            var nanos = 1L
+            var scans = 0
+            fun available() = SabrIntegrity.verify(cache, SONG_ID, "sabr:stamp", DigestUse.Availability) {
+                scans++
+                true
+            }
+            mockkStatic(Os::class)
+            try {
+                every { Os.stat(file.absolutePath) } answers {
+                    val time = StructTimespec(100L, nanos)
+                    StructStat(0L, 1L, 0, 1L, 0, 0, 0L, 128L, time, time, time, 4096L, 1L)
+                }
+                assertTrue(available())
+                assertTrue(available())
+                assertEquals(1, scans)
+                nanos++
+                assertTrue(available())
+                assertEquals(2, scans)
+            } finally {
+                unmockkStatic(Os::class)
+            }
+        }
+    }
+
     // Wait for the service dispatcher to retire the entry after the last reader releases it.
     @Test
-    @Config(sdk = [24, 25, 26])
     fun `availability alone retires corrupt coarse spans after the last reader`() = runBlocking {
         val changes = StreamingCacheChanges()
         withCache(changes.evictor(NoOpCacheEvictor())) { cache ->
