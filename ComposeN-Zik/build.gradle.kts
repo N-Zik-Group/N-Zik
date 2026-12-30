@@ -51,8 +51,6 @@ kotlin {
             implementation(libs.coil.gif)
             implementation(libs.media3.session)
             implementation(libs.kotlinx.coroutines.guava)
-            implementation(libs.extractor)
-            implementation(libs.nanojson)
             implementation(libs.androidx.webkit)
             implementation(libs.androidx.graphics.shapes)
             implementation(libs.ktor.okhttp)
@@ -369,8 +367,7 @@ room {
     schemaDirectory("$projectDir/schemas")
 }
 
-// Listen Together protocol (Metrolist port): protobuf-lite, generated in the
-// `main` source set (src/main/proto). Mirrors the Metrolist app module config.
+// Listen Together uses lite messages from src/main/proto with the full Java runtime.
 protobuf {
     protoc {
         artifact = "com.google.protobuf:protoc:${libs.versions.protobufVersion.get()}"
@@ -437,10 +434,6 @@ dependencies {
         implementation(libs.guava.android)
         add("androidMainImplementation", libs.guava.android)
         add("kspAndroid", libs.tooling.guava)
-        for (scope in listOf("androidMainImplementation", "androidTestImplementation")) {
-            add(scope, libs.wire.runtime)
-            add(scope, libs.wire.jvm)
-        }
     }
 
     implementation(libs.room)
@@ -468,6 +461,8 @@ dependencies {
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.compose.ui.test)
     testImplementation(libs.ktor.server.test.host)
+    // Plain JVM tests need a working JSON parser in place of the Android SDK stubs.
+    testRuntimeOnly(libs.android.json)
     testRuntimeOnly(libs.junit.platform)
     testRuntimeOnly(libs.junit.vintage.engine)
     implementation(libs.jetbrains.annotations)

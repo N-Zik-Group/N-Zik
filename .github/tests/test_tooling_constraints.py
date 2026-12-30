@@ -1,6 +1,9 @@
-"""Keep standalone and integrated tool constraints in sync."""
+"""Check Gradle dependencies and shared tooling constraints."""
 
+import os
 from pathlib import Path
+import re
+import subprocess
 import tomllib
 import unittest
 
@@ -27,12 +30,32 @@ def catalog(root):
         return tomllib.load(stream)
 
 
+def module_name(library):
+    if isinstance(library, str):
+        return ":".join(library.split(":")[:2])
+    if "module" in library:
+        return library["module"]
+    return f"{library['group']}:{library['name']}"
+
+
+def is_retired_extractor(library):
+    module = module_name(library)
+    return (module == "com.github.MetrolistGroup:MetrolistExtractor"
+            or module.startswith("com.github.MetrolistGroup.MetrolistExtractor:"))
+
+
+def requests_retired_extractor(script):
+    # Match quoted values and comments together so URLs do not start a comment.
+    tokens = re.finditer(r"""//[^\n]*|/\*.*?\*/|(["'])(.*?)\1""", script, re.DOTALL)
+    return any(is_retired_extractor(token[2]) for token in tokens if token[2])
+
+
 def coordinate(data, key):
     library = data["libraries"][key]
     version = library["version"]
     if isinstance(version, dict):
         version = data["versions"][version["ref"]]
-    return library["module"], version
+    return module_name(library), version
 
 
 class ToolingConstraintsTest(unittest.TestCase):
@@ -76,11 +99,28 @@ class ToolingConstraintsTest(unittest.TestCase):
         script = (ROOT / "ComposeN-Zik/build.gradle.kts").read_text(encoding="utf-8")
         self.assertIn('add("kspAndroid", libs.tooling.guava)', script)
         self.assertIn('add("androidMainImplementation", libs.guava.android)', script)
-        self.assertIn('listOf("androidMainImplementation", "androidTestImplementation")', script)
-        for key, artifact in (("wire-runtime", "wire-runtime"), ("wire-jvm", "wire-runtime-jvm")):
-            version = self.assert_artifact(data, key, f"com.squareup.wire:{artifact}", (7, 2, 2))
-            self.assertEqual(version, data["versions"]["wire"])
-            self.assertIn(f"add(scope, libs.{key.replace('-', '.')})", script)
+        self.assertIn("implementation(libs.guava.android)", script)
+
+    def test_mobile_does_not_request_the_retired_extractor(self):
+        for alias, library in catalog(ROOT)["libraries"].items():
+            with self.subTest(alias=alias):
+                self.assertFalse(is_retired_extractor(library), module_name(library))
+
+        scripts = subprocess.check_output(
+            ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "*.gradle", "*.gradle.kts"],
+            cwd=ROOT, encoding="utf-8", env=os.environ.copy(),
+        )
+        for path in scripts.split("\0"):
+            if path and (ROOT / path).is_file():
+                with self.subTest(path=path):
+                    script = (ROOT / path).read_text(encoding="utf-8")
+                    self.assertFalse(requests_retired_extractor(script), path)
+
+    def test_gradle_extractor_check_ignores_comments_and_unrelated_aliases(self):
+        dependency = 'implementation("com.github.MetrolistGroup:MetrolistExtractor:f0a00f5")'
+        self.assertFalse(requests_retired_extractor(f"// {dependency}\n/* {dependency} */"))
+        self.assertFalse(requests_retired_extractor("implementation(libs.extractor.media3)"))
+        self.assertTrue(requests_retired_extractor(f'val url = "https://jitpack.io"; {dependency}'))
 
     def test_codeql_maps_each_language_to_its_own_category(self):
         for root in [ROOT, *(ROOT / "modules" / name for name in MODULES)]:

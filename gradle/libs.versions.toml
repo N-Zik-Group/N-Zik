@@ -52,7 +52,6 @@ media3 = "1.11.1"
 ffmpegkit = "6.0.1"
 ktor = "3.6.3"
 zxingAndroidEmbedded = "4.3.0"
-brotli = "0.1.2"
 palette = "1.1.0"
 desugaring = "2.1.5"
 appcompat = "1.8.0"
@@ -90,7 +89,6 @@ work = "2.12.0"
 carapp = "1.4.0"
 innertubex = "v0.14.0"
 bouncyCastle = "1.87"
-wire = "7.2.2"
 
 [libraries]
 # Constraints for build tools, separate from Android runtime dependencies.
@@ -104,12 +102,6 @@ tooling-jdom = { module = "org.jdom:jdom2", version = "2.0.6.1" }
 commons-lang3 = { module = "org.apache.commons:commons-lang3", version = "3.22.0" }
 
 guava-android = { module = "com.google.guava:guava", version = "33.8.0-android" }
-jsoup = { module = "org.jsoup:jsoup", version = "1.24.1" }
-rhino = { module = "org.mozilla:rhino", version = "1.9.3" }
-java-websocket = { module = "org.java-websocket:Java-WebSocket", version = "1.6.1" }
-wire-runtime = { module = "com.squareup.wire:wire-runtime", version.ref = "wire" }
-wire-jvm = { module = "com.squareup.wire:wire-runtime-jvm", version.ref = "wire" }
-android-json = { module = "org.json:json", version = "20261213" }
 maintenance-detekt = { module = "io.gitlab.arturbosch.detekt:detekt-cli", version.ref = "detektCli" }
 maintenance-ktlint = { module = "com.pinterest.ktlint:ktlint-cli", version.ref = "ktlintCli" }
 ucrop = { module = "com.github.yalantis:ucrop", version.ref = "ucrop" }
@@ -187,19 +179,16 @@ coil-mp = { module = "io.coil-kt.coil3:coil", version.ref = "coil3" }
 hypnoticcanvas = { group = "com.mikepenz.hypnoticcanvas", name = "hypnoticcanvas", version.ref = "hypnoticcanvas" }
 hypnoticcanvas-shaders = { group = "com.mikepenz.hypnoticcanvas", name = "hypnoticcanvas-shaders", version.ref = "hypnoticcanvas" }
 
-# Protobuf (Listen Together wire format - Metrolist port). Full runtime: the
-# MetrolistExtractor JitPack dep (via :oldtube) already ships protobuf-java, and
-# the full runtime is a superset of the lite one (avoids duplicate classes).
+# The full Java runtime supports the lite messages generated for Listen Together.
 protobuf-java = { module = "com.google.protobuf:protobuf-java", version.ref = "protobufVersion" }
 
-extractor = { group = "com.github.MetrolistGroup", name = "MetrolistExtractor", version = "f0a00f5" }
 innertubex = { module = "com.github.MetrolistGroup.innertubex:innertubex", version.ref = "innertubex" }
-nanojson = { group = "com.github.TeamNewPipe", name = "nanojson", version = "1d9e1aea9049fc9f85e68b43ba39fe7be1c1f751" }
 
 # Annotations
 jetbrains-annotations = { group = "org.jetbrains", name = "annotations", version.ref = "jetbrains-annotations" }
 
 # Testing
+android-json = { module = "org.json:json", version = "20261213" }
 ui-tooling-preview-android = { group = "androidx.compose.ui", name = "ui-tooling-preview-android", version.ref = "uiToolingPreviewAndroid" }
 junit5-jupiter-api = { group = "org.junit.jupiter", name = "junit-jupiter-api", version.ref = "junit5" }
 junit5-jupiter-engine = { group = "org.junit.jupiter", name = "junit-jupiter-engine", version.ref = "junit5" }
@@ -225,7 +214,6 @@ toasty = { group = "com.github.GrenderG", name = "Toasty", version.ref = "toasty
 gson = { group = "com.google.code.gson", name = "gson", version.ref = "gson" }
 snakeyaml-engine = { module = "org.snakeyaml:snakeyaml-engine", version.ref = "snakeyaml-engine" }
 mediaplayer-kmp = { group = "io.github.khubaibkhan4", name = "mediaplayer-kmp", version.ref = "mediaPlayerKMP" }
-brotli = { group = "org.brotli", name = "dec", version.ref = "brotli" }
 desugaring-nio = { group = "com.android.tools", name = "desugar_jdk_libs_nio", version.ref = "desugaring" }
 compose-shimmer = { group = "com.valentinilk.shimmer", name = "compose-shimmer", version.ref = "shimmer" }
 compose-reorderable = { module = "sh.calvin.reorderable:reorderable", version.ref = "composeReorderable" }
