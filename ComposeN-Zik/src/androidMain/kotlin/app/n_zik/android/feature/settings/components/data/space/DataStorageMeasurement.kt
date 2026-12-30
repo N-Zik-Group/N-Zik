@@ -4,7 +4,6 @@ import java.io.File
 import java.io.IOException
 import kotlin.coroutines.CoroutineContext
 import android.content.Context
-import android.os.Build
 import android.os.StatFs
 import android.os.storage.StorageManager
 import android.system.ErrnoException
@@ -36,7 +35,7 @@ import app.n_zik.android.data.profiles.preferences.resolveProfileDisplayName
 import app.n_zik.android.data.profiles.storage.ProfileDataDirNames
 import app.n_zik.android.data.profiles.storage.ProfileDataItem
 import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
-import app.n_zik.android.data.profiles.storage.profileStorageIdentity
+import app.n_zik.android.data.profiles.storage.profileStorageGeneration
 import app.n_zik.android.data.profiles.storage.resolveProfileDataDirNames
 
 /** Cache bookkeeping is measured on disk but does not by itself create a cleanup action. */
@@ -182,9 +181,7 @@ internal fun storageVolumeIdentity(device: Long, uuid: String?, primaryEmulated:
 
 private fun resolveVolume(context: Context, manager: StorageManager?, path: File, device: Long): StorageVolume {
     val storage = runCatching { manager?.getStorageVolume(path) }.getOrNull()
-    val uuid = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-        runCatching { manager?.getUuidForPath(path)?.toString() }.getOrNull()
-    } else null
+    val uuid = runCatching { manager?.getUuidForPath(path)?.toString() }.getOrNull()
     val primaryEmulated = storage?.isPrimary == true && storage.isEmulated && storage.uuid == null
     val knownInternal = path.path == "/data" || path.path.startsWith("/data/")
     return StorageVolume(
@@ -209,6 +206,27 @@ internal suspend fun measureStorage(context: Context): StorageBreakdown? = withC
     }
 }
 
+/** The scan runs outside the lock. Only publish its results for the same registered generations. */
+internal class StorageProfileSnapshot(private val context: Context, files: File) {
+    private val profileFile = files.resolve(PROFILE_NAMES_FILE_NAME)
+    val identities = DatabaseRestoreJournal.withProfileStorageMutation(context, ::readIdentities)
+
+    fun <T> ifUnchanged(action: () -> T): T? =
+        DatabaseRestoreJournal.withProfileStorageMutation(context) {
+            if (readIdentities() == identities) action() else null
+        }
+
+    private fun readIdentities(): Map<String, ProfileStorageIdentity> {
+        val registered = if (profileFile.canonicalFile == profileFile && profileFile.isFile) {
+            require(profileFile.parentFile == context.filesDir.canonicalFile) { "Unexpected profile registry location" }
+            parseProfileIds(profileFile.readText())
+        } else emptyList()
+        return (listOf(DEFAULT_PROFILE_ID) + registered).associateWith { id ->
+            ProfileStorageIdentity(id, profileStorageGeneration(context, id))
+        }
+    }
+}
+
 private class StorageSurvey(
     private val context: Context,
     private val samplingContext: CoroutineContext,
@@ -222,8 +240,8 @@ private class StorageSurvey(
     private val externalRoots = (networkRoots + context.getExternalFilesDirs(null).orEmpty().filterNotNull())
         .filter { it.isDirectory }.map { it.canonicalFile }.distinct().filterNot { it == cache }
     private val temp = System.getProperty("java.io.tmpdir")?.let { File(it).canonicalFile }
-    private val profileFile = files.resolve(PROFILE_NAMES_FILE_NAME)
-    private val identities = DatabaseRestoreJournal.withProfileStorageMutation(context, ::readIdentities)
+    private val profiles = StorageProfileSnapshot(context, files)
+    private val identities = profiles.identities
     private val paths = StoragePathIndex(context, files, cache, prefs, databases, networkRoots, temp, identities)
     private val volumes = linkedMapOf<String, StorageVolumeAccumulator>()
     private val volumeLabels = mutableMapOf<String, String>()
@@ -251,24 +269,13 @@ private class StorageSurvey(
         accountForLyrics()
         val partitions = volumes.mapValues { (_, volume) -> volume.partition() ?: return null }
         val primary = partitions.getValue(mainVolume.identity)
-        val measuredProfiles = DatabaseRestoreJournal.withProfileStorageMutation(context) {
-            if (readIdentities() == identities) measureProfiles() else null
-        } ?: return null
+        val measuredProfiles = profiles.ifUnchanged(::measureProfiles) ?: return null
         return primary.copy(
             profiles = measuredProfiles,
             otherVolumes = partitions.filterKeys { it != mainVolume.identity }.map { (identity, partition) ->
                 otherVolume(identity, partition, measuredProfiles)
             },
         )
-    }
-
-    private fun readIdentities(): Map<String, ProfileStorageIdentity> {
-        val registered = if (profileFile.canonicalFile == profileFile && profileFile.isFile) {
-            parseProfileIds(profileFile.readText())
-        } else emptyList()
-        return (listOf(DEFAULT_PROFILE_ID) + registered).mapNotNull { id ->
-            profileStorageIdentity(context, id)?.let { id to it }
-        }.toMap()
     }
 
     private fun add(bytes: MutableMap<StorageCategory, Long>, category: StorageCategory, allocated: Long) {
