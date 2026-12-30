@@ -14,7 +14,7 @@ import app.n_zik.android.R
 
 /**
  * Discord advanced options: the refresh tick interval while playing (slider in seconds,
- * 2 to 60, default 5 s). Persisted in milliseconds in the encrypted prefs — the presence
+ * 2 to 60, default 5 s). Persisted in milliseconds in the encrypted prefs - the presence
  * manager re-reads it at every refresh tick (hot apply), so a change takes effect on the
  * next tick without re-creating the manager.
  */

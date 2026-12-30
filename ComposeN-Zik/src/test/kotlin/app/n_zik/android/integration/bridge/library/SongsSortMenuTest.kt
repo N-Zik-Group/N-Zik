@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * Contract §10.3 (since 1.7.3, feature `library.live`): [SongsSortMenu] — the single source of
+ * Contract §10.3 (since 1.7.3, feature `library.live`): [SongsSortMenu] - the single source of
  * truth of the preference keys the phone's songs sort menus read, shared by the live observer
  * (its `libraryChanged` deltas). The §10.1 effective-menu read was removed in 1.11.0 (the client
  * PC stopped consuming it; the phone's own screens read their preferences directly).

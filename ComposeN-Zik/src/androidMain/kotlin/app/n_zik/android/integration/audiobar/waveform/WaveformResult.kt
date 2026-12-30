@@ -19,7 +19,7 @@ sealed class WaveformResult {
      */
     data object NotReady : WaveformResult()
 
-    /** No cached span exists at all for this media — nothing to extract from. Fatal. */
+    /** No cached span exists at all for this media - nothing to extract from. Fatal. */
     data object NoCache : WaveformResult()
 
     /** Extraction ran but failed for a reason unrelated to cache readiness. Fatal. */

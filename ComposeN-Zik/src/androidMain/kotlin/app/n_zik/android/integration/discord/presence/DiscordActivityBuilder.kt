@@ -58,7 +58,7 @@ internal data class DiscordPresenceVisuals(
  * Localized strings needed to build presence content (item 6).
  *
  * Resolved by the caller from strings.xml (settings UI: `stringResource`, service:
- * `Context.getString`) — the builder itself keeps no hardcoded user-facing text.
+ * `Context.getString`) - the builder itself keeps no hardcoded user-facing text.
  */
 data class DiscordStrings(
     /** Fixed NZik activity name (normal mode + advanced name fallback). */
@@ -71,22 +71,22 @@ data class DiscordStrings(
     val pausedLineDefault: String,
     /** Localized fallback for `{album.name}` when the album is unknown. */
     val unknownAlbum: String,
-    /** The app version name — feeds the `{app.version}` placeholder (resolved by the caller). */
+    /** The app version name - feeds the `{app.version}` placeholder (resolved by the caller). */
     val appVersion: String = "",
 )
 
 /**
  * Builds the activity content from the current media + advanced settings (item 6).
  *
- * - Normal mode: the current NZik identity, unchanged — name "N-Zik", details = title,
+ * - Normal mode: the current NZik identity, unchanged - name "N-Zik", details = title,
  *   state = artist, "Get N-Zik" / "Listen to YTMusic" buttons (identity frozen 2026-09-21,
  *   all user-facing strings localized via [DiscordStrings]).
  * - Advanced mode: name/state/details/buttons rendered from the templates with the
  *   upstream placeholder set; an empty template falls back to its default; an empty
  *   activity name falls back to the localized "N-Zik" (fork divergence: upstream falls
- *   back to the artist name — see spec Implementation Notes).
+ *   back to the artist name - see spec Implementation Notes).
  *
- * Pure object — no context, unit-testable.
+ * Pure object - no context, unit-testable.
  */
 object DiscordActivityBuilder {
 
@@ -94,7 +94,7 @@ object DiscordActivityBuilder {
     private const val URL_YOUTUBE_WATCH = "https://music.youtube.com/watch?v="
 
     /**
-     * Default templates and button URLs (placeholder tokens + URLs only — not
+     * Default templates and button URLs (placeholder tokens + URLs only - not
      * user-facing text). The template dialogs show these as the effective default
      * in the field background when the field is empty.
      */
@@ -103,11 +103,11 @@ object DiscordActivityBuilder {
     const val DEFAULT_BUTTON1_URL = URL_N_ZIK_GITHUB
     const val DEFAULT_BUTTON2_URL = "$URL_YOUTUBE_WATCH{song.id}"
 
-    /** Default logo (small image) text template — the manager resolves it live to "v<app version>" (`v${str.appVersion}`); this const is its template form for the settings UI (entry fallback + preview tooltip). */
+    /** Default logo (small image) text template - the manager resolves it live to "v<app version>" (`v${str.appVersion}`); this const is its template form for the settings UI (entry fallback + preview tooltip). */
     const val DEFAULT_LOGO_TEXT_TEMPLATE = "v{app.version}"
 
     /**
-     * Default artwork (large image) text template — the album name. Like the state/details
+     * Default artwork (large image) text template - the album name. Like the state/details
      * defaults, this const is the field's effective default when it is empty: the settings
      * entry, the dialog placeholder, the idle preview line and the artwork tooltip show it
      * as-is (the template IS the fallback when nothing plays). The real presence renders it
@@ -136,14 +136,14 @@ object DiscordActivityBuilder {
         return if (s.advancedMode) {
             DiscordPresenceContent(
                 name = renderedName(s.activityName, info, str),
-                // Disabled sections render as empty lines — the manager normalizes them
+                // Disabled sections render as empty lines - the manager normalizes them
                 // to null before the module call (the JSON field is then omitted).
                 state = if (s.showState) render(s.stateTemplate.ifEmpty { DEFAULT_STATE_TEMPLATE }, info, str) else "",
                 details = if (s.showDetails) render(s.detailsTemplate.ifEmpty { DEFAULT_DETAILS_TEMPLATE }, info, str) else "",
                 buttons = advancedButtons(s, info, str),
             )
         } else {
-            // Normal mode: the frozen NZik identity — the section toggles do not apply.
+            // Normal mode: the frozen NZik identity - the section toggles do not apply.
             DiscordPresenceContent(
                 name = str.nameFallback,
                 state = info.artist,
@@ -172,7 +172,7 @@ object DiscordActivityBuilder {
         )
     }
 
-    /** Fallback preview content for the idle state (2026-09-21 UI fix): the template variables as-is — the current customization without any rendered media — so the settings preview shows what the configured presence looks like at a glance. */
+    /** Fallback preview content for the idle state (2026-09-21 UI fix): the template variables as-is - the current customization without any rendered media - so the settings preview shows what the configured presence looks like at a glance. */
     fun buildIdlePreview(s: DiscordAdvancedSettings, str: DiscordStrings): DiscordPresenceContent {
         return DiscordPresenceContent(
             name = s.activityName.ifBlank { str.nameFallback },

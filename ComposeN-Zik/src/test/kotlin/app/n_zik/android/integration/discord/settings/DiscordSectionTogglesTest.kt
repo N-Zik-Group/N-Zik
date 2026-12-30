@@ -27,7 +27,7 @@ import app.n_zik.android.integration.discord.presence.discordTestContext
 
 /**
  * Per-section visibility toggles (advanced mode only): a disabled section must reach the
- * module as NULL — the module then omits the field from the JSON (no empty line, no asset,
+ * module as NULL - the module then omits the field from the JSON (no empty line, no asset,
  * no progress bar). Normal mode keeps the frozen NZik identity: the toggles are ignored
  * there, so every section is still sent.
  */
@@ -101,7 +101,7 @@ class DiscordSectionTogglesTest {
         val largeImages = mutableListOf<String?>()
         val smallImages = mutableListOf<String?>()
         val smallTexts = mutableListOf<String?>()
-        // `any()` and `match {}` do NOT match null in MockK — disabled sections arrive
+        // `any()` and `match {}` do NOT match null in MockK - disabled sections arrive
         // as null, so every nullable slot needs `anyNullable()` / `matchNullable {}`
         // (the matcher also captures the null into the list).
         coVerify {

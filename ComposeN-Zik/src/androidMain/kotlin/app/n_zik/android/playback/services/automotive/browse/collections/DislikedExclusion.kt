@@ -19,7 +19,7 @@ import app.n_zik.android.models.Song
  * ([app.n_zik.android.playback.utils.Shuffler]) drops, from every queue it
  * builds: disliked songs (gated by the songs [DislikeMode]), songs by
  * disliked artists (artists [DislikeMode]) and songs from disliked albums
- * (albums [DislikeMode]) — all three settings default to [DislikeMode.Enabled].
+ * (albums [DislikeMode]) - all three settings default to [DislikeMode.Enabled].
  * AA reuses the same settings and the same DB queries so its browse lists and
  * playback queues can never disagree with the phone's playback. This is the
  * single source of truth of the exclusion in Android Auto.
@@ -54,7 +54,7 @@ object DislikedExclusion {
     }
 
     /**
-     * Songs of the Disliked category — only the songs flagged as disliked
+     * Songs of the Disliked category - only the songs flagged as disliked
      * (likedAt == -1L, the exact flag written by the dislike toggle), sorted
      * with the dedicated HOME_SONGS_DISLIKED_SORT_* keys (default DateLiked).
      * Shared by the browse branch and the shuffle/selection resolvers so the

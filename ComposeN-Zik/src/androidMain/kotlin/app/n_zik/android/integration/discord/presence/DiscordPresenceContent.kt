@@ -17,7 +17,7 @@ internal suspend fun discordMediaInfo(context: Context, mediaItem: MediaItem): D
         // MediaItem.isExplicit, like the notification).
         title = if (mediaItem.isExplicit) "\uD83C\uDD74 $cleanTitle" else cleanTitle,
         artist = mediaItem.artistTextOrDb().takeIf { it.isNotBlank() } ?: context.getString(R.string.metadata_unknown_artist),
-        // Album resolved from metadata then DB (see sendPlayingPresence) — the image
+        // Album resolved from metadata then DB (see sendPlayingPresence) - the image
         // tooltips render from this info, so they stay consistent with the activity lines.
         albumName = mediaItem.albumTitleOrDb().takeIf { it.isNotBlank() && it != "null" },
         songId = mediaItem.mediaId,

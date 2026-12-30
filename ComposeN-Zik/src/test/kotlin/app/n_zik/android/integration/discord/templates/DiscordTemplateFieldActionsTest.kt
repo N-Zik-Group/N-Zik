@@ -16,7 +16,7 @@ import app.n_zik.android.design.toast.Toaster
 /** Toolbar settings dialogs' button contract for the Discord template field dialog: Reset clears the draft to the built-in default WITHOUT saving (the dialog stays open), Cancel discards the draft without saving, OK persists the draft, toasts the "preference saved" confirmation and dismisses. */
 class DiscordTemplateFieldActionsTest {
 
-    /** [mockkObject] is a spy: without a stub, the real body runs (Toaster.Type's static init needs android.graphics.Color, unavailable on the JVM) — stub the success toast like ShufflerTest does. */
+    /** [mockkObject] is a spy: without a stub, the real body runs (Toaster.Type's static init needs android.graphics.Color, unavailable on the JVM) - stub the success toast like ShufflerTest does. */
     private fun mockToaster() {
         mockkObject(Toaster)
         every { Toaster.s(any<Int>(), any()) } just Runs

@@ -28,7 +28,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import timber.log.Timber
 
-/** Issue #881 (gh-881): pins `AutoSessionCallback.onPlayerCommandRequest` (spec S3) — the override must (a) never change the outcome: every player command is delegated to the default `MediaSession.Callback` handling, which returns `RESULT_SUCCESS` (a non-SUCCESS return would make media3 drop the command), and (b) log exactly one `SEEK_SESSION` line per seek command (none for non-seek commands). */
+/** Issue #881 (gh-881): pins `AutoSessionCallback.onPlayerCommandRequest` (spec S3) - the override must (a) never change the outcome: every player command is delegated to the default `MediaSession.Callback` handling, which returns `RESULT_SUCCESS` (a non-SUCCESS return would make media3 drop the command), and (b) log exactly one `SEEK_SESSION` line per seek command (none for non-seek commands). */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = TestApplication::class)
 class AutoSessionCallbackPlayerCommandTest {

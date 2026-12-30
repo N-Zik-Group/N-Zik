@@ -36,7 +36,7 @@ class DiscordPresenceManager(
     private val refreshIntervalMs: Long? = null,
     /**
      * gh-881 (Phase 3, Fix D): the dispatcher the live player-state providers must be
-     * invoked on — ExoPlayer state is main-thread only (`verifyApplicationThread`).
+     * invoked on - ExoPlayer state is main-thread only (`verifyApplicationThread`).
      * Production = [NzikDispatchers].UI; tests inject their own.
      */
     private val playerStateDispatcher: CoroutineDispatcher = NzikDispatchers.UI
@@ -66,7 +66,7 @@ class DiscordPresenceManager(
     private var lastToken: String? = null
     private var lastMediaItem: MediaItem? = null
     // Issue #881 (gh-881), Phase 3 Fix D (review patch): written on the main thread (refresh
-    // tick / onPlaybackParametersChanged) and read from the Discord scope (IO) — make the
+    // tick / onPlaybackParametersChanged) and read from the Discord scope (IO) - make the
     // cross-thread handoff explicit.
     @Volatile
     private var lastPosition: Long = 0L
@@ -83,7 +83,7 @@ class DiscordPresenceManager(
 
     /**
      * Item 7: the idle 10-min timer closed the connection, which is terminal inside the
-     * module (closed = true). The next event must create a fresh DiscordRpcConnection —
+     * module (closed = true). The next event must create a fresh DiscordRpcConnection -
      * same pattern as the token change.
      */
     private var connectionNeedsRecreation = false
@@ -156,10 +156,10 @@ class DiscordPresenceManager(
         terminalWatchJob = discordScope.launch {
             connection.terminalCloseCode.collect { code ->
                 if (code == 4004) {
-                    Timber.tag(tag).e("Gateway closed with 4004 (invalid token) — surfacing durable error")
+                    Timber.tag(tag).e("Gateway closed with 4004 (invalid token) - surfacing durable error")
                     DiscordRpcErrorState.set(DiscordRpcError.INVALID_TOKEN)
                 } else {
-                    // connect() resets the flow to null (a fresh attempt) — the moment the
+                    // connect() resets the flow to null (a fresh attempt) - the moment the
                     // terminal error no longer applies (item 9: clear on the new attempt /
 //
                     // session established). A failed retry re-sets it on the next 4004.
@@ -169,7 +169,7 @@ class DiscordPresenceManager(
         }
     }
 
-    /** Item 9: clears the durable error when a fresh connection is created for a new token (or after the idle close) — a (re)established session is the moment the banner can safely disappear. */
+    /** Item 9: clears the durable error when a fresh connection is created for a new token (or after the idle close) - a (re)established session is the moment the banner can safely disappear. */
     private fun onConnectionRecreated() {
         DiscordRpcErrorState.clear()
     }
@@ -216,7 +216,7 @@ class DiscordPresenceManager(
         lastGetCurrentPosition = getCurrentPosition
         lastIsPlayingProvider = isPlayingProvider
 
-        // Item 8: the refresh tick keeps running even while the network is down — each
+        // Item 8: the refresh tick keeps running even while the network is down - each
         // tick re-checks isNetworkAvailable and re-arms the send on return (state is
 //
         // kept in lastMediaItem/lastPosition). It only runs while actively playing;
@@ -241,7 +241,7 @@ class DiscordPresenceManager(
             rpc = connection
             lastToken = token
             // Item 10: a new account must never inherit the previous account's uploaded
-            // asset mappings (fork addition — the cache is process-wide).
+            // asset mappings (fork addition - the cache is process-wide).
             connection.clearArtworkCache()
             watchReconnectAbandonment(connection)
             watchTerminalClose(connection)
@@ -261,7 +261,7 @@ class DiscordPresenceManager(
         // 10 min idle close).
         inactivityTimers.arm()
 
-        // Cancel any pending debounced update — a new event supersedes it.
+        // Cancel any pending debounced update - a new event supersedes it.
         debounceJob?.cancel()
 
         // Debounce: wait DEBOUNCE_DELAY_MS before actually sending the presence update.
@@ -294,10 +294,10 @@ class DiscordPresenceManager(
         val frozenTimestamp = presenceTimestamps.paused(mediaId, now, pausedPosition)
 
         val settings = getAdvancedSettings()
-        // PW-3: the pause presence is optional — when disabled, no paused update is
+        // PW-3: the pause presence is optional - when disabled, no paused update is
         // sent (the last presence stays as-is; the 60 s pause-clear timer still applies).
         if (!settings.pausePresenceEnabled) {
-            Timber.tag(tag).d("Pause presence disabled — skipping the paused update")
+            Timber.tag(tag).d("Pause presence disabled - skipping the paused update")
             return
         }
         val info = mediaInfo(mediaItem)
@@ -327,7 +327,7 @@ class DiscordPresenceManager(
      * Item 6: [content] is pre-rendered (normal identity or advanced templates); the
      * selected activity type is resolved here, the status is fixed to "online"
      * (the user-status selector was removed) and `since = 0` is carried by every
-     * presence update (Discord manages the "online since" itself — we never reset it).
+     * presence update (Discord manages the "online since" itself - we never reset it).
      */
     private suspend fun sendActivity(
         content: DiscordPresenceContent,
@@ -392,10 +392,10 @@ class DiscordPresenceManager(
 
     private fun speedOrOne(speed: Float): Float = if (speed > 0f) speed else 1f
 
-    /** Item 6: re-syncs the live presence when an advanced setting changes (upstream parity notifySettingsChanged) — the module's 500 ms limit prevents spam. */
+    /** Item 6: re-syncs the live presence when an advanced setting changes (upstream parity notifySettingsChanged) - the module's 500 ms limit prevents spam. */
     fun onAdvancedSettingsChanged() {
         if (isStopped) return
-        Timber.tag(tag).d("Advanced settings changed — re-syncing presence")
+        Timber.tag(tag).d("Advanced settings changed - re-syncing presence")
         inactivityTimers.arm()
         lastMediaItem?.let { media ->
             if (lastIsPlaying) {
@@ -420,7 +420,7 @@ class DiscordPresenceManager(
             if (lastIsPlaying && context.isNetworkAvailable) {
                 Timber.tag(tag).d("Re-sending presence after speed change (${lastPlaybackSpeed}x)")
                 // gh-881 (Phase 3, Fix D): the live position provider reads ExoPlayer state
-                // — main thread only. The caller runs on the DATA scope, so hop before reading.
+                // - main thread only. The caller runs on the DATA scope, so hop before reading.
                 discordScope.launch {
                     val position = withContext(playerStateDispatcher) { lastGetCurrentPosition?.invoke() ?: lastPosition }
                     sendPlayingPresence(media, position, lastDuration, lastPlaybackSpeed)

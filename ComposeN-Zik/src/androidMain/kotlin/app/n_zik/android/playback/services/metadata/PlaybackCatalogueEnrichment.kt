@@ -257,7 +257,7 @@ private suspend fun refreshPlaybackArtist(artistId: String, owner: ProfileStorag
                             if (existing != null) {
                                 if (artistPage.name.isNullOrBlank()) {
                                     // Advance the TTL even for channel pages without a music header.
-                                    Timber.tag(STREAM_RESOLVER_TAG).d("[Artist Cache] $artistId page empty \u2014 keeping stored name/thumbnail, lastFetch updated")
+                                    Timber.tag(STREAM_RESOLVER_TAG).d("[Artist Cache] $artistId page empty - keeping stored name/thumbnail, lastFetch updated")
                                 }
                                 val name = mergePageValue(existing.name, artistPage.name)
                                 artistTable.upsert(existing.copy(

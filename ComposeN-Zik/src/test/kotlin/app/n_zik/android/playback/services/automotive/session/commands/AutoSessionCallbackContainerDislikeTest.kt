@@ -290,7 +290,7 @@ class AutoSessionCallbackContainerDislikeTest {
             toggle(PlayerServiceModern.ALBUM)
 
             // The next browse re-queries (AutoBrowseTree drops its cache on every
-            // non-pagination browse) and no longer lists the disliked album — even
+            // non-pagination browse) and no longer lists the disliked album - even
 
             // though the toggle no longer clears the cache explicitly.
             val after = browseChildren(AutoSessionConstants.ID_ALBUMS_LIBRARY)

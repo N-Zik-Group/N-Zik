@@ -15,7 +15,7 @@ import timber.log.Timber
 /**
  * Issue #881 (gh-881), Phase 3.1: lifecycle events after which the probe waits for the
  * first Compose frame. Compose's window recomposer pauses its frame clock on ON_STOP and
- * resumes it on ON_START — if the clock stays paused after a screen-off/on cycle, the
+ * resumes it on ON_START - if the clock stays paused after a screen-off/on cycle, the
  * player UI stops recomposing (frozen bar, skip buttons seeking from a stale position)
  * while touches are still delivered, which is what the 2026-10-04 field logs show.
  */
@@ -26,7 +26,7 @@ internal fun shouldProbeFirstFrame(event: Lifecycle.Event): Boolean =
  * Issue #881 (gh-881), Phase 3.1 diagnostics: logs every activity lifecycle event and, after
  * ON_START / ON_RESUME, the delay until the next Compose frame (`UI_FRAME_RESUMED`). A
  * missing `UI_FRAME_RESUMED` after `SCREEN_ON` pins a paused frame clock. One frame request
- * per event — no per-frame loop, so no battery cost.
+ * per event - no per-frame loop, so no battery cost.
  */
 @Composable
 fun UiFrameClockDiagnostics() {

@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
 /**
- * Issue #777 — pins the mediaId contract between the Android Auto browse detail
+ * Issue #777 - pins the mediaId contract between the Android Auto browse detail
  * handlers (which emit selection ids) and [AutoSessionCallback]'s queue
  * resolution (which consumes them):
  *
@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test
  *   "PLAYLIST_SHUFFLE/{playlistId}"              playlist shuffle items
  *
  * Before the fix the detail handlers emitted the bare prefix ("artist/{songId}"),
- * which the resolver indexed at segment 2 — an IndexOutOfBoundsException swallowed
+ * which the resolver indexed at segment 2 - an IndexOutOfBoundsException swallowed
  * by runCatching, yielding an empty queue and the "Unable to perform the selection"
  * error on the head unit. The consumer-side behavior (queue + start index) is
  * pinned separately by `AutoSessionCallbackSelectionTest`.
@@ -82,7 +82,7 @@ class AutoMediaIdContractTest {
 
     @Test
     fun `parseSongSelection rejects the legacy two-segment shape that broke issue 777`() {
-        // The pre-fix handlers emitted "artist/{songId}" — the resolver used to
+        // The pre-fix handlers emitted "artist/{songId}" - the resolver used to
         // index segment 2 out of a two-segment id and throw.
         assertNull(AutoMediaIdContract.parseSongSelection("artist/song-1", "artist"))
     }

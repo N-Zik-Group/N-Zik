@@ -19,7 +19,7 @@ private const val TAG = "BridgeAudioOutput"
  *
  * - `pc` is only accepted while a WebSocket session is active ([hasActiveSession]).
  * - [fallback] ends a session on `pc`: the phone is paused through the guarded facade
- *   ([player], AD-10), then the output goes back to `phone` — `playbackChanged` then
+ *   ([player], AD-10), then the output goes back to `phone` - `playbackChanged` then
  *   `outputChanged`, so the phone never sounds again before being paused.
  */
 internal class AudioOutputController(

@@ -55,7 +55,7 @@ internal object ImageTypes {
 
 /**
  * Turns a stored thumbnail URL into the artwork answer of contract §10. A local file
- * (`content://…`, `file://…`) is read through [openLocal] — `null`, a
+ * (`content://…`, `file://…`) is read through [openLocal] - `null`, a
  * [FileNotFoundException], an oversized or unusable image all mean `404`. An `http(s)`
  * image is relayed through [httpClient] at the requested size: any upstream failure,
  * oversized or unusable image is `502`. Any other URL is `404`. Every read is bounded by

@@ -10,15 +10,15 @@ import app.n_zik.android.data.database.Database
  * to the phone's library database and every edit of its songs sort menu.
  *
  * [Database] wraps the library DAOs (songs, albums, artists, playlists, formats, playlist
- * maps, play events) so every write — the phone's own UI, the client's §10.2 writes, imports,
- * play counters — reaches [Database.libraryWriteNotifier]. Unwrapped DAOs (queue, lyrics,
+ * maps, play events) so every write - the phone's own UI, the client's §10.2 writes, imports,
+ * play counters - reaches [Database.libraryWriteNotifier]. Unwrapped DAOs (queue, lyrics,
  * search) emit nothing: the queue has its own `queueChanged` delta, the rest is not
  * library listings.
  *
  * Sort menu edits are preferences, not writes: a listener on the `preferences` SharedPreferences
  * watches their keys and emits `songs` (since 1.11.0 the client no longer receives the menu
  * itself on the wire). Since 1.12.0 (`library.recommendations`), smart-shuffle changes
- * ([SongRecommendations]) emit `songs` too — the client re-reads `GET /library/songs/recommendations`.
+ * ([SongRecommendations]) emit `songs` too - the client re-reads `GET /library/songs/recommendations`.
  */
 internal class BridgeLibraryObserver(
     context: Context,
@@ -72,7 +72,7 @@ internal class BridgeLibraryObserver(
     }
 
     companion object {
-        /** A preference key one of the phone's songs sort menus reads (a chip's order, an option's visibility) — [SongsSortMenu.sortMenuKeys], the single source of truth of those keys (the §10.1 `sortMenu` read that shared it was removed in 1.11.0). */
+        /** A preference key one of the phone's songs sort menus reads (a chip's order, an option's visibility) - [SongsSortMenu.sortMenuKeys], the single source of truth of those keys (the §10.1 `sortMenu` read that shared it was removed in 1.11.0). */
         fun isSongsSortMenuKey(key: String): Boolean = key in SongsSortMenu.sortMenuKeys
     }
 }

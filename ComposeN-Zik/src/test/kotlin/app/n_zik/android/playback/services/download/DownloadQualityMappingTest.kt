@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test
 
 /**
  * Tests [downloadQualityToInnerTubeX] and [audioQualityToInnerTubeX]: both mappings must be
- * identical — InnerTubeX only supports AUTO/HIGH/LOW, so Auto resolves to LOW on metered
+ * identical - InnerTubeX only supports AUTO/HIGH/LOW, so Auto resolves to LOW on metered
  * connections and AUTO otherwise. The resolved value tags the URL cache entries, so the two
  * mappings must stay in sync or the cache quality-match would drift apart.
  */

@@ -44,12 +44,12 @@ object VisualizerCaptureCoordinator {
 
     /**
      * A [StateFlow] of the latest [VisualizerSnapshot] for [sessionId], backed by a single
-     * capture loop shared by every collector of this exact sessionId — collecting it from two
+     * capture loop shared by every collector of this exact sessionId - collecting it from two
      * places (e.g. `SeekBarVisualizer` and `VisualizerView`, through
      * [VisualizerHelper.snapshotProvider]) never doubles the underlying native capture.
      *
      * The loop starts lazily on the first collector and stops [subscriptionTimeoutMillis] after
-     * the last one goes away ([SharingStarted.WhileSubscribed]) — no collector means no polling.
+     * the last one goes away ([SharingStarted.WhileSubscribed]) - no collector means no polling.
      *
      * Note: when the only "collector" is [currentSnapshot]'s poll-keep-alive proxy, that proxy
      * itself waits up to [subscriptionTimeoutMillis] of poll inactivity before it lets go, so

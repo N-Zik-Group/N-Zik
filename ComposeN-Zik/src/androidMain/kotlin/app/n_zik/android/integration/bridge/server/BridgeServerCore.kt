@@ -84,7 +84,7 @@ private val DeviceIdKey = AttributeKey<String>("BridgeDeviceId")
  *
  * Each session has one outgoing channel written without blocking: a message that does not
  * fit is dropped, and the client notices the gap at the next `heartbeat` (contract §7.3)
- * and asks for a snapshot — the server never re-sends.
+ * and asks for a snapshot - the server never re-sends.
  */
 internal class BridgeServerCore(
     val serverName: String,
@@ -118,7 +118,7 @@ internal class BridgeServerCore(
     /**
      * Called once each WebSocket session has ended, whatever the reason (client close, kick,
      * revocation, ping timeout, network loss, server stop), after the session is freed, unless
-     * the same device's replacement session is already active — then the active session
+     * the same device's replacement session is already active - then the active session
      * continues and no fallback runs (contract §6.2). Runs non-cancellable.
      */
     private val onSessionEnded: suspend () -> Unit = {},
@@ -149,7 +149,7 @@ internal class BridgeServerCore(
     }
 
     /**
-     * Contract §6.1–§6.2 before the WebSocket upgrade: authentication, then the session is
+     * Contract §6.1-§6.2 before the WebSocket upgrade: authentication, then the session is
      * taken atomically (`409` when another device holds it). The same device's previous
      * session is closed with `4000` here, before the new one is upgraded and gets its snapshot.
      */

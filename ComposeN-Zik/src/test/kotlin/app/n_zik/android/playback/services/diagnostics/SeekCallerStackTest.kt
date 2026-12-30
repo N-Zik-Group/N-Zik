@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** Issue #881 (gh-881): caller-stack extraction for the SEEK_CALL line (spec S1) — framework frames are dropped, the first N app frames are kept in `class.method` form, joined with ` <- `, and the result is capped. */
+/** Issue #881 (gh-881): caller-stack extraction for the SEEK_CALL line (spec S1) - framework frames are dropped, the first N app frames are kept in `class.method` form, joined with ` <- `, and the result is capped. */
 class SeekCallerStackTest {
 
     private fun frame(className: String, methodName: String) =

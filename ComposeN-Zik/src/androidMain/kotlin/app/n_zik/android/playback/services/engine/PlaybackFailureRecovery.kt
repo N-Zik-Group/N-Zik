@@ -94,14 +94,14 @@ fun Throwable?.isFatalCustomException(): Boolean {
         }
 }
 
-/** Issue #881 (gh-881): hard bound on the root-cause walk — a malformed cyclic cause chain must never spin the retry thread that calls [diagnosticExceptionSummary]. */
+/** Issue #881 (gh-881): hard bound on the root-cause walk - a malformed cyclic cause chain must never spin the retry thread that calls [diagnosticExceptionSummary]. */
 private const val DIAGNOSTIC_CAUSE_HOP_LIMIT = 16
 
-/** Issue #881 (gh-881): `scheme://…` blobs embedded in exception messages (stream URLs, hosts) — scrubbed so the exported log file, which is shared publicly, never carries the stream URL (spec S3 / M4 confidentiality rule). */
+/** Issue #881 (gh-881): `scheme://…` blobs embedded in exception messages (stream URLs, hosts) - scrubbed so the exported log file, which is shared publicly, never carries the stream URL (spec S3 / M4 confidentiality rule). */
 private val DIAGNOSTIC_URL_PATTERN = Regex("""(?i)(?:https?|ftp)://\S+""")
 
 /**
- * Issue #881 (gh-881): `ClassName: message` of the ROOT cause of a load failure —
+ * Issue #881 (gh-881): `ClassName: message` of the ROOT cause of a load failure -
  * class + truncated message only. Lifted so the scrubbing and the bounded cause walk are
  * unit-testable without the service (review gh-881).
  */
@@ -123,10 +123,10 @@ internal fun diagnosticExceptionSummary(exception: Throwable): String {
 
 /**
  * S5 (Phase 1 download fix, 2026-10-21): true when [error]'s cause chain contains a DNS
- * failure — [UnknownHostException] or [UnresolvedAddressException] — at ANY depth.
+ * failure - [UnknownHostException] or [UnresolvedAddressException] - at ANY depth.
  *
  * Offline playback of a downloaded track still resolves the stream URL, and an expired
- * local URL forces a network fetch that dies at DNS — ExoPlayer wraps that loader
+ * local URL forces a network fetch that dies at DNS - ExoPlayer wraps that loader
  * failure several levels deep (the real offline log shows
  * `UnexpectedLoaderException -> PlaybackException -> UnknownHostException`), so the
  * previous depth-1/2 check in `onPlayerError` missed the offline case and fell into the
@@ -148,7 +148,7 @@ internal fun isDnsFailure(error: Throwable): Boolean {
     return false
 }
 
-/** S5 (offline gate, 2026-10-22): true when the chain carries the offline fast-fail marker [StreamResolutionOfflineException] at any depth — the marker plugs the stale-monitor hole. */
+/** S5 (offline gate, 2026-10-22): true when the chain carries the offline fast-fail marker [StreamResolutionOfflineException] at any depth - the marker plugs the stale-monitor hole. */
 internal fun isStreamResolutionOffline(error: Throwable): Boolean {
     var current: Throwable? = error
     var hops = 0
@@ -160,7 +160,7 @@ internal fun isStreamResolutionOffline(error: Throwable): Boolean {
     return false
 }
 
-/** A3 (offline audit, 2026-10-22): true when the chain carries any [IOException] at any depth (only the [StreamResolutionOfflineException] marker is excluded) — deliberately broader than a DNS-only check, socket failures qualify too; the paired fresh network check decides. */
+/** A3 (offline audit, 2026-10-22): true when the chain carries any [IOException] at any depth (only the [StreamResolutionOfflineException] marker is excluded) - deliberately broader than a DNS-only check, socket failures qualify too; the paired fresh network check decides. */
 internal fun isRawConnectionFailure(error: Throwable): Boolean {
     var current: Throwable? = error
     var hops = 0
@@ -174,7 +174,7 @@ internal fun isRawConnectionFailure(error: Throwable): Boolean {
 
 /**
  * S7 (offline gate, 2026-10-21/22): true when a playback error should wait for the network
- * instead of the retry path — monitor offline, nested connection error/timeout, a DNS
+ * instead of the retry path - monitor offline, nested connection error/timeout, a DNS
  * failure anywhere in the chain, or the offline fast-fail marker. Pure: unit-testable.
  */
 internal fun shouldWaitForNetwork(error: PlaybackException, networkAvailable: Boolean): Boolean {
@@ -190,20 +190,20 @@ internal fun shouldWaitForNetwork(error: PlaybackException, networkAvailable: Bo
 
 /**
  * S5 (offline gate at the load level, 2026-10-22): true when a load error cannot succeed
- * offline — monitor offline, a DNS failure in the chain, or the exception IS the fast-fail
+ * offline - monitor offline, a DNS failure in the chain, or the exception IS the fast-fail
  * marker (unconditional against a stale monitor). Pure: unit-testable.
  */
 internal fun isOfflineLoadFailure(exception: IOException, networkAvailable: Boolean): Boolean =
     !networkAvailable || isDnsFailure(exception) || exception is StreamResolutionOfflineException
 
 /**
- * S2 (Phase 1 download fix, 2026-10-21): the pre-playback self-heal — when
+ * S2 (Phase 1 download fix, 2026-10-21): the pre-playback self-heal - when
  * [isStaleDownloadEntry] finds the files gone, the stale index entry is removed,
  * the re-download toast is shown and the healed track is persisted for the
- * Maintenance sheet (guarded — a failed write never breaks the transition). The
+ * Maintenance sheet (guarded - a failed write never breaks the transition). The
  * transition still proceeds after the call: online the track streams, and offline
  * the S5 gate turns the guaranteed failure into a clean "no internet" toast instead
- * of the old retry storm. One synchronized index read + one file stat per span —
+ * of the old retry storm. One synchronized index read + one file stat per span -
  * cheap enough for the transition callback thread.
  *
  * @return true when the entry was stale and the self-heal ran.
@@ -218,7 +218,7 @@ internal fun selfHealStaleDownloadEntry(context: Context, item: MediaItem, downl
         duration = Toast.LENGTH_LONG
     )
     // Log the self-heal so the Maintenance sheet can show the healed track;
-    // guarded — a failed write never breaks the transition
+    // guarded - a failed write never breaks the transition
     runCatching {
         MaintenanceStateStore.saveDownloadSelfHeal(
             context,
@@ -234,7 +234,7 @@ internal fun selfHealStaleDownloadEntry(context: Context, item: MediaItem, downl
 
 /**
  * S2 (Phase 1 download fix, 2026-10-21): true when the download index claims the
- * track is downloaded but its span files are gone (OS/OEM wipe) — the stale-entry
+ * track is downloaded but its span files are gone (OS/OEM wipe) - the stale-entry
  * case that the pre-playback self-heal in [selfHealStaleDownloadEntry] removes.
  *
  * Pure so the compound decision is unit-testable without a running

@@ -66,18 +66,18 @@ val discordAdvancedSettingKeys: Set<String> = setOf(
     discordAdvancedRefreshIntervalMsKey,
 )
 
-/** User status carried by every presence update: fixed to "online" (PW-2 — the user-status selector was removed; Discord manages idle itself, `since = 0` is always carried so the "online since" timestamp is never reset by us). */
+/** User status carried by every presence update: fixed to "online" (PW-2 - the user-status selector was removed; Discord manages idle itself, `since = 0` is always carried so the "online since" timestamp is never reset by us). */
 const val DISCORD_STATUS_ONLINE = "online"
 
 /**
  * Snapshot of the advanced Discord presence settings (item 6), read from the encrypted
- * prefs on demand (the fork prefs are EncryptedSharedPreferences — there is no Flow to
+ * prefs on demand (the fork prefs are EncryptedSharedPreferences - there is no Flow to
  * collect; the service's prefs listener triggers the re-sync instead).
  *
  * [activityType] is the module `ActivityType` code: 0=playing, 2=listening (default),
  * 3=watching, 5=competing.
  *
- * The `show*` flags control individual presence sections (advanced mode only — normal
+ * The `show*` flags control individual presence sections (advanced mode only - normal
  * mode keeps its frozen identity): the state line, the details line, the album artwork
  * (large image), the app logo (small image + version text) and the progress bar
  * (timestamps). All default to `true` (the sections are shown = current behavior).
@@ -107,7 +107,7 @@ data class DiscordAdvancedSettings(
     val smallImageTextTemplate: String,
     /**
      * Auto-clear of the stale presence 60 s after a pause (only reachable with the pause
-     * presence disabled — with it enabled the paused presence is the active state and
+     * presence disabled - with it enabled the paused presence is the active state and
      * stays). Default on = current behavior.
      */
     val pauseClearEnabled: Boolean,
@@ -117,10 +117,10 @@ data class DiscordAdvancedSettings(
     val refreshIntervalMs: Long,
 ) {
     companion object {
-        /** Hard lower bound of the refresh interval (ms) — enforced on read, never below it. */
+        /** Hard lower bound of the refresh interval (ms) - enforced on read, never below it. */
         const val MIN_REFRESH_INTERVAL_MS = 2000L
 
-        /** Hard upper bound of the refresh interval (ms) — the UI slider maximum. */
+        /** Hard upper bound of the refresh interval (ms) - the UI slider maximum. */
         const val MAX_REFRESH_INTERVAL_MS = 60_000L
 
         /** Defaults: mode off, listening, pause presence on, empty templates, both buttons on, every presence section shown, 5 s refresh tick. */
@@ -175,7 +175,7 @@ data class DiscordAdvancedSettings(
             pauseClearEnabled = prefs.getBoolean(discordAdvancedPauseClearEnabledKey, true),
             idleCloseEnabled = prefs.getBoolean(discordAdvancedIdleCloseEnabledKey, true),
             // Hard guard on read: a corrupted stored value is clamped to the [MIN, MAX]
-            // bounds (never below 2 s, never above 60 s) — no crash, default behavior.
+            // bounds (never below 2 s, never above 60 s) - no crash, default behavior.
             refreshIntervalMs = prefs.getInt(discordAdvancedRefreshIntervalMsKey, 5000).toLong()
                 .coerceIn(MIN_REFRESH_INTERVAL_MS, MAX_REFRESH_INTERVAL_MS),
         )

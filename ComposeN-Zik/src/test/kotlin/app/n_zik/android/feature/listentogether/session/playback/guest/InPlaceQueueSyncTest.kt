@@ -91,7 +91,7 @@ class InPlaceQueueSyncTest {
     fun `head trims immediately only when the target is already the current item`() {
         assertTrue(canTrimHeadImmediately(targetIndex = 0, currentMediaItemIndex = 0))
         assertTrue(canTrimHeadImmediately(targetIndex = 2, currentMediaItemIndex = 2))
-        // Transition in flight: the head includes the item that was playing — must be deferred.
+        // Transition in flight: the head includes the item that was playing - must be deferred.
         assertFalse(canTrimHeadImmediately(targetIndex = 1, currentMediaItemIndex = 0))
         // Player idle (no current item): defer; the fallback path settles the trim.
         assertFalse(canTrimHeadImmediately(targetIndex = 0, currentMediaItemIndex = -1))

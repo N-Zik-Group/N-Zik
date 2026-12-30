@@ -9,7 +9,7 @@ import kotlinx.serialization.Serializable
 /**
  * `GET /api/v1/ui/settings` (contract §10.5, since 1.10.0, feature `ui.settings`): the phone's
  * Top N of its Top tab. Since 1.11.0 the payload carries only this setting (the 19 appearance
- * settings the client PC stopped consuming are no longer served — the phone's own screens read
+ * settings the client PC stopped consuming are no longer served - the phone's own screens read
  * their preferences directly).
  */
 @Serializable

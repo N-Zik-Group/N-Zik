@@ -4,8 +4,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 /**
- * Item 6: the upstream placeholder set — `{song.name}`, `{song.id}`, `{artist.name}`,
- * `{album.name}` — is the only template surface. Pure function, no resources involved.
+ * Item 6: the upstream placeholder set - `{song.name}`, `{song.id}`, `{artist.name}`,
+ * `{album.name}` - is the only template surface. Pure function, no resources involved.
  */
 class DiscordTemplateRendererTest {
 

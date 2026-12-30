@@ -23,7 +23,7 @@ import app.n_zik.android.bridge.state.TrackChangedMessage
  * under one lock, so a heartbeat never overtakes the delta it reports; [Sink]s must not block.
  *
  * Since 1.4/1.5: [PlayerSample.isBuffering] and [PlayerSample.durationMs] travel with
- * `trackChanged`, and a change of either alone emits a `playbackChanged` — a play after a
+ * `trackChanged`, and a change of either alone emits a `playbackChanged` - a play after a
  * pause enters buffering while `isPlaying` is still `false`, and a loaded track goes from
  * `C.TIME_UNSET` to its duration (the phone's bar switching to the seek bar).
  */
@@ -117,7 +117,7 @@ internal class BridgeStateHub(private val clock: () -> Long = System::currentTim
     /**
      * Records a library change (contract §10.3, since 1.7.3, feature `library.live`) and
      * publishes its `libraryChanged` delta at `revision + 1`, under the same lock as the player
-     * deltas. Every call emits — even the same `kind` twice: the client coalesces (§10.3).
+     * deltas. Every call emits - even the same `kind` twice: the client coalesces (§10.3).
      *
      * @param kind the changed entity: `"songs"`, `"albums"`, `"artists"` or `"playlists"`
      * @return the delta published

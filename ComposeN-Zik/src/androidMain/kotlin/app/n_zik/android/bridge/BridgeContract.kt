@@ -15,7 +15,7 @@ internal object BridgeContract {
     const val CONTRACT_VERSION = "1.12.0"
     const val API_PREFIX = "/api/v1"
 
-    /** Port 42420, then 42421–42429, then an OS-assigned ephemeral port (contract §11.1). */
+    /** Port 42420, then 42421-42429, then an OS-assigned ephemeral port (contract §11.1). */
     val DEFAULT_PORT_CANDIDATES: List<Int> = (42420..42429).toList() + 0
 
     /** Close code sent right after the `serverStopped` frame (contract §6.4). */

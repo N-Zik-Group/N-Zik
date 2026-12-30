@@ -118,7 +118,7 @@ class QuickPicksBrowseHandlerTest {
 
     }
 
-    /** `relatedPage` returns a nullable `Result<RelatedPage?>`, and MockK 1.14.11's suspend-mocking support unwraps a `returns` value that is itself a `kotlin.Result` one level for such functions — so the intended `Result.success(page)` is wrapped in one extra `Result.success(...)` layer (same trick as VideoArtistFallbackWriteTest.relatedPageResult). */
+    /** `relatedPage` returns a nullable `Result<RelatedPage?>`, and MockK 1.14.11's suspend-mocking support unwraps a `returns` value that is itself a `kotlin.Result` one level for such functions - so the intended `Result.success(page)` is wrapped in one extra `Result.success(...)` layer (same trick as VideoArtistFallbackWriteTest.relatedPageResult). */
     @Suppress("UNCHECKED_CAST")
 
     private fun relatedPageResult(value: Result<Innertube.RelatedPage?>): Result<Innertube.RelatedPage?>? =
@@ -318,7 +318,7 @@ class QuickPicksBrowseHandlerTest {
 
         val ids = fetchIds()
 
-        // The casual songs appear — proving the from=0/limit=100 query was used, not
+        // The casual songs appear - proving the from=0/limit=100 query was used, not
 
         // the all-time window (which returns nothing).
 

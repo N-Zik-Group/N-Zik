@@ -124,7 +124,7 @@ class NZikRadioPreferencesTest {
 
     @Test
     fun `autoFillQueue while guest locked skips the fetch and injection (QUIET_GUEST)`() {
-        // The silent guard returns before any Innertube fetch / queue injection — in a room the
+        // The silent guard returns before any Innertube fetch / queue injection - in a room the
         // host owns the queue, and the auto-fill would only be no-op'd by the central guard
 
         // (a toast + a wasted fetch on every host-side track transition).
@@ -147,7 +147,7 @@ class NZikRadioPreferencesTest {
     @Test
     fun `showReminderIfNeeded while guest locked performs no auto-correction (QUIET_GUEST)`() {
         // Discover ON + AutoFill OFF is the auto-correction case (it would flip the host-owned
-        // Discover setting off) — a locked guest must get no state change and no toast at all.
+        // Discover setting off) - a locked guest must get no state change and no toast at all.
         setupState(autoFillEnabled = false, discoverEnabled = true)
         listenTogetherGuestLock.value = true
 

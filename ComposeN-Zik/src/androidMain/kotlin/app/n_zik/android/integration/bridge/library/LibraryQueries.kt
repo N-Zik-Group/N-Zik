@@ -235,7 +235,7 @@ internal object LibraryQueries {
     fun <T> paginate(items: List<T>, page: PageRequest): Page<T> =
         paginate(items, page, items.size)
 
-    /** Contract §1 (since 1.7.2): [total] given apart from the [items] size — the phone's counters keep their pre-search total while the `text` filter narrows the page. */
+    /** Contract §1 (since 1.7.2): [total] given apart from the [items] size - the phone's counters keep their pre-search total while the `text` filter narrows the page. */
     fun <T> paginate(items: List<T>, page: PageRequest, total: Int): Page<T> {
         val from = page.offset.coerceAtMost(items.size)
         val to = (from.toLong() + page.limit).coerceAtMost(items.size.toLong()).toInt()

@@ -9,7 +9,7 @@ import androidx.media3.exoplayer.LoadControl
  * The media3 default is 0 (`DefaultLoadControl.DEFAULT_BACK_BUFFER_DURATION_MS`): a backward
  * seek always falls outside the buffered window, so `ProgressiveMediaPeriod.seekToUs` cannot
  * resolve it in-buffer and cancels the current load to re-open the full data-source chain
- * (field cost: 80–760 ms of BUFFERING per seek, progress bar stuck on the old position until
+ * (field cost: 80-760 ms of BUFFERING per seek, progress bar stuck on the old position until
  * the seek commits).
  *
  * 35 s covers the app's rewind increments (DurationIndicator ±5/±10/±30 s,
@@ -19,14 +19,14 @@ import androidx.media3.exoplayer.LoadControl
 internal const val SEEK_BACK_BUFFER_MS: Int = 35_000
 
 /**
- * Issue #881 (gh-881), Phase 3: post-REBUFFER settle target (ms) — the media3 default is
+ * Issue #881 (gh-881), Phase 3: post-REBUFFER settle target (ms) - the media3 default is
  * 2000. A rebuffer is a buffer depletion (network hiccup), NOT a user seek: after one, the
  * player only resumes once 2 s of media is buffered again. The app's tracks are served from
  * its disk caches (streaming LRU / downloads), where that refill is a few milliseconds of
  * wall time, so the 2 s target delayed the resume for no reason. 1000 ms resumes playback
  * faster after a depletion with a marginal stutter risk on slow networks.
  *
- * Note: the seek-commit target is a DIFFERENT knob — `bufferForPlaybackMs` (media3 default
+ * Note: the seek-commit target is a DIFFERENT knob - `bufferForPlaybackMs` (media3 default
  * 1000 ms, left unchanged here); the dominant per-seek cost is the data-source re-open
  * pipeline (Fix C back buffer makes in-window seeks skip it entirely).
  */
@@ -41,7 +41,7 @@ internal const val REBUFFER_SETTLE_TARGET_MS: Int = 1000
  * [REBUFFER_SETTLE_TARGET_MS] lowers the post-rebuffer settle target (see its KDoc).
  * `setBufferDurationsMs` sets BOTH the streaming and local-playback variants
  * (`onlyGenericConfigurationMethodsCalled`); every other value is passed back as the media3
- * default, so nothing else changes — in particular the forward in-buffer window (50 s) and
+ * default, so nothing else changes - in particular the forward in-buffer window (50 s) and
  * the seek-commit target (1 s).
  */
 internal fun createSeekFriendlyLoadControl(): LoadControl =

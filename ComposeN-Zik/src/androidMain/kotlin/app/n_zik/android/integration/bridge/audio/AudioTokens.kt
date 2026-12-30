@@ -32,7 +32,7 @@ internal sealed interface AudioTokenCheck {
 }
 
 /**
- * Ephemeral audio tokens of contract §8.1–§8.2, signed with HMAC-SHA256 under a [key] drawn
+ * Ephemeral audio tokens of contract §8.1-§8.2, signed with HMAC-SHA256 under a [key] drawn
  * once per server run: a token forged before a restart is `AUDIO_URL_INVALID` afterwards.
  *
  * Form: `<deviceId>.<generation>.<quality>.<expiresAtMs>.<mac>`, URL-safe, well under 512

@@ -130,7 +130,7 @@ fun NextVisualizer(sceneBackground: Color = Color.Transparent, onCover: Boolean?
 
             val binder = LocalPlayerServiceBinder.current
             val visualizerView = remember { VisualizerView(context) }
-            // Capture seam (issue #606) is wired once in MainApplication.onCreate() — guaranteed
+            // Capture seam (issue #606) is wired once in MainApplication.onCreate() - guaranteed
             // to run before this or any other visualizer composable (e.g. SeekBarVisualizer).
             val helper = remember(binder?.player?.audioSessionId) {
                 VisualizerHelper(binder?.player?.audioSessionId ?: 0)

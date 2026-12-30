@@ -20,7 +20,7 @@ import org.junit.Test
 
 /**
  * Contract for the Listen Together MediaItem marker (2026-09-26, user-reported: the host
- * app Metrolist carries its own — sometimes misaligned — metadata, e.g. a literal "Titre"
+ * app Metrolist carries its own - sometimes misaligned - metadata, e.g. a literal "Titre"
  * byline or the title as album, which polluted the N-Zik library with garbage
  * Artist/Album rows). Items built for LT sessions must be recognized so the playback
  * pipeline skips every library write for them; regular items must not be.
@@ -79,7 +79,7 @@ class ListenTogetherItemMarkerTest {
     // the Listen Together marker from the ExoPlayer IO thread, where the player must not
 
     // be touched ("Player is accessed on the wrong thread"). isListenTogetherVideo is
-    // therefore backed by a main-thread-maintained cache — this is the cached value it
+    // therefore backed by a main-thread-maintained cache - this is the cached value it
 
     // computes for the current item.
 

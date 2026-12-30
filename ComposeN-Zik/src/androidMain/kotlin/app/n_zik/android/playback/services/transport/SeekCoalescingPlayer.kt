@@ -18,9 +18,9 @@ import timber.log.Timber
  * still recovering from the previous one.
  *
  * Every `seekTo` on the progressive streams used by this app re-opens the whole data-source
- * chain (one full `DataSource.open()` + buffer refill per seek — 80 ms to several seconds on
+ * chain (one full `DataSource.open()` + buffer refill per seek - 80 ms to several seconds on
  * field devices). A seek issued before the refill finishes invalidates it and the cycle
- * restarts from zero: the progress bar never resumes — the perceived "frozen bar / seek
+ * restarts from zero: the progress bar never resumes - the perceived "frozen bar / seek
  * loop" of gh-881 (field logs 2026-10-03: 50+34 seeks, each triggering a re-open, while the
  * player never left BUFFERING).
  *
@@ -60,7 +60,7 @@ internal class SeekCoalescingPlayer(
     /** Safety-net job applying [pendingSeekMs] if the player never reaches `READY`. */
     private var settleJob: Job? = null
 
-    /** State observer registered directly on [upstream] in `init` — bypassing this facade's own (delegated) `addListener` so the coalescer's events are not routed through the listener list exposed to the guard/UI. (media3 1.10.1: the player calls the deprecated single-arg [Player.Listener.onPlaybackStateChanged] — the form every other listener in this app already uses — and [Player.Listener.onMediaItemTransition] on every current-item change.) */
+    /** State observer registered directly on [upstream] in `init` - bypassing this facade's own (delegated) `addListener` so the coalescer's events are not routed through the listener list exposed to the guard/UI. (media3 1.10.1: the player calls the deprecated single-arg [Player.Listener.onPlaybackStateChanged] - the form every other listener in this app already uses - and [Player.Listener.onMediaItemTransition] on every current-item change.) */
     private val stateObserver = object : Player.Listener {
         override fun onPlaybackStateChanged(playbackState: Int) {
             when (playbackState) {
@@ -70,7 +70,7 @@ internal class SeekCoalescingPlayer(
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-            // A pending absolute position belongs to the previous item — drop it.
+            // A pending absolute position belongs to the previous item - drop it.
             clearAll()
         }
     }
@@ -86,7 +86,7 @@ internal class SeekCoalescingPlayer(
         // pending-write happen inside ONE lock section. If the player settles (READY →
 //
         // in-flight cleared) between a separate check and act, the seek must apply
-        // immediately — the old check-then-act could silently delay it by a full window.
+        // immediately - the old check-then-act could silently delay it by a full window.
         var coalesced = false
         var inFlightForMs = 0L
         synchronized(stateLock) {
@@ -191,7 +191,7 @@ internal class SeekCoalescingPlayer(
         if (needsJob) armSettleJob()
     }
 
-    /** Safety net: still `BUFFERING` after the window (or the `READY` event was missed) — apply the latest pending target so the user's last seek is never lost. */
+    /** Safety net: still `BUFFERING` after the window (or the `READY` event was missed) - apply the latest pending target so the user's last seek is never lost. */
     private fun onSettleTimeout() {
         val pending = synchronized(stateLock) {
             pendingSeekMs?.also {
@@ -206,7 +206,7 @@ internal class SeekCoalescingPlayer(
         }
     }
 
-    /** The player reached `READY`: the seek settled — apply the latest coalesced target now, or clear the in-flight state. */
+    /** The player reached `READY`: the seek settled - apply the latest coalesced target now, or clear the in-flight state. */
     private fun onPlayerSettled() {
         val pending = synchronized(stateLock) {
             pendingSeekMs?.also { pendingSeekMs = null }
@@ -223,10 +223,10 @@ internal class SeekCoalescingPlayer(
     }
 
     /**
-     * Issue #881 (Phase 3, Fix B, review patch): stops coalescing WITHOUT releasing [upstream] —
+     * Issue #881 (Phase 3, Fix B, review patch): stops coalescing WITHOUT releasing [upstream] -
      * used when the owning player is handed to a freshly built facade (the crossfade swap).
      * Drops any pending target and the safety job, and unregisters the state observer, so the
-     * orphaned wrapper can no longer seek — or watch — the player it used to wrap (it is
+     * orphaned wrapper can no longer seek - or watch - the player it used to wrap (it is
      * released later by `cleanupCrossfade()`, which bypasses the wrapper chain entirely).
      */
     fun detach() {
@@ -245,7 +245,7 @@ internal class SeekCoalescingPlayer(
     }
 
     companion object {
-        /** Field measurements (gh-881 logs 2026-10-03): per-seek settle 80–760 ms, user burst intervals 300–500 ms — a 1 s window covers an entire burst while a single seek is still applied with zero added latency. */
+        /** Field measurements (gh-881 logs 2026-10-03): per-seek settle 80-760 ms, user burst intervals 300-500 ms - a 1 s window covers an entire burst while a single seek is still applied with zero added latency. */
         const val DEFAULT_COALESCE_WINDOW_MS = 1000L
     }
 }

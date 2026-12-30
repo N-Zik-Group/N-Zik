@@ -32,7 +32,7 @@ import app.n_zik.android.integration.discord.presence.DiscordPresenceManager
 import app.n_zik.android.discordrpc.connection.DiscordRpcConnection
 
 /**
- * Item 9: the durable Discord RPC error state — the gateway's terminal close code (4004 =
+ * Item 9: the durable Discord RPC error state - the gateway's terminal close code (4004 =
  * invalid token) and the exhausted reconnection budget are surfaced through
  * [DiscordRpcErrorState] for the settings banner, and a fresh session (new token / re-created
  * connection) clears it. The state is process-wide, so it is reset after every test.
@@ -179,7 +179,7 @@ class DiscordRpcErrorStateTest {
             assertEquals(DiscordRpcError.INVALID_TOKEN, DiscordRpcErrorState.error.value)
 
             // The user re-authenticates: the next event re-creates the connection and clears the
-            // durable error (the fresh connection's flow starts null — the module resets it in connect()).
+            // durable error (the fresh connection's flow starts null - the module resets it in connect()).
             token = "token-2"
             currentConnection = second
             manager.onPlayingStateChanged(

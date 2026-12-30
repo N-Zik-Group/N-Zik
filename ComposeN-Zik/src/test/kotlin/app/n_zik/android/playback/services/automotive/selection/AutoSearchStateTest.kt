@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** Issue #777 — pins the per-playlist scoping of [AutoSearchState.playlistSongsById]: the songs of an opened online playlist must stay addressable by their own playlist id, must not displace other playlists' songs, and must be cleared with the rest of the search state. */
+/** Issue #777 - pins the per-playlist scoping of [AutoSearchState.playlistSongsById]: the songs of an opened online playlist must stay addressable by their own playlist id, must not displace other playlists' songs, and must be cleared with the rest of the search state. */
 class AutoSearchStateTest {
 
     @AfterEach

@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test
 
 /**
  * Issue #881 (gh-881): pins the seek player-command → journal-name mapping (spec S3). media3
- * 1.10.1 has NINE distinct seek command ids (values 4–12, verified on the AAR via
+ * 1.10.1 has NINE distinct seek command ids (values 4-12, verified on the AAR via
  * `javap -constants`); the four deprecated `_WINDOW` aliases are the same ints, so they are
  * covered automatically by both [SEEK_PLAYER_COMMANDS] and [seekCommandName].
  */
@@ -29,7 +29,7 @@ class SeekCommandNameTest {
     @Test
     fun `the deprecated window aliases map through their shared value`() {
         // javap -constants: IN_CURRENT_WINDOW = 5, TO_PREVIOUS_WINDOW = 6,
-        // TO_NEXT_WINDOW = 8, TO_WINDOW = 10 — the same ids as the non-deprecated constants.
+        // TO_NEXT_WINDOW = 8, TO_WINDOW = 10 - the same ids as the non-deprecated constants.
         assertEquals("SEEK_TO", seekCommandName(5))
         assertEquals("SEEK_PREVIOUS_MEDIA_ITEM", seekCommandName(6))
         assertEquals("SEEK_NEXT_MEDIA_ITEM", seekCommandName(8))

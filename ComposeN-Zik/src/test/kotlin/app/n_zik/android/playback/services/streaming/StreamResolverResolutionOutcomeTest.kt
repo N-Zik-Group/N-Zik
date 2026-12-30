@@ -6,7 +6,7 @@ import org.junit.Test
 
 /**
  * The lifted RESOLUTION line level decision (issue #881, spec S4): warn strictly above
- * [RESOLUTION_SLOW_THRESHOLD_MS], debug otherwise — the slow resolution after the screen
+ * [RESOLUTION_SLOW_THRESHOLD_MS], debug otherwise - the slow resolution after the screen
  * off→on cycle is the prime suspect and must stand out in the exported log. Plain JVM: the
  * threshold decision carries no Android pieces.
  */

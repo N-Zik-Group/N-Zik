@@ -20,9 +20,9 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /**
- * Contract §10.3 (since 1.7.3, feature `library.live`): what the [BridgeLibraryObserver] pushes —
+ * Contract §10.3 (since 1.7.3, feature `library.live`): what the [BridgeLibraryObserver] pushes -
  * a `libraryChanged` per library write (through [Database.libraryWriteNotifier]) and per songs
- * sort-menu preference edit — and what it never pushes.
+ * sort-menu preference edit - and what it never pushes.
  * JUnit 4 + [RobolectricTestRunner] through the junit-vintage-engine, with the plain [Application].
  */
 @RunWith(RobolectricTestRunner::class)

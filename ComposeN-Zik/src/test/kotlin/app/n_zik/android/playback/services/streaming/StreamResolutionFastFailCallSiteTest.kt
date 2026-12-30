@@ -20,10 +20,10 @@ import org.junit.jupiter.api.Test
 
 /**
  * S5 (offline gate, 2026-10-22): call-site pin for the offline fast-fail in
- * [resolvePlaybackStream] — while offline, a network-only stream id (11 chars) throws
+ * [resolvePlaybackStream] - while offline, a network-only stream id (11 chars) throws
  * [StreamResolutionOfflineException] BEFORE the first Innertube call. The pure predicate
  * is pinned in its own tests; this pins the wiring at the call site (appContext +
- * NetworkQualityHelper, no device context — appContext is stubbed).
+ * NetworkQualityHelper, no device context - appContext is stubbed).
  */
 class StreamResolutionFastFailCallSiteTest {
 

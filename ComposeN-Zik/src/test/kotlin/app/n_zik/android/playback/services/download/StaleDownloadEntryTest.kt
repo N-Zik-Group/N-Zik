@@ -24,7 +24,7 @@ import java.io.File
 
 /**
  * S2 (Phase 1 download fix, 2026-10-21): the stale-entry predicate
- * [isStaleDownloadEntry] — true only when the download index claims the track is
+ * [isStaleDownloadEntry] - true only when the download index claims the track is
  * downloaded AND its span files are gone (the OS/OEM wipe case the pre-playback
  * self-heal in `PlayerServiceModern.onMediaItemTransition` acts on).
  *
@@ -96,7 +96,7 @@ class StaleDownloadEntryTest {
     fun `an entry absent from the download index is not stale`() {
         setupCacheWithSpan("na47wMFfQCo")
         MyDownloadHelper.downloadCache = cache
-        // Nothing is marked downloaded — the first conjunct of the predicate is false,
+        // Nothing is marked downloaded - the first conjunct of the predicate is false,
         // so the entry cannot be stale whatever the files on disk say.
         MyDownloadHelper.downloads.value = emptyMap()
 

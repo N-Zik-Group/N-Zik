@@ -4,7 +4,7 @@ import androidx.media3.common.Player
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/** Issue #881 (gh-881): mapping of the position-discontinuity reasons to their human-readable names (spec S2) — media3 1.10.1 constants, verified on the AAR via javap. */
+/** Issue #881 (gh-881): mapping of the position-discontinuity reasons to their human-readable names (spec S2) - media3 1.10.1 constants, verified on the AAR via javap. */
 class DiscontinuityReasonNameTest {
 
     @Test
@@ -20,7 +20,7 @@ class DiscontinuityReasonNameTest {
 
     @Test
     fun `the field log reason 1 is the SEEK reason`() {
-        // The legacy journal printed "reason 1" for the frozen-bar cycles — that IS a seek.
+        // The legacy journal printed "reason 1" for the frozen-bar cycles - that IS a seek.
         assertEquals(1, Player.DISCONTINUITY_REASON_SEEK)
         assertEquals("SEEK", discontinuityReasonName(1))
     }

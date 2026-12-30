@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test
 /**
  * The lifted `LOAD_RETRY` root-cause formatter (issue #881, spec S3 / M4): the cause walk is
  * bounded so a malformed cyclic chain can never spin the retry thread, and any
- * `scheme://…` blob in the message is scrubbed so the exported log file — shared publicly —
+ * `scheme://…` blob in the message is scrubbed so the exported log file - shared publicly -
  * never carries the stream URL. Plain JVM: no Android pieces involved.
  */
 class DiagnosticExceptionSummaryTest {
@@ -50,7 +50,7 @@ class DiagnosticExceptionSummaryTest {
         val summary = diagnosticExceptionSummary(a)
 
         // The loop must stop at the hop limit instead of spinning forever; the returned
-        // node is whichever the walk reached — only the termination is asserted.
+        // node is whichever the walk reached - only the termination is asserted.
         assertTrue(summary.isNotBlank())
     }
 

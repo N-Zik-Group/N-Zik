@@ -26,8 +26,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * Item 5 (upstream parity MS L3601-3610): the playback speed adjusts BOTH timestamp bounds —
- * start = now - position/speed, end = now + (duration - position)/speed — and the details line
+ * Item 5 (upstream parity MS L3601-3610): the playback speed adjusts BOTH timestamp bounds -
+ * start = now - position/speed, end = now + (duration - position)/speed - and the details line
  * carries a " [1.50x]" suffix only when the speed differs from 1.0. A speed change re-sends
  * the presence immediately (the manager hook; the 1 s delay lives in the service).
  */

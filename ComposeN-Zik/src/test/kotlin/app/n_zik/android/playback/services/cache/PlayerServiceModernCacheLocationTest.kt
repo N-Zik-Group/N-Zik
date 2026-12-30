@@ -23,7 +23,7 @@ import java.io.File
  * The lifted media-cache resolution of [mediaCacheLocation] (spec-profile-data-separation):
  * a NON-default profile resolves its own suffixed dir + suffixed index when separate, the
  * base dir + base index when shared, and a null dir (temp dir) when the effective media
- * cache is Disabled — the (dir, indexDbName) that [PlayerServiceModern]'s onCreate used to
+ * cache is Disabled - the (dir, indexDbName) that [PlayerServiceModern]'s onCreate used to
  * compute inline. A regression to the base dir or to
  * [androidx.media3.database.StandaloneDatabaseProvider] would land here red. JUnit 4 +
  * [RobolectricTestRunner] through the junit-vintage-engine, with the plain [Application]

@@ -1,6 +1,6 @@
 package app.n_zik.android.playback.services.diagnostics
 
-/** Common Timber tag for every line of the issue #881 instrumentation lot (stall watchdog, transition journal, retry log, resolution timing, screen/network markers) — one grep on the exported log file surfaces the whole diagnostic picture (spec problem-solution-2026-10-02-progress-bar-stuck-gh881, S11). */
+/** Common Timber tag for every line of the issue #881 instrumentation lot (stall watchdog, transition journal, retry log, resolution timing, screen/network markers) - one grep on the exported log file surfaces the whole diagnostic picture (spec problem-solution-2026-10-02-progress-bar-stuck-gh881, S11). */
 const val PLAYBACK_DIAG_TAG = "PlaybackDiag"
 
 /**
@@ -9,7 +9,7 @@ const val PLAYBACK_DIAG_TAG = "PlaybackDiag"
  * Feed [sample] periodically (every [DEFAULT_SAMPLING_INTERVAL_MS]) while the player is in
  * `playWhenReady`. A stall is detected when the player stays in `BUFFERING`, or the position
  * stops advancing in `READY`, for at least [stallThresholdMs], and it yields exactly ONE
- * [Decision.Stalled] per stall — subsequent samples while still stalled keep returning
+ * [Decision.Stalled] per stall - subsequent samples while still stalled keep returning
  * [Decision.Ok] (no log spam); on recovery the watchdog re-arms and yields a single
  * [Decision.Recovered]. `IDLE`/`ENDED` reset the tracking like a pause: they are not
  * stalls, and counting them would report a phantom stall right after normal playback ends.
@@ -25,10 +25,10 @@ class PlaybackStallWatchdog(
         /** Nothing to report. */
         data object Ok : Decision
 
-        /** The stall crossed the threshold — exactly one per stall. */
+        /** The stall crossed the threshold - exactly one per stall. */
         data class Stalled(val report: StallReport) : Decision
 
-        /** A previously reported stall cleared — exactly one per stall. */
+        /** A previously reported stall cleared - exactly one per stall. */
         data object Recovered : Decision
     }
 
@@ -54,7 +54,7 @@ class PlaybackStallWatchdog(
     /**
      * Discards all tracking state. Call when sampling stops (pause, teardown): a paused
      * player cannot stall, and a post-resume report must measure only the continuous
-     * stalling since the resume — the stall clock must not survive the pause
+     * stalling since the resume - the stall clock must not survive the pause
      * (spec S1 threshold; review gh-881).
      */
     fun reset() {
@@ -70,7 +70,7 @@ class PlaybackStallWatchdog(
      *
      * @param playWhenReady when false all tracking resets (a paused player cannot stall).
      * @param playbackState `Player.STATE_*` value of the sampled player.
-     * @param playerIdentity `System.identityHashCode` of the sampled ExoPlayer — a change
+     * @param playerIdentity `System.identityHashCode` of the sampled ExoPlayer - a change
      *   (crossfade swap) resets the baseline, since the new player's buffer fill is expected.
      */
     fun sample(
@@ -90,7 +90,7 @@ class PlaybackStallWatchdog(
             return Decision.Ok
         }
 
-        // IDLE/ENDED (playback legitimately stopped — queue end, stop, error): not a stall.
+        // IDLE/ENDED (playback legitimately stopped - queue end, stop, error): not a stall.
         // Drop tracking like a pause so no phantom report fires after normal playback ends
 //
         // and no spurious "recovered" line is emitted (review gh-881).
@@ -99,7 +99,7 @@ class PlaybackStallWatchdog(
             return Decision.Ok
         }
 
-        // New media or new player instance (track change / crossfade swap): fresh baseline —
+        // New media or new player instance (track change / crossfade swap): fresh baseline -
         // the new buffer fill is expected, not a stall.
         if (mediaId != lastMediaId || playerIdentity != lastPlayerIdentity) {
             lastMediaId = mediaId
@@ -162,19 +162,19 @@ class PlaybackStallWatchdog(
         /** Sampling period while `playWhenReady` is true (spec: every 3 s). */
         const val DEFAULT_SAMPLING_INTERVAL_MS = 3_000L
 
-        /** A stall only reports after this duration (spec: 15 s — deliberately beyond the initial retry backoff, ~7 × 2 s, so transient buffer fills never report). */
+        /** A stall only reports after this duration (spec: 15 s - deliberately beyond the initial retry backoff, ~7 × 2 s, so transient buffer fills never report). */
         const val DEFAULT_STALL_THRESHOLD_MS = 15_000L
 
-        /** `Player.STATE_IDLE` — duplicated so this file stays Android-free (media3: IDLE is 1, not 0). */
+        /** `Player.STATE_IDLE` - duplicated so this file stays Android-free (media3: IDLE is 1, not 0). */
         const val PLAYER_STATE_IDLE = 1
 
-        /** `Player.STATE_BUFFERING` — duplicated so this file stays Android-free. */
+        /** `Player.STATE_BUFFERING` - duplicated so this file stays Android-free. */
         const val PLAYER_STATE_BUFFERING = 2
 
-        /** `Player.STATE_READY` — duplicated so this file stays Android-free. */
+        /** `Player.STATE_READY` - duplicated so this file stays Android-free. */
         const val PLAYER_STATE_READY = 3
 
-        /** `Player.STATE_ENDED` — duplicated so this file stays Android-free. */
+        /** `Player.STATE_ENDED` - duplicated so this file stays Android-free. */
         const val PLAYER_STATE_ENDED = 4
     }
 }

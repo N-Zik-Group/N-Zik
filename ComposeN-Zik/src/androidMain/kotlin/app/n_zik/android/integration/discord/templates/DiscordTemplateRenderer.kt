@@ -4,16 +4,16 @@ import timber.log.Timber
 
 /**
  * Renders Discord presence templates with the upstream placeholder set (item 6):
- * `{song.name}`, `{song.id}`, `{artist.name}`, `{album.name}` — plus the fork addition
+ * `{song.name}`, `{song.id}`, `{artist.name}`, `{album.name}` - plus the fork addition
  * `{app.version}` (the app version name, for the image tooltips and any template).
  *
- * Pure function — trivially unit-testable, no context or resources involved.
+ * Pure function - trivially unit-testable, no context or resources involved.
  */
 object DiscordTemplateRenderer {
 
     private const val TAG = "DiscordPresence"
 
-    /** Renders the template with the given values; `unknownAlbum` is the localized fallback for `{album.name}` when the album is unknown (from strings.xml — no hardcoded user-facing text); `version` feeds the `{app.version}` placeholder. */
+    /** Renders the template with the given values; `unknownAlbum` is the localized fallback for `{album.name}` when the album is unknown (from strings.xml - no hardcoded user-facing text); `version` feeds the `{app.version}` placeholder. */
     fun render(
         template: String,
         title: String,

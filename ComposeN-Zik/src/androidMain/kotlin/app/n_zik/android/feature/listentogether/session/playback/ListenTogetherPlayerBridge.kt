@@ -45,7 +45,7 @@ val listenTogetherGuestLock = mutableStateOf(false)
  * Pure predicate for the player-UI guest lock ([listenTogetherGuestLock]): playback controls
  * are locked only while the user is a guest in an active room. The host keeps every control
  * (host = source of truth) and out-of-room users are never locked. Single source of the
- * lock semantics — [ListenTogetherManager] derives the State from it.
+ * lock semantics - [ListenTogetherManager] derives the State from it.
  */
 fun isGuestLockedForPlayback(isInRoom: Boolean, isHost: Boolean): Boolean =
     isInRoom && !isHost
@@ -86,7 +86,7 @@ object ListenTogetherPlayerBridge {
     private val registeredListeners = mutableMapOf<Player.Listener, Boolean>()
 
     /**
-     * Video id of the current Listen Together item, or null — maintained on the main thread
+     * Video id of the current Listen Together item, or null - maintained on the main thread
      * only (see [updateCurrentListenTogetherVideoId]). The stream pipeline reads it from the
      * ExoPlayer IO thread via [isListenTogetherVideo]; touching the player there makes Media3
      * throw "Player is accessed on the wrong thread" and the load fails in a retry loop.
@@ -159,7 +159,7 @@ object ListenTogetherPlayerBridge {
             service?.let { svc ->
                 svc.playerUpdateTrigger.collect {
                     // Fresh ExoPlayer after crossfade: re-attach every registered listener.
-                    // A deferred head trim targets the previous player instance — drop it.
+                    // A deferred head trim targets the previous player instance - drop it.
                     cancelPendingHeadTrim()
                     Timber.tag(TAG).d("Player swapped, re-attaching Listen Together listeners")
                     reattachAllListeners()
@@ -169,7 +169,7 @@ object ListenTogetherPlayerBridge {
         }
     }
 
-    /** The shared ExoPlayer — always read dynamically, never cache the instance. */
+    /** The shared ExoPlayer - always read dynamically, never cache the instance. */
     val player: Player?
         get() = service?.player
 
@@ -202,7 +202,7 @@ object ListenTogetherPlayerBridge {
             Timber.tag(TAG).e(e, "Failed to add bridge player listener")
         }
         // Seed the LT marker cache for the item already current (bind after a restart,
-        // or a crossfade swap) — the listener alone would wait for the next transition.
+        // or a crossfade swap) - the listener alone would wait for the next transition.
         updateCurrentListenTogetherVideoId()
     }
 
@@ -224,7 +224,7 @@ object ListenTogetherPlayerBridge {
 
     fun play() {
         val p = player ?: return
-        // A fresh (IDLE) player never starts on play() alone —
+        // A fresh (IDLE) player never starts on play() alone -
         //
         // see [shouldPreparePlayerAfterSync]. Defensive: covers raw setMediaItems paths
         // (SYNC_QUEUE handler) that bypass setMediaItemsForSync.
@@ -273,7 +273,7 @@ object ListenTogetherPlayerBridge {
         }
         player.seekTo(plan.targetIndex, startPositionMs.coerceAtLeast(0L))
         if (!plan.tailMatches) {
-            // Replace the stale tail — only items after the target, so the pending window
+            // Replace the stale tail - only items after the target, so the pending window
             // seek to the target is unaffected.
             for (i in tailRemovalIndices(player.mediaItemCount, plan.targetIndex)) {
                 player.removeMediaItem(i)
@@ -392,8 +392,8 @@ object ListenTogetherPlayerBridge {
 
     /**
      * True when [item] was built for a Listen Together session ([trackToMediaItem]).
-     * LT items carry the host app's (Metrolist) metadata — placeholder bylines
-     * (e.g. a literal "Titre"), title-as-album, comma-joined channel bylines —
+     * LT items carry the host app's (Metrolist) metadata - placeholder bylines
+     * (e.g. a literal "Titre"), title-as-album, comma-joined channel bylines -
      * which would pollute the library with garbage Artist/Album rows if written.
      */
     fun isListenTogetherItem(item: MediaItem?): Boolean = hasListenTogetherMarker(item)
@@ -417,7 +417,7 @@ object ListenTogetherPlayerBridge {
 
     /**
      * True when the item currently loaded for [videoId] is a Listen Together item.
-     * The stream pipeline uses this to skip library writes for host metadata —
+     * The stream pipeline uses this to skip library writes for host metadata -
      * per-item (not per-room) on purpose: the host queue may keep playing after
      * the room session ends and cleanup() does not clear the timeline.
      *
@@ -438,7 +438,7 @@ object ListenTogetherPlayerBridge {
 
     /**
      * Video id to cache as the current Listen Together video for [item]: the (prefix-stripped)
-     * video id when [item] is a Listen Together item, null otherwise. Pure — safe from any thread.
+     * video id when [item] is a Listen Together item, null otherwise. Pure - safe from any thread.
      */
     internal fun listenTogetherVideoIdOf(item: MediaItem?): String? = markedListenTogetherVideoId(item)
 

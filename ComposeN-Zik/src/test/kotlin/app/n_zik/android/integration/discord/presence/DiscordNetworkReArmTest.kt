@@ -25,7 +25,7 @@ import org.junit.jupiter.api.Test
  * Item 8 (NETWORK_DOWN_UP): the refresh tick keeps running while the network is down and
  * re-arms the presence send on the next tick (≤ 5 s) after the network returns. The token/network
  * early-return in [DiscordPresenceManager.onPlayingStateChanged] never arms the debounce, so the
- * re-arm comes from the refresh loop — exactly one send on the first healthy tick.
+ * re-arm comes from the refresh loop - exactly one send on the first healthy tick.
  */
 class DiscordNetworkReArmTest {
 

@@ -5,10 +5,10 @@ import app.n_zik.android.integration.discord.settings.DiscordAdvancedSettings
 import app.n_zik.android.integration.discord.templates.DiscordTemplateRenderer
 import app.n_zik.android.discordrpc.entities.activity.Button
 
-/** Item 6: the presence content builder — normal mode keeps the fixed NZik identity (frozen 2026-09-21); advanced mode renders name/state/details/buttons from the templates with the upstream placeholders, falls back to the defaults on empty templates, and keeps the "N-Zik" identity when the advanced name is blank (fork divergence vs upstream's artist fallback). */
+/** Item 6: the presence content builder - normal mode keeps the fixed NZik identity (frozen 2026-09-21); advanced mode renders name/state/details/buttons from the templates with the upstream placeholders, falls back to the defaults on empty templates, and keeps the "N-Zik" identity when the advanced name is blank (fork divergence vs upstream's artist fallback). */
 class DiscordActivityBuilderTest {
 
-    // Test fixture: the same values strings.xml ships in English — the builder
+    // Test fixture: the same values strings.xml ships in English - the builder
     // itself hardcodes no user-facing text anymore (2026-09-21 i18n refactor).
     private val strings = DiscordStrings(
         nameFallback = "N-Zik",
@@ -129,7 +129,7 @@ class DiscordActivityBuilderTest {
     @Test
     fun `all five template placeholders are offered in the dialogs`() {
         // Regression (2026-09-21): {song.id} was clipped off the single-line chip
-        // row in the template dialogs — the full set must stay offered (the fork
+        // row in the template dialogs - the full set must stay offered (the fork
         // addition {app.version} joined it for the image tooltips).
         assertEquals(
             setOf("{song.name}", "{song.id}", "{artist.name}", "{album.name}", "{app.version}"),

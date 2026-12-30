@@ -14,7 +14,7 @@ import timber.log.Timber
  *
  * All seek paths converge here: the UI drives `binder.player` (guarded facade), the
  * MediaSession (notification / lockscreen / AA) drives the same facade, and the service's
- * internal logic uses the service's `player` field — all wrapping this instance.
+ * internal logic uses the service's `player` field - all wrapping this instance.
  */
 @UnstableApi
 class DiagExoPlayer(
@@ -61,7 +61,7 @@ class DiagExoPlayer(
             // Drop this wrapper's OWN frames (logSeek + the seek override) so the journal starts
             // at the real caller; `Thread.getStackTrace` and the other JVM/framework frames are
 //
-            // filtered by seekCallerStack's prefixes. (A fixed drop(N) is NOT reliable here —
+            // filtered by seekCallerStack's prefixes. (A fixed drop(N) is NOT reliable here -
             // index 0 is `Thread.getStackTrace`, whose depth varies by JVM.)
             seekCallerStack(
                 Thread.currentThread().stackTrace

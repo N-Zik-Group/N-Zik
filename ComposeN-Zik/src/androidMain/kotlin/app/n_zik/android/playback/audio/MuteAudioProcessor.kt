@@ -13,7 +13,7 @@ import java.nio.ByteBuffer
 /**
  * Silences the PCM it receives while [isMuted] is `true`, without touching the player's state
  * or `player.volume` (which fades, crossfade and the global volume rewrite). Used for the PC
- * audio output (bridge contract §8.5): the phone keeps playing — position, queue, counters —
+ * audio output (bridge contract §8.5): the phone keeps playing - position, queue, counters -
  * but nothing comes out. While [isMuted] is `false` the audio passes through unchanged.
  *
  * [isMuted] is read for every buffer, from the playback thread: it must be cheap and

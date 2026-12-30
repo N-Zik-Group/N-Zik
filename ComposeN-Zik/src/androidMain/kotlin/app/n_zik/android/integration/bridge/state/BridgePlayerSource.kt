@@ -53,8 +53,8 @@ internal fun queueMembershipMoved(trackIds: Collection<String>, known: Set<Strin
  * Feeds a [BridgeStateHub] with the phone's player state, read-only. Binds
  * [PlayerServiceModern] WITHOUT creating it (with no player the empty state is published;
  * the connection happens when the service starts), listens to the guarded facade
- * `Binder.player` on the main thread — re-read at every use and re-attached on
- * `playerUpdateTrigger` (crossfade swap) — and samples on each relevant event and every
+ * `Binder.player` on the main thread - re-read at every use and re-attached on
+ * `playerUpdateTrigger` (crossfade swap) - and samples on each relevant event and every
  * [resampleIntervalMs] (fresh heartbeat position).
  *
  * `like` / `isDownloaded` are re-resolved off the main thread on EVERY sample (cheap indexed
@@ -327,7 +327,7 @@ internal class BridgePlayerSource(
 
     /**
      * The like of each of [trackIds], read in batched queries (chunks under SQLite's 999 bound
-     * parameters) — one per sample and per songs write, never one query per queue track. Raw
+     * parameters) - one per sample and per songs write, never one query per queue track. Raw
      * `likedAt`: a track absent from the database reads neutral; a failed read is an empty map (the
      * caller's neutral, and no like move).
      */

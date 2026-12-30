@@ -189,7 +189,7 @@ class BridgeServerService : Service() {
         BridgeServerController.loadAutoStopSettings(this)
         // One hub, one player source and one command executor per server run: the revision starts again at 0
         val stateHub = BridgeStateHub()
-        // Contract §10.3 (since 1.7.3): every library write and songs-sort-menu edit reaches the clients —
+        // Contract §10.3 (since 1.7.3): every library write and songs-sort-menu edit reaches the clients -
         // an `onDestroy` that already ran (the scope cancelled) must not leave the observer running:
 
         // it holds the process-level write notifier and the prefs listener

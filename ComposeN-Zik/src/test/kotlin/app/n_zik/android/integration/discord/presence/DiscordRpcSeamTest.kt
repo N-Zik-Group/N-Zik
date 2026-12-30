@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test
  * App-side lock on the [DiscordRpc.backgroundDispatcher] injection seam (issue #606, Goal G5):
  * mirrors the module's own DiscordRpcBackgroundDispatcherTest, because the standard app
  * verification path (:ComposeN-Zik:testDebugUnitTest) never invokes :discordrpc:test. The
- * host app wires the seam to NzikDispatchers.DATA in MainApplication.onCreate — these
+ * host app wires the seam to NzikDispatchers.DATA in MainApplication.onCreate - these
  * assertions verify the seam the app relies on.
  */
 class DiscordRpcSeamTest {

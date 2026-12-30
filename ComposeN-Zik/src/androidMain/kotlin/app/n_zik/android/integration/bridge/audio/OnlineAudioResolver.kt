@@ -79,8 +79,8 @@ internal object StreamRejection {
  * player: it never touches the player's caches (`streamUrlCache`, `playbackDataCache`,
  * `PlaybackDataStore`, `Format` rows). Resolved streams are remembered per (track, quality)
  * until shortly before their URL expires. After an upstream refusal, [resolveAfterRejection]
- * drops the entry, waits for the InnerTubeX refresh — one refresh shared by every concurrent
- * refusal — then resolves again.
+ * drops the entry, waits for the InnerTubeX refresh - one refresh shared by every concurrent
+ * refusal - then resolves again.
  *
  * @param resolveUpstream resolves a track at a quality (network); throws on failure
  * @param refreshAfterRejection the InnerTubeX refresh to await after an upstream refusal

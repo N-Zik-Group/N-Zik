@@ -10,7 +10,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import timber.log.Timber
 
-/** Issue #881 (gh-881): the [DiagExoPlayer] wrapper must be a PURE delegation (spec S1 — zero behavior change): every one of its ten seek overrides forwards its arguments to the delegate unchanged, and the `SEEK_CALL` journal excludes the wrapper's own frames so it starts at the real caller (not at `DiagExoPlayer.logSeek`). */
+/** Issue #881 (gh-881): the [DiagExoPlayer] wrapper must be a PURE delegation (spec S1 - zero behavior change): every one of its ten seek overrides forwards its arguments to the delegate unchanged, and the `SEEK_CALL` journal excludes the wrapper's own frames so it starts at the real caller (not at `DiagExoPlayer.logSeek`). */
 class DiagExoPlayerDelegationTest {
 
     private val delegate = mockk<ExoPlayer>(relaxed = true)

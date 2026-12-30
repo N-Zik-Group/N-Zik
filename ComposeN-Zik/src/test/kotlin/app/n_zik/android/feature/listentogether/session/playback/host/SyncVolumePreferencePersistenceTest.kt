@@ -22,7 +22,7 @@ import app.n_zik.android.feature.listentogether.session.ListenTogetherManager
  * Robolectric is required (not a plain JVM unit test) because [DataStoreUtils] reads
  * `Context.getSharedPreferences`, which needs a real Android environment to shadow.
  * The client is a relaxed MockK mock so its constructor (WebSocket, notification
- * channel, session restore) never runs — the test only exercises the manager's
+ * channel, session restore) never runs - the test only exercises the manager's
  * preference round-trip.
  */
 @RunWith(RobolectricTestRunner::class)

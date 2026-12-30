@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test
 import app.n_zik.android.playback.services.metadata.mergePageValue
 
 /**
- * Unit tests for [mergePageValue] — the single merge point of the artist and
+ * Unit tests for [mergePageValue] - the single merge point of the artist and
  * album page caches (the upserts in [upsertSongInfo] and
  * `fetchAndSaveAlbumSongs`). Pure function, so no mocks are needed.
  *

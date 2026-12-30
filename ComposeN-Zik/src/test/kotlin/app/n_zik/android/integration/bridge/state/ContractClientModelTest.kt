@@ -15,7 +15,7 @@ import app.n_zik.android.bridge.state.PongMessage
 import app.n_zik.android.bridge.state.RepeatModeDto
 import app.n_zik.android.bridge.state.encodeServerMessage
 
-/** Reference client of contract §7.3–§7.5, written from the contract text only: it checks that what the server emits is consumable by a conforming v1 client. */
+/** Reference client of contract §7.3-§7.5, written from the contract text only: it checks that what the server emits is consumable by a conforming v1 client. */
 internal class ContractClientModel {
     /** Last applied revision, `null` before the first snapshot. */
     var last: Long? = null

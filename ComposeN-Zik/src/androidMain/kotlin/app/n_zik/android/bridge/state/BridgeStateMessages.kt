@@ -63,7 +63,7 @@ internal data class TrackDto(
     val downloadProgress: Float? = null,
     /** Since 1.7.1: the song is in the phone's streaming cache (the phone's row icon color, apart from its state). */
     val isCached: Boolean = false,
-    /** Since 1.7.2: the track's artwork is a phone-local custom image (the phone's `isCustomImage` predicate — it shows it with `Crop`, every other artwork with `FillHeight`). */
+    /** Since 1.7.2: the track's artwork is a phone-local custom image (the phone's `isCustomImage` predicate - it shows it with `Crop`, every other artwork with `FillHeight`). */
     val isCustomArtwork: Boolean = false,
     /** Since 1.12.0: the song is in at least one of the phone's playlists (its `SongPlaylistMap`, the row's playlist indicator). */
     val inPlaylist: Boolean = false,
@@ -146,7 +146,7 @@ internal data class SnapshotMessage(
     val shuffle: Boolean,
     /** Since 1.2 (contract §7.1); a 1.1 client ignores it. */
     val audioOutput: AudioOutput,
-    /** Since 1.10.0 (contract §7.1): `playWhenReady` — buffering while paused shows no ring on the phone. */
+    /** Since 1.10.0 (contract §7.1): `playWhenReady` - buffering while paused shows no ring on the phone. */
     val playWhenReady: Boolean? = null,
 ) : RevisedMessage
 
@@ -165,7 +165,7 @@ internal data class PlaybackChangedMessage(
     val durationMs: Long = C.TIME_UNSET,
     val speed: Float,
     val positionMs: Long,
-    /** Since 1.10.0 (contract §7.1): `playWhenReady` — buffering while paused shows no ring on the phone. */
+    /** Since 1.10.0 (contract §7.1): `playWhenReady` - buffering while paused shows no ring on the phone. */
     val playWhenReady: Boolean? = null,
 ) : DeltaMessage
 
@@ -182,7 +182,7 @@ internal data class TrackChangedMessage(
     val isBuffering: Boolean = false,
     /** Since 1.5 (contract §7.2): a new track loads, so the live duration (reset to [C.TIME_UNSET]) travels with it. */
     val durationMs: Long = C.TIME_UNSET,
-    /** Since 1.10.0 (contract §7.1): `playWhenReady` — buffering while paused shows no ring on the phone. */
+    /** Since 1.10.0 (contract §7.1): `playWhenReady` - buffering while paused shows no ring on the phone. */
     val playWhenReady: Boolean? = null,
 ) : DeltaMessage
 
@@ -217,7 +217,7 @@ internal data class OutputChangedMessage(
 /**
  * Library change (contract §7.2, §10.3, since 1.7.3, feature `library.live`): a write to the
  * phone's library (a client §10.2 write or the phone's own UI) or an edit of its library
- * presentation settings (the sort menu). [kind] is the changed entity — `"songs"`, `"albums"`,
+ * presentation settings (the sort menu). [kind] is the changed entity - `"songs"`, `"albums"`,
  * `"artists"` or `"playlists"`; the delta carries no content, the client re-queries the
  * invalidated families (§10.3).
  */
@@ -265,7 +265,7 @@ internal data class ErrorMessage(
  * A toast the phone showed (contract §7.9, since 1.10.0, feature `ui.toasts`). Not revised:
  * it never affects the revision. [key] is the phone's string resource name, [args] its format
  * arguments as text, [toastType] the phone's toast type and [message] the text the phone showed
- * (in its language) — the client shows its own string of [key] when it has one, else [message].
+ * (in its language) - the client shows its own string of [key] when it has one, else [message].
  */
 @Serializable
 @SerialName(BridgeContract.TYPE_TOAST)

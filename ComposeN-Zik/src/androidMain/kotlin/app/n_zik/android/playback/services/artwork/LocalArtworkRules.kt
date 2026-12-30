@@ -4,11 +4,11 @@ import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
 
 /**
  * Pure (Android-free) rules behind the signed local-artwork channel served by
- * [ArtworkContentProvider] — plain string logic, unit-testable off device.
+ * [ArtworkContentProvider] - plain string logic, unit-testable off device.
  *
  * Why the channel exists: the Android Auto home media card is drawn by the Android Auto
  * process (`com.google.android.projection.gearhead`), which loads the session artwork URI
- * with its own Glide — a raw MediaStore `content://media/.../albumart/{id}` URI comes back
+ * with its own Glide - a raw MediaStore `content://media/.../albumart/{id}` URI comes back
  * as a non-seekable stream there (ESPIPE "Illegal seek"), and an `android.resource://` /
  * `file://` URI is not resolvable either, so the card stays empty. Every local track is
  * therefore published with an URI on the app's exported provider, which always answers with
@@ -22,7 +22,7 @@ object LocalArtworkRules {
     /**
      * Callers allowed to read MediaStore album art through the provider. The provider
      * is exported (Android Auto must open it), so MediaStore art is only relayed to
-     * the car renderers and the system media surfaces — never to arbitrary apps that
+     * the car renderers and the system media surfaces - never to arbitrary apps that
      * do not hold the media read permission themselves.
      */
     private val TRUSTED_EXTERNAL_CALLERS = setOf(

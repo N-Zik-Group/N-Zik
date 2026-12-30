@@ -8,12 +8,12 @@ import org.junit.Test
 import app.n_zik.android.feature.listentogether.session.playback.ListenTogetherPlayerBridge
 
 /**
- * Covers [ListenTogetherPlayerBridge.shouldPreparePlayerAfterSync] — the guard that keeps a
+ * Covers [ListenTogetherPlayerBridge.shouldPreparePlayerAfterSync] - the guard that keeps a
  * fresh (IDLE) player from staying IDLE after a Listen Together queue sync.
  *
  * Media3 1.10.1 never moves an IDLE player out of IDLE automatically (setMediaItems /
  * addMediaItems leave it IDLE, play() only flips playWhenReady), so after a process restart
- * the first sync left the guest stuck IDLE with a loaded queue — "le player ne veut plus
+ * the first sync left the guest stuck IDLE with a loaded queue - "le player ne veut plus
  * rien faire après un reconnexion" (user-reported, 2026-09-26). Only prepare() resumes an
  * IDLE player; it is a no-op for every other state, and the ENDED state self-recovers from
  * the sync seek.

@@ -25,7 +25,7 @@ internal suspend fun traceEmptyRadioFetch(
             "silent fetch (no toast), the implicit start stopped the radio first; a retry on the final track needs AutoFill enabled"
     }
     Timber.tag("NZikRadio").e(
-        "Radio fetch is empty (videoId=%s, playlistId=%s, source=%s): %s \u2014 queue left intact, %s",
+        "Radio fetch is empty (videoId=%s, playlistId=%s, source=%s): %s - queue left intact, %s",
         videoId,
         playlistId,
         source,

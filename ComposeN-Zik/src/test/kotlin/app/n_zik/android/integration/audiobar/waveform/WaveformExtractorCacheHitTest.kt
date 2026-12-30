@@ -69,7 +69,7 @@ class WaveformExtractorCacheHitTest {
             "the profile's own JSON must be read from waveforms_<id>"
         )
         assertEquals(amplitudes, (result as WaveformResult.Success).amplitudes)
-        // The base dir was never created — the read happened under the suffixed one.
+        // The base dir was never created - the read happened under the suffixed one.
         assertFalse(File(tempDir, "waveforms").exists(), "the base waveforms dir must not be touched")
     }
 }
