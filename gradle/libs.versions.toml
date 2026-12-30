@@ -46,7 +46,7 @@ coil3 = "3.7.0"
 room = "2.8.5"
 sqlite = "2.7.0"
 media3 = "1.11.1"
-# FFmpegKit fork (16KB pages, API 35+) — Java API only at build time; the native
+# FFmpegKit fork (16KB pages, API 35+) - Java API only at build time; the native
 # .so are stripped from every build (packaging.jniLibs.excludes) and ship as the
 # downloadable extension module. Kept as a real dep so dependabot tracks it.
 ffmpegkit = "6.0.1"
@@ -187,7 +187,7 @@ coil-mp = { module = "io.coil-kt.coil3:coil", version.ref = "coil3" }
 hypnoticcanvas = { group = "com.mikepenz.hypnoticcanvas", name = "hypnoticcanvas", version.ref = "hypnoticcanvas" }
 hypnoticcanvas-shaders = { group = "com.mikepenz.hypnoticcanvas", name = "hypnoticcanvas-shaders", version.ref = "hypnoticcanvas" }
 
-# Protobuf (Listen Together wire format — Metrolist port). Full runtime: the
+# Protobuf (Listen Together wire format - Metrolist port). Full runtime: the
 # MetrolistExtractor JitPack dep (via :oldtube) already ships protobuf-java, and
 # the full runtime is a superset of the lite one (avoids duplicate classes).
 protobuf-java = { module = "com.google.protobuf:protobuf-java", version.ref = "protobufVersion" }

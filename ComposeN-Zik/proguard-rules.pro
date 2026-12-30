@@ -161,7 +161,7 @@
 ## must not treat it as a missing class)
 -dontwarn java.lang.management.**
 
-## Canary/decoy BuildConfig fields — kept so the decoy values survive
+## Canary/decoy BuildConfig fields - kept so the decoy values survive
 ## minification and land in the release dex (anti key-harvester layer,
 ## see canaryFieldNames in ComposeN-Zik/build.gradle.kts).
 -keepclassmembers class app.n_zik.android.BuildConfig {

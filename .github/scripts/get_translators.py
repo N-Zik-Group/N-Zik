@@ -43,7 +43,7 @@ def get_all_items(path: str, params: dict) -> list[dict]:
     """
     Every item of a paginated endpoint, following the pagination
     (limit/offset) until a short page comes back. Items may come wrapped
-    in a nested `data` object — unwrap to the plain object.
+    in a nested `data` object - unwrap to the plain object.
     """
     items: list[dict] = []
     offset = 0
@@ -121,7 +121,7 @@ if __name__ == '__main__':
             'profileUrl': f"https://crowdin.com/profile/{username}",
         })
 
-    # The app's loader sorts by display name anyway — deterministic order
+    # The app's loader sorts by display name anyway - deterministic order
     translators.sort(key=lambda t: t['displayName'].lower())
 
     #
