@@ -31,7 +31,7 @@ import app.n_zik.android.integration.bridge.server.BridgeServerController
 import app.n_zik.android.playback.audio.getAudioDeviceIcon
 import app.n_zik.android.playback.audio.isBluetoothAudioType
 
-internal data class AudioRouteFallback(val id: Int, val source: String)
+internal data class AudioRouteFallback(val id: Int, val source: String, val fromPlayback: Boolean = false)
 
 /** Used only when neither playback nor the legacy router has identified an active output. */
 internal fun selectAudioRouteFallback(
@@ -91,6 +91,21 @@ class AudioOutputManager internal constructor(
     }
 
     companion object {
+        private val canReadPlaybackDevice by lazy { supportsPlaybackDevice(Build.VERSION.SDK_INT) }
+
+        /** Some Android 10 and 11 vendors expose the public getter before the standard API. */
+        internal fun supportsPlaybackDevice(sdk: Int): Boolean {
+            if (sdk >= Build.VERSION_CODES.S) return true
+            if (sdk < Build.VERSION_CODES.Q) return false
+            return try {
+                AudioPlaybackConfiguration::class.java.getMethod("getAudioDeviceInfo").returnType == AudioDeviceInfo::class.java
+            } catch (_: NoSuchMethodException) {
+                false
+            } catch (_: SecurityException) {
+                false
+            }
+        }
+
         /** Bridge contract 8.5 reserves a virtual device ID outside the Android device types. */
         const val TYPE_BRIDGE_PC = -100
 
@@ -116,7 +131,7 @@ class AudioOutputManager internal constructor(
 
     private var deviceCallback: AudioDeviceCallback? = null
     private var bridgeScope: CoroutineScope? = null
-    private var playbackCallback: Any? = null // AudioManager.AudioPlaybackCallback
+    private var playbackCallback: AudioManager.AudioPlaybackCallback? = null
     private var mediaRouter2Callback: Any? = null // MediaRouter2.ControllerCallback
     private var carConnectionObserver: Observer<Int>? = null
     private var registrationGeneration = 0L
@@ -127,7 +142,7 @@ class AudioOutputManager internal constructor(
     }
 
     /** Keeps framework routing authoritative and falls back when no route has been reported. */
-    @SuppressLint("NewApi", "deprecation")
+    @Suppress("DEPRECATION")
     fun getAvailableDevices(): List<AudioDevice> {
         val devices = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
             .filter { it.isSink && it.type != AudioDeviceInfo.TYPE_TELEPHONY }
@@ -135,43 +150,14 @@ class AudioOutputManager internal constructor(
         val isA2dpOn = audioManager.isBluetoothA2dpOn
         val isWiredOn = audioManager.isWiredHeadsetOn
 
-        var activeRouteId: Int? = null
-        var routeSource = "none"
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val configs = audioManager.activePlaybackConfigurations
-            val activeConfig = configs.firstOrNull()
-            if (activeConfig != null) {
-                val deviceInfo = runCatching {
-                    activeConfig.audioDeviceInfo
-                }.onFailure { e ->
-                    Timber.tag("AudioOutputManager").e(e, "Failed to get audioDeviceInfo (vendor framework anomaly)")
-                }.getOrNull()
-                if (deviceInfo != null) {
-                    activeRouteId = devices.firstOrNull { it.id == deviceInfo.id }?.id
-                    if (activeRouteId != null) routeSource = "PlaybackConfig(type=${deviceInfo.type})"
-                } else {
-                    Timber.tag("AudioOutputManager").d("AudioOutputManager: PlaybackConfig present but audioDeviceInfo is null")
-                }
-            }
-        }
-
         val mediaRouter = context.getSystemService(Context.MEDIA_ROUTER_SERVICE) as MediaRouter
         val mediaRouterDeviceType = mediaRouter.getSelectedRoute(MediaRouter.ROUTE_TYPE_LIVE_AUDIO)?.deviceType
-
-        if (activeRouteId == null) {
-            val route = legacyRoute(devices, mediaRouterDeviceType) ?: selectAudioRouteFallback(devices, isA2dpOn, isWiredOn)
-            activeRouteId = route.id
-            routeSource = route.source
-        }
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val route = systemRoute(devices, isWiredOn, routeSource)
-            if (route != null) {
-                activeRouteId = route.id
-                routeSource = route.source
-            }
-        }
+        val initial = initialRoute(devices, mediaRouterDeviceType, isA2dpOn, isWiredOn)
+        val selected = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            systemRoute(devices, isWiredOn, initial.fromPlayback) ?: initial
+        } else initial
+        val activeRouteId = selected.id
+        val routeSource = selected.source
 
         Timber.tag("AudioOutputManager").d("getAvailableDevices() - source=$routeSource, mediaRouterLegacyType=$mediaRouterDeviceType, isA2dpOn=$isA2dpOn, isWiredOn=$isWiredOn, activeRouteId=$activeRouteId")
 
@@ -195,6 +181,35 @@ class AudioOutputManager internal constructor(
         )
     }
 
+    internal fun initialRoute(
+        devices: List<AudioDeviceInfo>,
+        mediaRouterDeviceType: Int?,
+        isA2dpOn: Boolean,
+        isWiredOn: Boolean,
+    ): AudioRouteFallback = playbackRoute(devices)
+        ?: legacyRoute(devices, mediaRouterDeviceType)
+        ?: selectAudioRouteFallback(devices, isA2dpOn, isWiredOn)
+
+    // On Q and R the cached capability check above requires an accessible public getter.
+    @SuppressLint("NewApi")
+    @Suppress("DEPRECATION")
+    private fun playbackRoute(devices: List<AudioDeviceInfo>): AudioRouteFallback? {
+        if (!canReadPlaybackDevice) return null
+        val deviceInfo = runCatching {
+            val activeConfig = audioManager.activePlaybackConfigurations.firstOrNull() ?: return null
+            activeConfig.audioDeviceInfo
+        }.getOrElse { e ->
+            Timber.tag("AudioOutputManager").e(e, "Failed to get audioDeviceInfo (vendor framework anomaly)")
+            return null
+        }
+        if (deviceInfo == null) {
+            Timber.tag("AudioOutputManager").d("PlaybackConfig present but audioDeviceInfo is null")
+            return null
+        }
+        val device = devices.firstOrNull { it.id == deviceInfo.id } ?: return null
+        return AudioRouteFallback(device.id, "PlaybackConfig(type=${deviceInfo.type})", fromPlayback = true)
+    }
+
     private fun legacyRoute(devices: List<AudioDeviceInfo>, type: Int?): AudioRouteFallback? = when (type) {
         MediaRouter.RouteInfo.DEVICE_TYPE_BLUETOOTH ->
             devices.firstOrNull { isBluetoothAudioType(it.type) }?.let { AudioRouteFallback(it.id, "MediaRouterLegacy(BT)") }
@@ -204,14 +219,12 @@ class AudioOutputManager internal constructor(
         else -> null
     }
 
-    private class SystemRoute(val id: Int?, val source: String)
-
     @RequiresApi(Build.VERSION_CODES.R)
     private fun systemRoute(
         devices: List<AudioDeviceInfo>,
         isWiredOn: Boolean,
-        previousSource: String,
-    ): SystemRoute? {
+        fromPlayback: Boolean,
+    ): AudioRouteFallback? {
         val mr2 = MediaRouter2.getInstance(context)
         val mr2Route = mr2.systemController.selectedRoutes.firstOrNull()
 
@@ -225,39 +238,32 @@ class AudioOutputManager internal constructor(
             Timber.tag("AudioOutputManager").d("MR2 Controller $index - Route isSystem=${r?.isSystemRoute}")
         }
 
-        if (mr2RouteName == null) return null
-        val match = devices.firstOrNull {
-            val name = it.productName?.toString().orEmpty()
-            name.isNotEmpty() && (name.equals(mr2RouteName, ignoreCase = true) ||
-                mr2RouteName.contains(name, ignoreCase = true) || name.contains(mr2RouteName, ignoreCase = true))
-        }
-        if (match != null) return SystemRoute(match.id, "MR2(NameMatch=${match.type})")
+        if (mr2RouteName.isNullOrBlank()) return null
+        val match = devices.firstOrNull { it.productName?.toString().equals(mr2RouteName, ignoreCase = true) }
+        if (match != null) return AudioRouteFallback(match.id, "MR2(NameMatch=${match.type})")
         val wired = mr2RouteId?.endsWith("WIRED_HEADSET_ROUTE") == true ||
             (isWiredOn && mr2RouteName.contains("casque", ignoreCase = true))
-        return unmatchedRoute(devices, wired, previousSource)
-    }
-
-    private fun unmatchedRoute(
-        devices: List<AudioDeviceInfo>,
-        wired: Boolean,
-        previousSource: String,
-    ): SystemRoute {
-        // HyperOS reuses DEFAULT_ROUTE for both the speaker and Bluetooth.
-        val id = if (wired) {
+        if (wired) {
             devices.firstOrNull {
                 it.type == AudioDeviceInfo.TYPE_WIRED_HEADSET || it.type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES
-            }?.id
-        } else {
-            devices.firstOrNull {
-                it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER || it.type == AudioDeviceInfo.TYPE_BUILTIN_EARPIECE
-            }?.id
+            }?.let { return AudioRouteFallback(it.id, "MR2(Wired)") }
         }
-        val source = when {
-            id == null -> previousSource
-            wired -> "MR2(Wired)"
-            else -> "MR2(Unmatched->Speaker)"
-        }
-        return SystemRoute(id, source)
+        // A generic route name must not override a connected device reported by playback.
+        return if (fromPlayback) null else inferSystemRoute(devices, mr2RouteName)
+    }
+
+    private fun inferSystemRoute(
+        devices: List<AudioDeviceInfo>,
+        routeName: String,
+    ): AudioRouteFallback? {
+        devices.firstOrNull {
+            val name = it.productName?.toString().orEmpty()
+            name.isNotEmpty() && (routeName.contains(name, ignoreCase = true) || name.contains(routeName, ignoreCase = true))
+        }?.let { return AudioRouteFallback(it.id, "MR2(NameMatch=${it.type})") }
+        // HyperOS reuses DEFAULT_ROUTE for both the speaker and Bluetooth.
+        return devices.firstOrNull {
+            it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER || it.type == AudioDeviceInfo.TYPE_BUILTIN_EARPIECE
+        }?.let { AudioRouteFallback(it.id, "MR2(Unmatched->Speaker)") }
     }
 
     @SuppressLint("NewApi")
@@ -301,36 +307,34 @@ class AudioOutputManager internal constructor(
             Timber.tag("AudioOutputManager").e(e, "Failed to observe CarConnection")
         }
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val pbCallback = object : AudioManager.AudioPlaybackCallback(), Choreographer.FrameCallback {
-                private var framePending = false
-                private var dirty = false
+        val pbCallback = object : AudioManager.AudioPlaybackCallback(), Choreographer.FrameCallback {
+            private var framePending = false
+            private var dirty = false
 
-                override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>?) {
-                    if (generation != registrationGeneration) return
-                    // A single start can send dozens of callbacks. Show the first route immediately
-                    // and sample the latest hardware state once more if the burst continues.
-                    if (framePending) {
-                        dirty = true
-                        return
-                    }
-                    framePending = true
-                    Choreographer.getInstance().postFrameCallback(this)
-                    Timber.tag("AudioOutputManager").d("onPlaybackConfigChanged - configs=${configs?.size}")
+            override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>?) {
+                if (generation != registrationGeneration) return
+                // A single start can send dozens of callbacks. Show the first route immediately
+                // and sample the latest hardware state once more if the burst continues.
+                if (framePending) {
+                    dirty = true
+                    return
+                }
+                framePending = true
+                Choreographer.getInstance().postFrameCallback(this)
+                Timber.tag("AudioOutputManager").d("onPlaybackConfigChanged - configs=${configs?.size}")
+                notifyDevicesChanged()
+            }
+
+            override fun doFrame(frameTimeNanos: Long) {
+                framePending = false
+                if (dirty) {
+                    dirty = false
                     notifyDevicesChanged()
                 }
-
-                override fun doFrame(frameTimeNanos: Long) {
-                    framePending = false
-                    if (dirty) {
-                        dirty = false
-                        notifyDevicesChanged()
-                    }
-                }
             }
-            playbackCallback = pbCallback
-            audioManager.registerAudioPlaybackCallback(pbCallback, null) // null = main looper
         }
+        playbackCallback = pbCallback
+        audioManager.registerAudioPlaybackCallback(pbCallback, null) // null = main looper
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val mr2Callback = object : MediaRouter2.ControllerCallback() {
@@ -377,15 +381,11 @@ class AudioOutputManager internal constructor(
         }
         carConnectionObserver = null
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            (playbackCallback as? Choreographer.FrameCallback)?.let {
-                Choreographer.getInstance().removeFrameCallback(it)
-            }
-            (playbackCallback as? AudioManager.AudioPlaybackCallback)?.let {
-                audioManager.unregisterAudioPlaybackCallback(it)
-            }
-            playbackCallback = null
+        (playbackCallback as? Choreographer.FrameCallback)?.let {
+            Choreographer.getInstance().removeFrameCallback(it)
         }
+        playbackCallback?.let(audioManager::unregisterAudioPlaybackCallback)
+        playbackCallback = null
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val mr2 = MediaRouter2.getInstance(context)

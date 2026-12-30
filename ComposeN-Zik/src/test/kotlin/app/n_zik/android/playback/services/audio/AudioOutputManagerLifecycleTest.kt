@@ -7,12 +7,17 @@ import android.content.Context
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
+import android.media.AudioPlaybackConfiguration
+import android.media.MediaRoute2Info
+import android.media.MediaRouter
+import android.media.MediaRouter2
 import android.os.Looper
 import androidx.car.app.connection.CarConnection
 import androidx.lifecycle.MutableLiveData
 import androidx.test.core.app.ApplicationProvider
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import io.mockk.verify
 import org.junit.After
@@ -36,14 +41,116 @@ class AudioOutputManagerLifecycleTest {
         unmockkAll()
     }
 
+    private fun output(id: Int, type: Int): AudioDeviceInfo {
+        val device = mockk<AudioDeviceInfo>()
+        every { device.id } returns id
+        every { device.type } returns type
+        return device
+    }
+
+    @Test
+    @Config(sdk = [26, 27, 28, 29, 30])
+    fun `standard Android 8 through 11 use legacy and hardware routes without querying playback configurations`() {
+        val audio = mockk<AudioManager>()
+        val routes = AudioOutputManager(ApplicationProvider.getApplicationContext(), audio, null)
+        val devices = listOf(
+            output(1, AudioDeviceInfo.TYPE_BUILTIN_SPEAKER),
+            output(2, AudioDeviceInfo.TYPE_USB_DEVICE),
+        )
+
+        assertEquals(1, routes.initialRoute(devices, MediaRouter.RouteInfo.DEVICE_TYPE_SPEAKER, false, false).id)
+        assertEquals(2, routes.initialRoute(devices, null, false, false).id)
+        verify(exactly = 0) { audio.activePlaybackConfigurations }
+    }
+
+    @Test
+    @Config(sdk = [31])
+    fun `a framework exposing the public playback getter is accepted from Android 10`() {
+        // Use the Android 12 framework class to represent an earlier vendor framework with the same method.
+        assertFalse(AudioOutputManager.supportsPlaybackDevice(28))
+        assertTrue(AudioOutputManager.supportsPlaybackDevice(29))
+        assertTrue(AudioOutputManager.supportsPlaybackDevice(30))
+        assertTrue(AudioOutputManager.supportsPlaybackDevice(31))
+    }
+
+    @Test
+    @Config(sdk = [31])
+    @Suppress("DEPRECATION")
+    fun `Android 12 prefers a connected playback device and falls back on missing or broken device info`() {
+        val audio = mockk<AudioManager>()
+        val routes = AudioOutputManager(ApplicationProvider.getApplicationContext(), audio, null)
+        val speaker = output(1, AudioDeviceInfo.TYPE_BUILTIN_SPEAKER)
+        val usb = output(2, AudioDeviceInfo.TYPE_USB_DEVICE)
+        val devices = listOf(speaker, usb)
+        val config = mockk<AudioPlaybackConfiguration>()
+        every { audio.activePlaybackConfigurations } returns listOf(config)
+        fun routeId() = routes.initialRoute(devices, MediaRouter.RouteInfo.DEVICE_TYPE_SPEAKER, false, false).id
+
+        every { config.audioDeviceInfo } returns usb
+        assertEquals(2, routeId())
+        val disconnected = output(3, AudioDeviceInfo.TYPE_USB_DEVICE)
+        every { config.audioDeviceInfo } returns disconnected
+        assertEquals(1, routeId())
+        every { config.audioDeviceInfo } returns null
+        assertEquals(1, routeId())
+        every { config.audioDeviceInfo } throws IllegalStateException("Vendor routing failure")
+        assertEquals(1, routeId())
+        every { audio.activePlaybackConfigurations } throws SecurityException("Playback query denied")
+        assertEquals(2, routes.initialRoute(devices, null, false, false).id)
+    }
+
+    @Test
+    @Config(sdk = [31])
+    fun `the final output keeps a connected DAC unless the system confirms another device`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val audio = mockk<AudioManager>(relaxed = true)
+        val manager = AudioOutputManager(context, audio, null)
+        val config = mockk<AudioPlaybackConfiguration>()
+        val dac = output(2, AudioDeviceInfo.TYPE_USB_DEVICE)
+        val speaker = output(1, AudioDeviceInfo.TYPE_BUILTIN_SPEAKER)
+        val headphones = output(3, AudioDeviceInfo.TYPE_WIRED_HEADPHONES)
+        for ((device, name) in listOf(speaker to "Speaker", dac to "DAC", headphones to "Headphones")) {
+            every { device.isSink } returns true
+            every { device.productName } returns name
+        }
+        var devices = arrayOf(speaker, dac)
+        every { audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS) } answers { devices }
+        every { audio.activePlaybackConfigurations } returns listOf(config)
+        every { config.audioDeviceInfo } returns dac
+
+        mockkStatic(MediaRouter2::class)
+        val router = mockk<MediaRouter2>()
+        val controller = mockk<MediaRouter2.RoutingController>()
+        val route = mockk<MediaRoute2Info>()
+        every { MediaRouter2.getInstance(context) } returns router
+        every { router.systemController } returns controller
+        every { router.controllers } returns emptyList()
+        every { controller.selectedRoutes } returns listOf(route)
+        every { route.isSystemRoute } returns true
+        every { route.id } returns "DEFAULT_ROUTE"
+        every { route.name } returns "Device output"
+        fun activeId() = manager.getAvailableDevices().single { it.isCurrentlyActive }.id
+
+        assertEquals(2, activeId())
+        devices = arrayOf(dac)
+        assertEquals(2, activeId())
+        devices = arrayOf(speaker, dac, headphones)
+        every { route.name } returns "Speaker group"
+        assertEquals(2, activeId())
+        every { route.name } returns "Speaker"
+        assertEquals(1, activeId())
+        every { route.name } returns "Device output"
+        every { route.id } returns "WIRED_HEADSET_ROUTE"
+        assertEquals(3, activeId())
+        devices = arrayOf(speaker, dac)
+        assertEquals(2, activeId())
+        every { route.id } returns "DEFAULT_ROUTE"
+        every { config.audioDeviceInfo } returns null
+        assertEquals(1, activeId())
+    }
+
     @Test
     fun fallbackRequiresEnabledTransportAndPreservesHardwareOrder() {
-        fun output(id: Int, type: Int): AudioDeviceInfo {
-            val device = mockk<AudioDeviceInfo>()
-            every { device.id } returns id
-            every { device.type } returns type
-            return device
-        }
         val speaker = output(1, AudioDeviceInfo.TYPE_BUILTIN_SPEAKER)
         val bus = output(2, AudioDeviceInfo.TYPE_BUS)
         val usb = output(3, AudioDeviceInfo.TYPE_USB_DEVICE)
