@@ -47,7 +47,7 @@ import kotlin.math.abs
 /**
  * Compose test for the titled YTM home sections ([YtmSectionByTitle], which
  * renders through [YtmSectionItems] and is used by the ~19 named home
- * sections) — user request 2026-10-03: artist items in these sections get
+ * sections) - user request 2026-10-03: artist items in these sections get
  * the album-size circular thumbnail with the name centered below (album
  * card geometry) instead of the small song-size row. Video items keep the
  * original wide 16:9 card.
@@ -137,7 +137,7 @@ class YtmSectionByTitleArtistSizeTest {
     /**
      * The card node as seen from one of its texts: the widest ancestor up to (but
      * excluding) any full-width viewport. Must be called with a node from the
-     * *unmerged* semantics tree — the merged tree collapses the card's layout
+     * *unmerged* semantics tree - the merged tree collapses the card's layout
      * nodes, so the card's fixed width is not reachable by walking up from the
      * text. The album-format card is a fixed-width ItemContainer column
      * (thumbnail width plus horizontal padding); a row-format card or a

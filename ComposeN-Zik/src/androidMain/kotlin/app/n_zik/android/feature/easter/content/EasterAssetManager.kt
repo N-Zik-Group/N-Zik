@@ -111,7 +111,7 @@ class EasterAssetManager(
                     HTTP_NOT_MODIFIED -> existing
 
                     // Offline: NetworkGate short-circuits with a synthetic 503. Expected, not
-                    // an unexpected server response — no warning here (the gate already logs).
+                    // an unexpected server response - no warning here (the gate already logs).
                     HTTP_OFFLINE_GATE -> existing
 
                     else -> {

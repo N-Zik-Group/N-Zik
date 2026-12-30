@@ -1,7 +1,7 @@
 package app.n_zik.android.updater.models
 
 object UpdaterConstants {
-    // Version name suffixes (BuildConfig.VERSION_NAME markers), per build type —
+    // Version name suffixes (BuildConfig.VERSION_NAME markers), per build type -
     // spec-ffmpeg-extension-module build-matrix rename
     const val SUFFIX_RELEASE64 = "-r64"
     const val SUFFIX_RELEASE32 = "-r32"
@@ -22,7 +22,7 @@ object UpdaterConstants {
     const val SUFFIX_CHAR_DEV64 = "dev64"
     const val SUFFIX_CHAR_DEV32 = "dev32"
 
-    // Release tag suffixes — tags are shared per channel and UNCHANGED by the
+    // Release tag suffixes - tags are shared per channel and UNCHANGED by the
     // rename: stable "v8.4.5", beta "v8.4.5-beta", dev "v8.4.5-dev-<date>".
     // Parsed from tag names, so the updater must recognize them alongside the
     // version-name suffixes above.
@@ -31,12 +31,12 @@ object UpdaterConstants {
     const val SUFFIX_DEV_TAG = "-dev-"
     const val SUFFIX_CHAR_DEV_TAG = "dev"
 
-    // Tag targeted by unrecognized flavors — it never exists, so the
+    // Tag targeted by unrecognized flavors - it never exists, so the
     // updater reports a clean "no update" instead of offering a stable APK
     const val SUFFIX_UNKNOWN = "-unknown"
     const val SUFFIX_CHAR_UNKNOWN = "unknown"
 
-    // Build type names — they double as the APK asset-name bases
+    // Build type names - they double as the APK asset-name bases
     // ("N-Zik-<type>.apk", via outputFileName in build.gradle.kts)
     const val TYPE_RELEASE64 = "release64"
     const val TYPE_RELEASE32 = "release32"

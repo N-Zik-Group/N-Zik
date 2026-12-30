@@ -25,7 +25,7 @@ import app.n_zik.android.app.intents.reminders.RewindPlaylistNotificationTarget
  * Decodes the deck target carried by a rewind reminder's content intent: a valid year with a
  * month 1..12 yields the finished `(year, month)` pair (monthly reminder); a valid year with
  * the month extra missing (default 0) or explicitly 0 yields the yearly target `(year, 0)`
- * (yearly reminder — its content intent carries the year extra only). Anything else (missing
+ * (yearly reminder - its content intent carries the year extra only). Anything else (missing
  * year, out-of-range values, no extras) yields null so the app starts without a forced deck
  * open.
  *
@@ -34,13 +34,13 @@ import app.n_zik.android.app.intents.reminders.RewindPlaylistNotificationTarget
  *   singleTask relaunch re-delivering that intent decodes to null;
  * - [lastConsumedMarker] rejects an intent whose target was already consumed. That is the
  *   task record re-sending the ORIGINAL launch intent (extras intact) when the task is
- *   restored after a process death — a path the in-memory strip cannot reach, which
+ *   restored after a process death - a path the in-memory strip cannot reach, which
  *   previously re-opened the deck on every tap of any other notification (device-observed
  *   leak, fixed 2026-10-01). A fresh notification tap still decodes to its target: the tap
- *   is the user's intent (user decision 2026-10-01 — the tap always re-opens the deck).
+ *   is the user's intent (user decision 2026-10-01 - the tap always re-opens the deck).
  *
  * Top-level so the parse contract is unit-testable without launching the activity
- * (spec GH-275 — the consumer side is covered by RewindDeckDeepLinkTest).
+ * (spec GH-275 - the consumer side is covered by RewindDeckDeepLinkTest).
  */
 internal fun rewindDeckTargetFromIntent(
     intent: Intent?,
@@ -65,18 +65,18 @@ internal fun rewindDeckTargetFromIntent(
  * Encodes a decoded deck target for the persistent consumption marker
  * ([DataStoreUtils.KEY_REWIND_DECK_LAST_CONSUMED]): `year * 100 + month`, the yearly
  * sentinel (month 0) kept as is. A monthly target repeats only 12 cycles apart and a yearly
- * one yearly, so the encoding is unique per notification cycle — the marker never needs
+ * one yearly, so the encoding is unique per notification cycle - the marker never needs
  * resetting, only overwriting. Top-level so the encoding is unit-testable.
  */
 internal fun rewindDeckTargetMarker(year: Int, month: Int): Int = year * 100 + month
 
 /**
  * Decodes the rewind playlist deep link carried by a playlist-ready notification's content
- * intent ([RewindPlaylists.EXTRA_REWIND_PLAYLIST_ID], spec GH-275 follow-up — the playlist
- * notifications now open the generated 'Rewind — <period>' playlist directly instead of a
+ * intent ([RewindPlaylists.EXTRA_REWIND_PLAYLIST_ID], spec GH-275 follow-up - the playlist
+ * notifications now open the generated 'Rewind - <period>' playlist directly instead of a
  * bare app open): a positive playlist id yields it, anything else (missing extra, 0,
  * negative) yields null so the app starts without a forced playlist open. [lastConsumedId]
- * rejects an intent pointing at an already-opened playlist — the task record re-sends the
+ * rejects an intent pointing at an already-opened playlist - the task record re-sends the
  * original launch intent after a process-death restore (same guard as the deck target).
  * Top-level so the parse contract is unit-testable without launching the activity.
  */
@@ -93,7 +93,7 @@ internal fun rewindPlaylistTargetFromIntent(
  * later singleTask relaunch decodes to null instead of re-opening the deck on the same
  * finished month/year. singleTask re-delivers the activity's current intent on every task
  * relaunch (recents), so a tap on the notification must strip the extras from the intent
- * kept as the current intent — otherwise every app re-foreground re-opens the deck.
+ * kept as the current intent - otherwise every app re-foreground re-opens the deck.
  * Call it AFTER [rewindDeckTargetFromIntent] has consumed the target into the activity
  * state. Top-level so the consume-then-reparse contract is unit-testable.
  */
@@ -103,7 +103,7 @@ internal fun consumeRewindDeckExtras(intent: Intent?) {
 }
 
 /**
- * One-shot consumption of the playlist deep link on the activity's current intent — the
+ * One-shot consumption of the playlist deep link on the activity's current intent - the
  * playlist-id twin of [consumeRewindDeckExtras] (spec GH-275 follow-up). The strip is
  * unconditional: even a rejected (already-opened) playlist id must not stay alive in the
  * kept intent for a later re-delivery.
@@ -116,11 +116,11 @@ internal fun consumeRewindPlaylistExtras(intent: Intent?) {
 /**
  * Decodes the "now playing" notification tap carried by the notification's content intent
  * ([MainActivity.EXTRA_OPEN_PLAYER_TOKEN], set by PlayerServiceModern's global session
- * activity — the PendingIntent media3 uses as the notification content intent,
+ * activity - the PendingIntent media3 uses as the notification content intent,
  * spec-notification-click-opens-player option B): a positive token (the session's one-shot
  * System.currentTimeMillis() token, static per service instance) yields it, anything else
  * (missing extra, 0, negative) yields null so the app starts without a forced player open.
- * Staleness is NOT rejected here — the task record re-sends the original launch intent
+ * Staleness is NOT rejected here - the task record re-sends the original launch intent
  * (extras intact) after a process-death restore, and the token is static per service, so
  * the rejection lives at deployment time as a live comparison against the current service's
  * token (see [consumeOpenPlayerDeepLink] / the cold deploy site).
@@ -131,7 +131,7 @@ internal fun openPlayerTokenFromIntent(intent: Intent?): Long? =
         ?.takeIf { it > 0L }
 
 /**
- * One-shot consumption of the "open player" extra on the intent the activity keeps — the
+ * One-shot consumption of the "open player" extra on the intent the activity keeps - the
  * token twin of [consumeRewindPlaylistExtras] (spec-notification-click-opens-player). The
  * strip is unconditional: even a rejected (non-positive / malformed) token must not stay
  * alive in the kept intent for a later re-delivery.
@@ -143,7 +143,7 @@ internal fun consumeOpenPlayerExtras(intent: Intent?) {
 /**
  * Builds the deck route for a decoded target (spec GH-275): the monthly target (month 1..12)
  * carries both arguments, while the yearly target (month = 0 intent sentinel) omits the month
- * argument — the route's default month=-1 then maps to `rewindMonth = null` in
+ * argument - the route's default month=-1 then maps to `rewindMonth = null` in
  * `RewindScreen`, i.e. the year-only deck. Top-level so the monthly/yearly branch is
  * unit-testable without launching the activity.
  */
@@ -169,7 +169,7 @@ internal fun profileShortcutTarget(intent: Intent?): String? =
 
 /**
  * One-shot consumption of the profile-shortcut extra on the intent the activity keeps: a
- * singleTask relaunch re-delivers the kept intent, so the extra must be stripped off it —
+ * singleTask relaunch re-delivers the kept intent, so the extra must be stripped off it -
  * the in-memory state alone cannot reach the task record (same pattern as
  * [consumeRewindDeckExtras], spec-profile-shortcuts). The strip is unconditional: even a
  * rejected (unknown profile) tap must not keep its extra alive for a later re-delivery.
@@ -181,7 +181,7 @@ internal fun consumeProfileShortcutExtra(intent: Intent?) {
 /**
  * The profile a profile-shortcut tap should switch to, or null for a bare launch: a tap on
  * the profile that is already active (no switch, no restart) or on an unknown/deleted ID
- * (ignored — the app never points itself at a profile that does not exist) both yield null.
+ * (ignored - the app never points itself at a profile that does not exist) both yield null.
  * Pure so the cold/warm decision is unit-testable without an Intent or a Context
  * (spec-profile-shortcuts).
  */

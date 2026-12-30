@@ -16,12 +16,12 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * Issue #606 M5 — `NextVisualizer.kt` now wraps `Icon.getCircledBitmap(...)` in
+ * Issue #606 M5 - `NextVisualizer.kt` now wraps `Icon.getCircledBitmap(...)` in
  * `withContext(NzikDispatchers.MEDIA)` instead of running it inline on Main, in both call sites
  * (the artwork `LaunchedEffect` and the `onMediaItemTransition` listener). `getCircledBitmap`
  * itself (`modules/nextvisualizer/.../painters/misc/Icon.kt`) is a pure off-screen
  * `Bitmap`/`Canvas` transform with no thread affinity, so the offload must change neither its
- * output nor correctness — only which thread runs it.
+ * output nor correctness - only which thread runs it.
  *
  * Robolectric is required (not a plain JVM unit test) because `Bitmap`/`Canvas`/`PorterDuffXfermode`
  * need real pixel backing to assert on produced pixels.

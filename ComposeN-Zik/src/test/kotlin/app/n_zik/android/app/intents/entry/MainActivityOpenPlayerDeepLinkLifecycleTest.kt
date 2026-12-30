@@ -19,14 +19,14 @@ import app.n_zik.android.MainActivity
  * Robolectric (same convention as [MainActivityRewindDeepLinkLifecycleTest]):
  *
  * - app OFF (cold start): [MainActivity.onCreate] consumes the launch intent's token
- *   synchronously — a positive token is held in memory
+ *   synchronously - a positive token is held in memory
  *   ([MainActivity.openPlayerColdToken]) and the extra is stripped off the kept intent;
  * - app ON (warm start): [MainActivity.onNewIntent] arms
- *   [MainActivity.openPlayerFromNotificationWarm] and strips the extra — the warm path has
+ *   [MainActivity.openPlayerFromNotificationWarm] and strips the extra - the warm path has
  *   no comparison at all (a warm tap is always a fresh fire of the PendingIntent);
  * - there is NO persistent marker: the token is static for the service's lifetime, so a
  *   stored "last consumed" value would reject a legitimate second cold tap (the activity
- *   is destroyed while the foreground service survives) — a second cold start with the
+ *   is destroyed while the foreground service survives) - a second cold start with the
  *   same token arms the deployment again; staleness (a task-record re-send after a
  *   process death) is instead rejected at deployment time by a live comparison against
  *   the current service's token.
@@ -61,7 +61,7 @@ class MainActivityOpenPlayerDeepLinkLifecycleTest {
     @Test
     fun appOff_aSecondColdStartWithTheSameTokenHoldsTheTokenAgain() {
         // The regression the persistent marker caused: the activity is destroyed while the
-        // foreground service survives, so a fresh tap delivers the SAME static token — a
+        // foreground service survives, so a fresh tap delivers the SAME static token - a
 
         // stored "last consumed" value would have rejected it. There is no store anymore:
         // each activity instance arms from its own launch intent.
@@ -123,7 +123,7 @@ class MainActivityOpenPlayerDeepLinkLifecycleTest {
         // The marker-era regression: the token is static for the service's lifetime, so a
         // "last consumed" value read on the warm path would have rejected a legitimate
 
-        // second tap. The warm path has no comparison at all — it always arms.
+        // second tap. The warm path has no comparison at all - it always arms.
         val controller = Robolectric
             .buildActivity(MainActivity::class.java, tapIntentWith(TOKEN))
             .create()
@@ -137,7 +137,7 @@ class MainActivityOpenPlayerDeepLinkLifecycleTest {
     @Test
     fun appOn_aForeignNotificationArmsNoState() {
         // Foreign notification taps (download finished, Android Auto, ...) arrive via
-        // onNewIntent with no token extra: the app simply comes to the foreground — no
+        // onNewIntent with no token extra: the app simply comes to the foreground - no
 
         // warm deployment armed.
         val controller = Robolectric.buildActivity(MainActivity::class.java).create()

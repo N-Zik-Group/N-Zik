@@ -121,7 +121,7 @@ class ShazamRepository {
     internal fun readRecognitionResponse(response: Response, proxy: Boolean): RecognizedTrack? =
         response.use {
             if (!it.isSuccessful) {
-                if (proxy && it.code == 429) Timber.tag(TAG).w("Proxy rate-limited — trying direct")
+                if (proxy && it.code == 429) Timber.tag(TAG).w("Proxy rate-limited - trying direct")
                 else Timber.tag(TAG).w("%s request failed code=%d", if (proxy) "Proxy" else "Direct", it.code)
                 return@use null
             }

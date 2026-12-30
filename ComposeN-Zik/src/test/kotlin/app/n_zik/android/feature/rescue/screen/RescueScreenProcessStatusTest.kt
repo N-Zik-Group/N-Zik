@@ -44,17 +44,17 @@ import org.robolectric.annotation.Config
  * [RescueProcess.isMainProcessLikelyAlive]: below 31 (where
  * [app.n_zik.android.core.rescue.files.RescueFiles.isMainProcessRunning] is trustworthy) an
  * observed-dead process discards the pending kill flag; from 31 on (where
- * getRunningAppProcesses() is restricted to the calling process) the alive marker — refreshed
- * by the main process itself every ~5 s — decides, and the flag consumed by the kill receiver
+ * getRunningAppProcesses() is restricted to the calling process) the alive marker - refreshed
+ * by the main process itself every ~5 s - decides, and the flag consumed by the kill receiver
  * (the kill landed) turns the status to "stopped" instantly. The danger-zone button re-sends
- * the kill request when the automatic one was lost — but only while the process is (still)
+ * the kill request when the automatic one was lost - but only while the process is (still)
  * alive: once stopped it is disabled, because a request sent to a dead process would only
  * record a stale flag that the next healthy launch consumes as a self-kill.
  *
  * JUnit 4 + [RobolectricTestRunner], executed through the project's junit-vintage-engine on the
  * JUnit 5 platform. The rule launches the real [RescueActivity]: it is declared in the
  * manifest, which Robolectric's ActivityScenario requires (an undeclared ComponentActivity
- * cannot be resolved — see robolectric PR #4736), so the production entry point composes the
+ * cannot be resolved - see robolectric PR #4736), so the production entry point composes the
  * screen and its onCreate records the kill request; each test asserts from that state.
  *
  * [statePreseeder] plants the alive marker BEFORE the activity launches (Robolectric defers
@@ -83,7 +83,7 @@ class RescueScreenProcessStatusTest {
      * poll already runs before the body (during the rule's before phase, together with the
      * composition), so the flag must exist before that first poll for the discard
      * assertion to mean anything. It is keyed on the test's [Config] SDK annotation, not
-     * its method name — the annotation travels with the test, so a rename cannot silently
+     * its method name - the annotation travels with the test, so a rename cannot silently
      * drop the pre-seed.
      */
     @get:Rule
@@ -119,12 +119,12 @@ class RescueScreenProcessStatusTest {
 
     /**
      * Drives the compose clock forward one polling period at a time until the status row shows
-     * [expectedText] — bounded, so a state that never arrives still fails the test.
+     * [expectedText] - bounded, so a state that never arrives still fails the test.
      *
      * Why not a fixed advanceTimeBy + waitForIdle: the poll loop reads liveness on the real
      * [NzikDispatchers.DATA] thread, which the fake main clock and waitForIdle do not control.
      * They can return before the tick's state update lands (the update arrives when the real
-     * thread hands back — slower under full-suite JVM load), which made fixed-timing
+     * thread hands back - slower under full-suite JVM load), which made fixed-timing
      * assertions flaky: the status row then still showed the previous state. Waiting for the
      * observed state keeps the assertion deterministic while still proving the poll
      * establishes the state within a few ticks.
@@ -225,7 +225,7 @@ class RescueScreenProcessStatusTest {
         // The pre-seed made the app "alive" at open time (the request was recorded); steer to
         // the died-in-flight case: the process died before its receiver could consume the
 
-        // flag, so the marker stops being refreshed — it is still on disk, just stale (the
+        // flag, so the marker stops being refreshed - it is still on disk, just stale (the
         // OS never deletes it).
         aliveMarker().setLastModified(System.currentTimeMillis() - 30_000)
 
@@ -319,7 +319,7 @@ class RescueScreenProcessStatusTest {
         val confirmText = context.getString(R.string.recovery_confirm_clear_cache)
 
         // The pre-seeded fresh marker keeps the main process "alive": the guarded write
-        // must be refused — the confirmation dialog never appears.
+        // must be refused - the confirmation dialog never appears.
         composeRule.onNodeWithText(clearCacheTitle).performScrollTo()
         composeRule.onNodeWithText(clearCacheTitle).performClick()
         composeRule.waitForIdle()

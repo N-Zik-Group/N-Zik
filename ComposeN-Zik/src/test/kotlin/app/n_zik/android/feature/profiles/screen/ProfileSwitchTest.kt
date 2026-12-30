@@ -39,16 +39,16 @@ import app.n_zik.android.data.profiles.preferences.setActiveProfile
 import app.n_zik.android.data.profiles.preferences.writeProfileEntries
 
 /**
- * Pins the profile switch wiring (spec per-profile-notifications, CAP-3 — the call-sites, not
+ * Pins the profile switch wiring (spec per-profile-notifications, CAP-3 - the call-sites, not
  * the helpers): [executeProfileSwitch] cancels the notifications pending on the channels of the
  * profile LEFT (captured before the switch, so the destination can never drift into the cancel
  * target), moves the active slot, and ensures the incoming profile's 6 channels exist.
  *
  * The process exit is asserted NOT to happen here on purpose: it lives in the dialog's
- * onConfirm (the test JVM would die otherwise — Robolectric does not intercept System.exit).
+ * onConfirm (the test JVM would die otherwise - Robolectric does not intercept System.exit).
  *
  * Robolectric provides the real framework plumbing (NotificationManager, SharedPreferences).
- * The encrypted-prefs commit is stubbed — EncryptedSharedPreferences needs the AndroidKeyStore,
+ * The encrypted-prefs commit is stubbed - EncryptedSharedPreferences needs the AndroidKeyStore,
  * which is unavailable on the Robolectric JVM (the documented constraint, see
  * RewindPlaylistWorkersTest).
  */
@@ -90,8 +90,8 @@ class ProfileSwitchTest {
                 NotificationChannel("rewind", "Rewind", NotificationManager.IMPORTANCE_LOW),
             ),
         )
-        // A pending notification on the OUTGOING profile's channel — it survives a process
-        // death, so the switch must cancel it — and one on the base channel, which survives.
+        // A pending notification on the OUTGOING profile's channel - it survives a process
+        // death, so the switch must cancel it - and one on the base channel, which survives.
         nm.notify(1, Notification.Builder(context, "rewind_work").build())
         nm.notify(2, Notification.Builder(context, "rewind").build())
         setActiveProfile("work", context)

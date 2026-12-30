@@ -52,7 +52,7 @@ import app.n_zik.android.design.styling.setDefaultPalette
  * only [android.content.Context] and raw files.
  *
  * Timber is not planted in the `:rescue` process (the tree lives in MainApplication): debug
- * builds plant a DebugTree here, release stays silent on purpose — this process handles
+ * builds plant a DebugTree here, release stays silent on purpose - this process handles
  * credentials.
  *
  * An [AppCompatActivity] (not a bare [androidx.activity.ComponentActivity]): the window is set
@@ -78,7 +78,7 @@ class RescueActivity : AppCompatActivity() {
         // But only when the main process is (likely) alive: when it is already dead (marker
         // stale/absent, or the trustworthy probe says so below 31) no kill request is recorded
 //
-        // at all — a stale flag would make the next healthy launch end itself at startup. The
+        // at all - a stale flag would make the next healthy launch end itself at startup. The
         // status line shows "stopped" immediately in that case and the kill button stays disabled.
         if (RescueProcess.isMainProcessLikelyAlive(this)) {
             RescueProcess.requestKillMain(this)

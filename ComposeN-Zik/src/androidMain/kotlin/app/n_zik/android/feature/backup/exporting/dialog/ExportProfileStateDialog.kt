@@ -21,7 +21,7 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
 /**
- * Profiles export — the profile state (the list + the base64 face of every profile that has
+ * Profiles export - the profile state (the list + the base64 face of every profile that has
  * one) as a single .txt file. The suggested name carries the auto-backup-style timestamp, so
  * the cross-profile tag stays parseable on import.
  */

@@ -39,7 +39,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * Compose test for the YTM "Retrospective" home section ([GenericYtmSections]) —
+ * Compose test for the YTM "Retrospective" home section ([GenericYtmSections]) -
  * user request 2026-09-30: the section's video items must be shown in the album
  * format (square thumbnail, title/artist centered below), not as the wide video
  * cards with the duration badge. Any other video section keeps the video format.
@@ -144,7 +144,7 @@ class YtmRetrospectiveSectionAlbumFormatTest {
 
     @Test
     fun accentedRetrospectiveTitleUsesTheAlbumFormatToo() {
-        // The French home page titles the section "Rétrospective" — the accent
+        // The French home page titles the section "Rétrospective" - the accent
         // must match as well (ignoreCase does not normalize accents).
         content(section("Rétrospective"))
 

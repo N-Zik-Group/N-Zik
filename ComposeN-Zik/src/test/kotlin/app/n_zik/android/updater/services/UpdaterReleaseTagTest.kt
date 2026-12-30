@@ -18,7 +18,7 @@ class UpdaterReleaseTagTest {
         Updater.githubRelease = null
         Updater.latestChangelog = null
         Updater.currentChangelog = null
-        // lateinit cannot be reset directly — clear the backing field so
+        // lateinit cannot be reset directly - clear the backing field so
         // `::build.isInitialized` goes back to false between tests
         val buildField = Updater::class.java.getDeclaredField("build")
         buildField.isAccessible = true
@@ -66,7 +66,7 @@ class UpdaterReleaseTagTest {
 
     @Test
     fun `releaseTag targets the non-existent unknown tag for an unrecognized flavor`() {
-        // Unknown flavors must not fall back to the stable tag — they are
+        // Unknown flavors must not fall back to the stable tag - they are
         // served a tag that does not exist, so the updater reports "no update"
         assertEquals("v8.4.0-unknown", Updater.releaseTag("8.4.0-xyz64"))
         assertEquals("v8.4.0-unknown", Updater.releaseTag("8.4.0-gamma"))

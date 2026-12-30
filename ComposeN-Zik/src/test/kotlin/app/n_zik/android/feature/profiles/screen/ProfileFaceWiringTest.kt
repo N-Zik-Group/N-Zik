@@ -41,7 +41,7 @@ import app.n_zik.android.integration.lastfm.lastfmUsernameKey
  * the deterministic initials, and the "Profil" source uses the stored photo when set.
  *
  * Only the keystore-backed [profileSecurePrefs] is stubbed (a JVM has no keystore);
- * every other hop runs for real — the plain profiled prefs, the profile store
+ * every other hop runs for real - the plain profiled prefs, the profile store
  * (display name) and the photo source.
  */
 class ProfileFaceWiringTest {
@@ -65,7 +65,7 @@ class ProfileFaceWiringTest {
         // The profile store (the display name of "work")
         every { context.getSharedPreferences("profile_preferences", Context.MODE_PRIVATE) } returns
             stringPrefsOf("displayName_work" to "Danie")
-        // No account is logged in by default — each test unlocks the ones it needs.
+        // No account is logged in by default - each test unlocks the ones it needs.
         every { securePrefs.getString(ytCookieKey, "") } returns ""
         every { securePrefs.getString(ytAccountNameKey, "") } returns ""
         every { securePrefs.getString(ytAccountThumbnailKey, "") } returns ""
@@ -149,7 +149,7 @@ class ProfileFaceWiringTest {
     @Test
     fun theProfilePrefsFileMappingCoversBothTheBaseAndTheSuffixedNames() {
         val dataDir = File(files, "data").apply { mkdirs() }
-        // A real instance: dataDir is a public field, not a method — mockk cannot stub it.
+        // A real instance: dataDir is a public field, not a method - mockk cannot stub it.
         val appInfo = ApplicationInfo().apply { this.dataDir = dataDir.absolutePath }
         every { context.applicationInfo } returns appInfo
 

@@ -394,7 +394,7 @@ class MainActivity :
             _monet?.removeMonetColorsChangedListener(this)
             _monet = null
             // NzikDispatchers is process-lifetime and shared with PlayerServiceModern's
-            // StreamResolver, which can outlive this Activity — never close it here.
+            // StreamResolver, which can outlive this Activity - never close it here.
         }.onFailure {
             Timber.tag("MainActivity").e("onDestroy removeMonetColorsChangedListener ${it.stackTraceToString()}")
         }
@@ -448,8 +448,8 @@ class MainActivity :
         const val action_debug_open_updater = "app.n_zik.android.action.debug_open_updater"
         const val EXTRA_PROFILE_ID = "profileId"
         // "Now playing" notification tap (spec-notification-click-opens-player): the
-        // notification's content intent — PlayerServiceModern's global session activity
-        // (the PendingIntent media3 uses as the notification content intent, option B) —
+        // notification's content intent - PlayerServiceModern's global session activity
+        // (the PendingIntent media3 uses as the notification content intent, option B) -
         // carries this one-shot token. The tap always deploys the full player, regardless
         // of the keepPlayerMinimized setting.
         const val EXTRA_OPEN_PLAYER_TOKEN = "openPlayerToken"

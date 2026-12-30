@@ -23,7 +23,7 @@ import app.n_zik.innertube.session.hasYouTubeAuthCookie
 
 /**
  * Login state of a profile's accounts (one-shot read, per-profile secure prefs),
- * plus the name and avatar captured by each account's login — the face preview
+ * plus the name and avatar captured by each account's login - the face preview
  * resolves the account sources against them. Shared by the settings face card
  * and the onboarding profile step: both lock the face-source options with the
  * same rule (an account source is locked while that account is not logged in).
@@ -42,7 +42,7 @@ data class AccountLoginState(
 
 /**
  * One-shot read of a profile's account login state and captured face identity.
- * Every chunk is guarded — a failing read just locks its source and blanks its
+ * Every chunk is guarded - a failing read just locks its source and blanks its
  * name/avatar, the profile source is never locked.
  */
 fun loadAccountLoginState(app: Context, profileId: String): AccountLoginState {

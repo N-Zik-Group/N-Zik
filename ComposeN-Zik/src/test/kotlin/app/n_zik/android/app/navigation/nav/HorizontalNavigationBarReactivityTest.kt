@@ -37,7 +37,7 @@ import app.n_zik.android.design.styling.typographyOf
 /**
  * Regression (spec-full-offline-mode wave 2): [HorizontalNavigationBar] used to render
  * from a `remember { buttonList }` getter that froze the button list at the first
- * generation — when the tab set changed (quickpicks leaving on full-offline enable,
+ * generation - when the tab set changed (quickpicks leaving on full-offline enable,
  * re-entering on disable), the bar kept drawing the stale icons. The bar must re-read
  * the live list on every recomposition, no re-navigation included.
  *
@@ -62,7 +62,7 @@ class HorizontalNavigationBarReactivityTest {
     private val navController = mockk<NavController>(relaxed = true)
 
     // Mirrors Skeleton: a fresh bar instance per recomposition, filled with the
-    // current tab list — no remembered bar, no re-navigation.
+    // current tab list - no remembered bar, no re-navigation.
     @Composable
     private fun navBar(tabs: List<String>) {
         val bar = HorizontalNavigationBar(tabIndex = 0, onTabChanged = {}, navController = navController)
@@ -76,7 +76,7 @@ class HorizontalNavigationBarReactivityTest {
     /**
      * Advances the frozen frame clock in two rounds interleaved with idle waits: a state
      * write from the test body is recomposed during the idle pass, not during the clock
-     * advance — the idle processes the recomposition, the next advance runs the frames.
+     * advance - the idle processes the recomposition, the next advance runs the frames.
      */
     private fun settle() {
         composeRule.mainClock.advanceTimeBy(300)
@@ -87,7 +87,7 @@ class HorizontalNavigationBarReactivityTest {
 
     @Test
     fun `tab list changes update the rendered buttons without re-navigation`() {
-        // The default NavigationBarType is IconOnly (no text rendered) — the text-based
+        // The default NavigationBarType is IconOnly (no text rendered) - the text-based
         // assertions below need labels. ApplicationProvider resolves to the same
         // application context lineage as LocalContext.current.preferences in the composable.
         ApplicationProvider.getApplicationContext<Application>()
@@ -106,14 +106,14 @@ class HorizontalNavigationBarReactivityTest {
         composeRule.onNodeWithText("Songs").assertIsDisplayed()
         composeRule.onNodeWithText("Artists").assertIsDisplayed()
 
-        // Mode on: the list shrinks — the replaced tab must leave the bar
+        // Mode on: the list shrinks - the replaced tab must leave the bar
         tabs = listOf("Songs", "Albums")
         settle()
         composeRule.onNodeWithText("Songs").assertIsDisplayed()
         composeRule.onNodeWithText("Albums").assertIsDisplayed()
         composeRule.onNodeWithText("Artists").assertIsNotDisplayed()
 
-        // Mode off: the list grows — the re-entering tab must show up
+        // Mode off: the list grows - the re-entering tab must show up
         tabs = listOf("Songs", "Artists", "QuickPicks")
         settle()
         composeRule.onNodeWithText("Artists").assertIsDisplayed()

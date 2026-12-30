@@ -31,13 +31,13 @@ import org.robolectric.annotation.Config
  * settings file the provider reports under another MIME (e.g. text/comma-separated-values,
  * which the app's ImportSettings accepts) was hidden or greyed out in the picker and could
  * not be selected. The rescue picker must accept the same MIME types as the app's
- * ImportSettings — copied here (the :rescue process stays independent of components.import).
+ * ImportSettings - copied here (the :rescue process stays independent of components.import).
  *
  * JUnit 4 + [RobolectricTestRunner], executed through the project's junit-vintage-engine on
  * the JUnit 5 platform. The rule launches the real [RescueActivity]. No alive marker is
  * planted: with the marker absent the process guard releases immediately, so the click
  * reaches the confirmation dialog instead of the "main process running" warning (and
- * [RescueActivity.onCreate] records no kill request — a dead process has none).
+ * [RescueActivity.onCreate] records no kill request - a dead process has none).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
@@ -116,7 +116,7 @@ class RescueScreenImportSettingsTest {
         // the app can import is selectable here too.
         assertEquals("*/*", started.type)
         // The contract stores the filter as a String[] extra (putExtra(String, String[])
-        // overload), so it must be read back with getStringArrayExtra — the parcelable
+        // overload), so it must be read back with getStringArrayExtra - the parcelable
 
         // variant is always null here.
         val mimeFilter = started.getStringArrayExtra(Intent.EXTRA_MIME_TYPES)

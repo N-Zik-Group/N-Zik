@@ -35,7 +35,7 @@ import org.robolectric.shadows.ShadowLooper
  * instead of real time.
  *
  * JUnit 4 + [RobolectricTestRunner], executed through the project's
- * junit-vintage-engine on the JUnit 5 platform — do not convert the annotations
+ * junit-vintage-engine on the JUnit 5 platform - do not convert the annotations
  * to JUnit 5, the Robolectric runner only works with JUnit 4.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -75,7 +75,7 @@ class InvincibleServiceTest {
         // removeCallbacks) and performs the one-shot startForeground.
         service.sendBroadcast(Intent(Intent.ACTION_SCREEN_OFF))
         // Robolectric (PAUSED looper mode) delivers the broadcast to the
-        // registered receiver through the main looper — flush it before
+        // registered receiver through the main looper - flush it before
 
         // asserting on the one-shot startForeground.
         ShadowLooper.idleMainLooper()
@@ -95,7 +95,7 @@ class InvincibleServiceTest {
         scheduler.runCurrent() // initial tick coroutine suspends in delay(30_000)
 
         // Two SCREEN_ON broadcasts in a row: each cancels the previous tick job and
-        // relaunches runTickLoop (which ticks immediately) — only the last chain survives.
+        // relaunches runTickLoop (which ticks immediately) - only the last chain survives.
         service.sendBroadcast(Intent(Intent.ACTION_SCREEN_ON))
         ShadowLooper.idleMainLooper()
         scheduler.runCurrent() // the relaunched loop starts, ticks, suspends

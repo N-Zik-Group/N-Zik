@@ -26,8 +26,8 @@ fun rememberListenTogetherGuestLock(): Boolean = listenTogetherGuestLock.value
 /**
  * Predicate (spec-listen-together-guest-lock-hardening, matrix row
  * MINIPLAYER_DISMISS_GUEST): whether the player sheet's dismiss swipe must be
- * disabled. The dismiss gesture runs a destructive onDismiss — it clears the
- * queue (synced from the host), stops the radio and stops the player service —
+ * disabled. The dismiss gesture runs a destructive onDismiss - it clears the
+ * queue (synced from the host), stops the radio and stops the player service -
  * so while a Listen Together guest is locked the gesture itself is disabled,
  * independent of the "disable closing player swiping down" setting.
  */

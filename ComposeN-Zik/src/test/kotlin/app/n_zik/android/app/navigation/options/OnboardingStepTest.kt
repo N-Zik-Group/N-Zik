@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test
  * The restore step can restart the app, so the flow contract under test here is the
  * step sequence itself: the activity persists the current step on every transition and
  * resumes at it after a restart (see `DataStoreUtils.KEY_ONBOARDING_STEP`). A successful
- * restore never completes the flow — the complete flag stays unwritten, so the restart
+ * restore never completes the flow - the complete flag stays unwritten, so the restart
  * lands back on the persisted step and the user stays inside onboarding. The same holds
  * for a Discord-token restart from the accounts step: it advances to the profile step
  * (persisted) and the restart lands on it.
@@ -137,7 +137,7 @@ class OnboardingStepTest {
 
         // complete flag, so whatever step the flow persisted before the restart resumes
 
-        // inside onboarding — never the main app
+        // inside onboarding - never the main app
 
         assertEquals(
 

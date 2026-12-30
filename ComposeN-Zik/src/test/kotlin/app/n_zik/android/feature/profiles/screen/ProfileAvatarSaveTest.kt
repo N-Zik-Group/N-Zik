@@ -37,7 +37,7 @@ import app.n_zik.android.design.image.PosixAtomicFileShadow
 
  * longest side and re-encodes it as a JPEG at [AVATAR_JPEG_QUALITY] at exactly
 
- * `profiles/<id>/avatar.jpg` — the face travels base64 inside the profile state .txt export,
+ * `profiles/<id>/avatar.jpg` - the face travels base64 inside the profile state .txt export,
 
  * so a raw multi-megabyte pick (often a PNG) must not end up on disk. Robolectric is required
 

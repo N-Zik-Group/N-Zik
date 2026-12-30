@@ -89,7 +89,7 @@ private val INITIALS_BACKGROUNDS = listOf(
 
 /**
  * The face avatar: a photo (URL or local file) over the deterministic initials, both
- * clipped to the artist roundness ([artistThumbnailShape] — the same shape the artist
+ * clipped to the artist roundness ([artistThumbnailShape] - the same shape the artist
  * logo uses). While the photo is loading the app-wide Coil loader shows (the same
  * static expressive placeholder the other thumbnails use); a failing photo load keeps
  * the initials visible, so the face always renders something (spec decision Q1). Every
@@ -245,7 +245,7 @@ fun ProfileCard(
             if (onToggleShare != null) {
                 Spacer(modifier = Modifier.height(12.dp))
                 // The sharing toggles (spec-profile-data-separation): one per shareable
-                // item. The location change applies at the NEXT process boot — the
+                // item. The location change applies at the NEXT process boot - the
 //
                 // locations are resolved at boot, never swapped hot in process.
                 OtherSwitchSettingEntry(

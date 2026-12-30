@@ -22,9 +22,9 @@ import app.n_zik.android.data.profiles.storage.ProfileDataItem
 /**
  * Tests the profile-data purge run on the profiles-page deletion (spec-profile-data-separation):
  * [purgeProfileData] wipes only the deleted profile's SEPARATE data (its suffixed dirs + its
- * suffixed index, side files included), forgets its sharing flags, and leaves the base data —
- * the shared locations — untouched. The context is a fresh mock (the screen's deletion flow is
- * a fire-and-forget dialog callback, so the purge itself is the testable unit — the same
+ * suffixed index, side files included), forgets its sharing flags, and leaves the base data -
+ * the shared locations - untouched. The context is a fresh mock (the screen's deletion flow is
+ * a fire-and-forget dialog callback, so the purge itself is the testable unit - the same
  * pattern as [ProfileAvatarPurgeTest] for the avatar purge).
  */
 class ProfileDataPurgeTest {
@@ -88,7 +88,7 @@ class ProfileDataPurgeTest {
         File(filesDir, "waveforms_work").apply { mkdirs(); File(this, "w.json").writeText("x") }
         File(databasesDir, "exoplayer_internal_work.db").writeText("index")
         File(databasesDir, "exoplayer_internal_work.db-wal").writeText("wal")
-        // The base (unsuffixed) data — the shared locations.
+        // The base (unsuffixed) data - the shared locations.
         File(cacheDir, "exo_downloads").apply { mkdirs(); File(this, "dl.bin").writeText("base") }
         File(cacheDir, "exoplayer").apply { mkdirs(); File(this, "stream.bin").writeText("base") }
         File(filesDir, "app_covers").apply { mkdirs(); File(this, "cover.jpg").writeText("base") }

@@ -24,12 +24,12 @@ import org.robolectric.annotation.Config
 
 /**
  * Compose UI test for the profile selection dialog of [RescueScreen]
- * (gh-896 — the dialog renders on the shared canon frame).
+ * (gh-896 - the dialog renders on the shared canon frame).
  *
  * The Next pill must stay inert until a profile is checked: on the shared
  * [ButtonRow] the disabled pill stays visible (dimmed) but never fires the
  * reset. Regression guard for the migration: a pill that is always enabled
- * — or always disabled — would slip past the visual check.
+ * - or always disabled - would slip past the visual check.
  *
  * JUnit 4 + [RobolectricTestRunner], executed through the project's junit-vintage-engine on
  * the JUnit 5 platform. The rule launches the real [RescueActivity]. No alive marker is
@@ -60,7 +60,7 @@ class RescueScreenProfilesSelectionTest {
     fun `reset profiles next pill stays disabled until a profile is checked`() {
         composeRule.waitForIdle()
 
-        // Open the "Reset profiles" selection dialog (ALL category — the default).
+        // Open the "Reset profiles" selection dialog (ALL category - the default).
         composeRule
             .onNodeWithText(context.getString(R.string.recovery_reset_profiles))
             .performScrollTo()

@@ -13,15 +13,15 @@ import app.n_zik.android.MainActivity
 
 /**
  * Contract of the consumer side of the "now playing" notification's content intent
- * (spec-notification-click-opens-player — the consumer side is unit-tested here, same
+ * (spec-notification-click-opens-player - the consumer side is unit-tested here, same
  * convention as [app.n_zik.android.feature.rewind.screen.deck.RewindDeckDeepLinkTest]):
  * - [openPlayerTokenFromIntent]: the tap token carried by the "now playing"
  *   notification's content intent ([MainActivity.EXTRA_OPEN_PLAYER_TOKEN], the service's
  *   one-shot System.currentTimeMillis() token, static per service instance) must decode to
  *   the token, so the app deploys the full player. Anything else (missing extra, 0,
  *   negative) yields null, so the app starts without a forced player open (NO_EXTRA).
- *   Staleness is NOT rejected here — the task record re-sends the original launch intent
- *   (extras intact) after a process-death restore, and the token is static per service —
+ *   Staleness is NOT rejected here - the task record re-sends the original launch intent
+ *   (extras intact) after a process-death restore, and the token is static per service -
  *   it is rejected at deployment time by a live comparison against the current service's
  *   token (see the cold deploy site in MainActivity).
  *

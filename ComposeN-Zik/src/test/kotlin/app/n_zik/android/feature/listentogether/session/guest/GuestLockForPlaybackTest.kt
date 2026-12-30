@@ -43,7 +43,7 @@ class GuestLockForPlaybackTest {
     @Test
     fun `lock predicate matches the manager combine of role and room state`() {
         // The manager derives listenTogetherGuestLock from
-        // `state != null && roomRole != RoomRole.HOST` — the pure function must agree
+        // `state != null && roomRole != RoomRole.HOST` - the pure function must agree
 
         // for every (roomState, role) pair
         for (roomStatePresent in listOf(false, true)) {

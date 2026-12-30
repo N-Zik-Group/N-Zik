@@ -11,7 +11,7 @@ import org.robolectric.annotation.Config
 import java.io.File
 
 /**
- * gh-606 N3 — `UpdateDownloadManager.clearCache` must purge the APK directory it derives from
+ * gh-606 N3 - `UpdateDownloadManager.clearCache` must purge the APK directory it derives from
  * the context (the private `cleanupTempFiles` builds it from
  * `<external files>/Download/nzik_updates`) and reset the download state to
  * [UpdateDownloadManager.DownloadState.Idle]. The file-based core [UpdateDownloadManager.cleanupUpdateDir]

@@ -18,7 +18,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 /**
- * gh-606 N3 — the APK purge core extracted from `UpdateDownloadManager.cleanupTempFiles` must
+ * gh-606 N3 - the APK purge core extracted from `UpdateDownloadManager.cleanupTempFiles` must
  * delete every file in the update directory while keeping the directory itself, and must be a
  * no-op (returning 0) when the directory is empty or missing.
  *

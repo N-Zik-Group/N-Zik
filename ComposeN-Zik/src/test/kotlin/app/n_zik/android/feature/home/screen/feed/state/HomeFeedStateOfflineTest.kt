@@ -57,13 +57,13 @@ import app.n_zik.android.data.recommendations.quickPicksAccountIdentity
 /**
  * Robolectric unit tests for the offline gating in [HomeFeedState]:
  * while the network is down, load/refresh must run the local-only phase (event
- * table) and skip the charts, discover, quick-picks and home-page requests —
+ * table) and skip the charts, discover, quick-picks and home-page requests -
  * while still marking the load as done (loadedData is what the revisit skip
  * consumes) and without flashing the pull-to-refresh indicator.
  *
  * The trending related page is the one intentional exception: the local phase
  * still requests it (seeded by the local trending song, or the app's fallback
- * seed when the history is empty) and handles its offline failure — pinned by
+ * seed when the history is empty) and handles its offline failure - pinned by
  * `verify(exactly = 1)`. The other network functions are stubbed to fail, so
  * any accidental call would show up as a failure result in addition to
  * breaking the `verify(exactly = 0)` assertions.
@@ -80,7 +80,7 @@ class HomeFeedStateOfflineTest {
 
     /**
      * MockK's suspend stubbing unwraps a `returns` value that is itself a
-     * kotlin.Result one level — wrap the intended failure in an extra
+     * kotlin.Result one level - wrap the intended failure in an extra
      * Result.success so a (disallowed) call returns the intended failure
      * result (same trick as QuickPicksBrowseHandlerTest.relatedPageResult).
      */
@@ -96,7 +96,7 @@ class HomeFeedStateOfflineTest {
 
         // Real isNetworkConnected against the shadow ConnectivityManager: the
         // default shadow state holds an active network with no INTERNET
-        // capability (reads as offline — the same premise NetworkGateTest
+        // capability (reads as offline - the same premise NetworkGateTest
         // relies on), set explicitly so the test does not depend on defaults.
         val cm = app.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         val caps = ShadowNetworkCapabilities.newInstance()
@@ -111,7 +111,7 @@ class HomeFeedStateOfflineTest {
         mockkObject(Database)
         every { Database.eventTable } returns eventTable
 
-        // The Innertube request functions are top-level extensions — mock them
+        // The Innertube request functions are top-level extensions - mock them
         // through their file facades, not through the Innertube object.
         mockkStatic("app.n_zik.innertube.requests.discovery.ChartsPageCompleteKt")
         coEvery { Innertube.chartsPageComplete(any()) } returns offlineFailureStub(Result.failure(offlineError))
@@ -124,7 +124,7 @@ class HomeFeedStateOfflineTest {
         coEvery { YtMusic.getHomePage(any(), any(), any()) } returns offlineFailureStub(Result.failure(offlineError))
         coEvery { YtMusic.getHomeFirstPage(any()) } returns offlineFailureStub(Result.failure(offlineError))
 
-        // isYouTubeLoggedIn() reads EncryptedSharedPreferences (AndroidKeyStore —
+        // isYouTubeLoggedIn() reads EncryptedSharedPreferences (AndroidKeyStore -
         // unavailable on the Robolectric JVM); the offline load never needs a
         // logged-in session.
         mockkStatic("app.n_zik.android.integration.youtubelogin.YouTubeLoginStateKt")
@@ -181,7 +181,7 @@ class HomeFeedStateOfflineTest {
     }
 
     private fun verifyNetworkPhasesSkipped() {
-        // MockK's verify lambda is not suspend — runBlocking lets the suspend
+        // MockK's verify lambda is not suspend - runBlocking lets the suspend
         // calls be recorded inside it (AGENTS.md runBlocking exception).
         verify(exactly = 0) {
             runBlocking {

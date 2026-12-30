@@ -30,12 +30,12 @@ import app.n_zik.android.feature.listentogether.session.playback.listenTogetherG
  * shared ExoPlayer ONLY through this facade. While [listenTogetherGuestLock] is on, every
  * operation that can desynchronize the room is a no-op (fail-closed: any operation not
  * explicitly in the "passing" list is blocked) plus a throttled "the host controls playback"
- * toast. Play/pause, volume and queries always pass through — a guest's play resynchronizes
+ * toast. Play/pause, volume and queries always pass through - a guest's play resynchronizes
  * them to the host (Spotify Jam semantics).
  *
  * Two extra guarantees while locked:
  *  - **Blocked-op tail suppression.** User helpers (`forcePlay`, `playAtIndex`, …) call a
- *    blocked load/skip op and then — same synchronous chain — call the pass-through tail
+ *    blocked load/skip op and then - same synchronous chain - call the pass-through tail
  *    `prepare()` / `volume = …` / `playWhenReady = true`, which would resume a paused track
  *    after a blocked "play another track" attempt (user report 2026-09-29). A per-thread
  *    call sequence suppresses exactly the tail of each blocked chain; a real guest
@@ -75,7 +75,7 @@ class ListenTogetherGuestGuardPlayer(
          * Blocked-op tail suppression (see class KDoc). A blocked head op opens a window of
          * [TAIL_WINDOW_MS]: inside it, the pass-through state ops that user helpers chain after
          * the head (`prepare()` / `volume = …` / `playWhenReady = true`) are no-ops, so the
-         * blocked op stays atomic. The window is deliberately tiny — the extension chains are
+         * blocked op stays atomic. The window is deliberately tiny - the extension chains are
          * synchronous in-memory calls (microseconds) while any real user tap lands on a later
          * event-loop iteration, well beyond 50 ms (human reaction time is ~200 ms).
          */
@@ -104,7 +104,7 @@ class ListenTogetherGuestGuardPlayer(
         /**
          * Shared "the host controls playback" toast for entry points blocked at the UI
          * layer (e.g. the player-sheet dismiss swipe) whose operation never reaches the
-         * per-facade [guard] — same string as the guard, independently throttled (this companion
+         * per-facade [guard] - same string as the guard, independently throttled (this companion
          * window is process-wide real-time; the guard's is per-facade and clock-injectable for
          * tests), so no blocked attempt is silent (spec-listen-together-guest-lock-hardening).
          */
@@ -154,7 +154,7 @@ class ListenTogetherGuestGuardPlayer(
     }
 
     /**
-     * Timestamp (per [clock]) of the last blocked-toast emission — throttle state only, never lock
+     * Timestamp (per [clock]) of the last blocked-toast emission - throttle state only, never lock
      * state. `null` = never toasted, so the very first blocked op is never swallowed by the window.
      */
     @Volatile
@@ -227,12 +227,12 @@ class ListenTogetherGuestGuardPlayer(
     // Passing while locked (inherited [ForwardingPlayer] delegation, never overridden):
 //
     // mute/unmute, device volume (setDeviceVolume/increaseDeviceVolume/decreaseDeviceVolume/
-    // setDeviceMuted — a guest's own output volume stays theirs, "volume stays available"),
+    // setDeviceMuted - a guest's own output volume stays theirs, "volume stays available"),
 //
     // every reader/query, addListener/removeListener, release, audioSessionId.
     // The play-state pass-throughs (play/pause/prepare/setVolume/setPlayWhenReady) ARE overridden
 //
-    // below — still passing while locked, but no-ops inside the blocked-op tail window
+    // below - still passing while locked, but no-ops inside the blocked-op tail window
 //
     // (see [inTailSuppression]) and the observation point for the guest's play/pause intent
 //
@@ -297,7 +297,7 @@ class ListenTogetherGuestGuardPlayer(
     /** Accepted external transport intent, including no-op pauses; blocked guest tails never report. */
     internal var onTransportIntent: ((Boolean) -> Unit)? = null
 
-    /** Registers [playWhenReady] as the guest's own play/pause intent — only while locked and outside the tail window (a suppressed tail call is not an intent). */
+    /** Registers [playWhenReady] as the guest's own play/pause intent - only while locked and outside the tail window (a suppressed tail call is not an intent). */
     private fun registerGuestPlayPause(playWhenReady: Boolean) {
         if (!listenTogetherGuestLock.value) return
         onGuestPlayPause?.invoke(playWhenReady)
@@ -407,7 +407,7 @@ class ListenTogetherGuestGuardPlayer(
         guard("setAudioAttributes") { super.setAudioAttributes(audioAttributes, handleAudioFocus) }
 
     // Device volume (setDeviceVolume/increaseDeviceVolume/decreaseDeviceVolume/setDeviceMuted)
-    // is intentionally NOT guarded: it is a pass-through like setVolume — a guest's own output
+    // is intentionally NOT guarded: it is a pass-through like setVolume - a guest's own output
 //
     // volume is theirs to control ("volume stays available"), and it never desynchronizes the
     // room (review finding: the hidden/blocked device-volume commands exceeded that scope).
@@ -450,7 +450,7 @@ class ListenTogetherGuestGuardPlayer(
     /**
      * Runs [block] only while the guest lock is off; while the lock is on the operation becomes a
      * no-op (throttled toast + log) and never throws. Reads [listenTogetherGuestLock] on every
-     * call (AD-3 — no cache).
+     * call (AD-3 - no cache).
      */
     private fun guard(op: String, block: () -> Unit) {
         if (listenTogetherGuestLock.value) {
@@ -474,7 +474,7 @@ class ListenTogetherGuestGuardPlayer(
     /**
      * Emits the throttled "the host controls playback" toast for an operation that lives on the
      * ExoPlayer-only surface (e.g. `setPreferredAudioDevice`) and therefore cannot be expressed on
-     * the [Player] interface — the fail-closed policy (AD-2) and the toast throttle stay in one place.
+     * the [Player] interface - the fail-closed policy (AD-2) and the toast throttle stay in one place.
      */
     fun reportBlockedOp() {
         showBlockedToastIfNeeded()

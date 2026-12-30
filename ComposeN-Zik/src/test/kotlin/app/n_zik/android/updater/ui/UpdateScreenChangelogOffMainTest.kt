@@ -14,12 +14,12 @@ import org.junit.jupiter.api.Test
 import java.io.ByteArrayInputStream
 
 /**
- * Issue #606 M7a — `UpdateScreen.kt`'s local changelog read (`R.raw.release_notes`) used to run
+ * Issue #606 M7a - `UpdateScreen.kt`'s local changelog read (`R.raw.release_notes`) used to run
  * synchronously inside a `remember { }` block during composition (Main thread). It is now
  * extracted to the top-level [readLocalReleaseNotes] and dispatched via
  * `withContext(NzikDispatchers.DATA)` from a `LaunchedEffect`. The read itself has no UI-thread
  * dependency (plain resource I/O), so the offload must change neither its result nor
- * correctness for the same context — only which thread runs it. `Context`/`Resources` are mocked
+ * correctness for the same context - only which thread runs it. `Context`/`Resources` are mocked
  * (rather than resolved through Robolectric's real resource table) so the test exercises exactly
  * the read logic, independent of resource-merging setup.
  */

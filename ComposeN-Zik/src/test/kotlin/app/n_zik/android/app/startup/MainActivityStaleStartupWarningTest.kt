@@ -23,11 +23,11 @@ import org.robolectric.annotation.Config
 
 /**
  * S1 (Phase 1 download fix, 2026-10-22): the startup stale-download warning parked in
- * [MyDownloadHelper.pendingStaleStartupCount] is consumed on window focus — the re-validation
+ * [MyDownloadHelper.pendingStaleStartupCount] is consumed on window focus - the re-validation
  * runs before the app window is visible, where the system silently drops toasts. The contract
  * pinned here: shown (and the counter reset) only while the window has focus, exactly once,
  * with the parked count. The focus trigger is the real [MainActivity.onWindowFocusChanged]
- * (robolectric.properties pins a plain Application — same harness as
+ * (robolectric.properties pins a plain Application - same harness as
  * MainActivityProfileShortcutLifecycleTest). The controller is destroyed in teardown
  * so the activity's lifecycleScope collector cannot fire in the next
  * test (statics persist across methods in the same sandbox).

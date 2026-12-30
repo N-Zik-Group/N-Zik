@@ -43,7 +43,7 @@ class ProfileAvatarPurgeTest {
     @Test
     fun purgeToleratesAProfileWithoutFiles() {
         val files = tempFiles()
-        // A profile that never set a custom photo has no files dir — the purge is a no-op.
+        // A profile that never set a custom photo has no files dir - the purge is a no-op.
         deleteProfileAvatar(contextWith(files), "ghost")
         assertTrue(!File(files, "profiles").exists() || File(files, "profiles").listFiles().orEmpty().isEmpty())
     }

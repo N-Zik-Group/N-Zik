@@ -41,7 +41,7 @@
             <action android:name="android.intent.action.WEB_SEARCH" />
         </intent>
         <!-- Required on API 30+ (package visibility) to resolve the default home launcher in
-             ShortcutIconSync.homeLauncherPackage — without this, resolveActivity() cannot see the
+             ShortcutIconSync.homeLauncherPackage - without this, resolveActivity() cannot see the
              launcher and always returns null. -->
         <intent>
             <action android:name="android.intent.action.MAIN" />

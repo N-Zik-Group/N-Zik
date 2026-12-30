@@ -94,7 +94,7 @@ class RescueScreenResetSettingsTargetTest {
         mockkStatic("app.n_zik.android.data.profiles.preferences.ProfileSecurePrefsKt")
         every { profileSecurePrefs(any(), "work") } returns workSecure
         // The success toast resumes on the compose test dispatcher's worker thread
-        // (no Looper prepared there): stub it out — the store clearing is the assertion.
+        // (no Looper prepared there): stub it out - the store clearing is the assertion.
         mockkStatic("es.dmoral.toasty.Toasty")
         every {
             Toasty.success(any<Context>(), any<CharSequence>(), any<Int>(), any<Boolean>())
