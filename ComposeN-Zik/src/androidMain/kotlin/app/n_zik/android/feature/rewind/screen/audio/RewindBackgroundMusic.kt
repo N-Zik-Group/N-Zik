@@ -151,10 +151,10 @@ class RewindBackgroundMusicController(
             return
         }
         if (shouldSwitchTrack(elapsed)) {
-            Timber.tag(REWIND_BGM_TAG).d("Standby miss on card $page — preparing its track, current keeps playing")
+            Timber.tag(REWIND_BGM_TAG).d("Standby miss on card $page - preparing its track, current keeps playing")
             prepareStandby(page)
         } else {
-            Timber.tag(REWIND_BGM_TAG).d("Settle on card $page skipped (debounce) — no new load, current track continues")
+            Timber.tag(REWIND_BGM_TAG).d("Settle on card $page skipped (debounce) - no new load, current track continues")
         }
     }
 
@@ -165,13 +165,13 @@ class RewindBackgroundMusicController(
         val player = active
         when (decision) {
             BgmYieldDecision.PauseAll -> {
-                Timber.tag(REWIND_BGM_TAG).i("Yield: main player started — background fades out and pauses")
+                Timber.tag(REWIND_BGM_TAG).i("Yield: main player started - background fades out and pauses")
                 if (player != null && player.playWhenReady) {
                     fadeVolume(player, 0f, REWIND_BGM_STATE_FADE_MS) { player.playWhenReady = false }
                 }
             }
             BgmYieldDecision.ResumeActive -> {
-                Timber.tag(REWIND_BGM_TAG).i("Yield released: main player stopped — background fades back in")
+                Timber.tag(REWIND_BGM_TAG).i("Yield released: main player stopped - background fades back in")
                 if (player != null && !muted) {
                     player.playWhenReady = true
                     fadeVolume(player, currentVolume(), REWIND_BGM_STATE_FADE_MS)
@@ -330,7 +330,7 @@ class RewindBackgroundMusicController(
         if (standbyPreparedPage == page) return // already preparing or holding this page's track
         if (!fromFadeTail && fadeJob?.isActive == true) {
             deferredPreparePage = page
-            Timber.tag(REWIND_BGM_TAG).d("Standby prepare of card $page deferred — swap fade still running")
+            Timber.tag(REWIND_BGM_TAG).d("Standby prepare of card $page deferred - swap fade still running")
             return
         }
         standbyPreparedPage = page
@@ -340,7 +340,7 @@ class RewindBackgroundMusicController(
                 standbyPreparedPage = null
                 return@launch
             }
-            if (standbyPreparedPage != page) return@launch // the deck moved on — stale resolution
+            if (standbyPreparedPage != page) return@launch // the deck moved on - stale resolution
             player.setMediaItem(MediaItem.fromUri(ExternalUris.youtubeMusic(hold.trackId)))
             standbyHold = hold
             player.volume = 0f
@@ -408,7 +408,7 @@ class RewindBackgroundMusicController(
             incoming.setAudioAttributes(incoming.audioAttributes, true)
             outgoing.pause()
             outgoing.volume = 0f
-            Timber.tag(REWIND_BGM_TAG).d("Swap done on card $page — focus handed to the new active player")
+            Timber.tag(REWIND_BGM_TAG).d("Swap done on card $page - focus handed to the new active player")
             standbyPreparedPage = null
             prepareStandby(fadeTailPreparePage(deferredPreparePage, page + 1), fromFadeTail = true)
             deferredPreparePage = null
@@ -419,7 +419,7 @@ class RewindBackgroundMusicController(
     private fun standbyFailed(error: PlaybackException) {
         val page = standbyPreparedPage ?: return
         val hold = standbyHold?.takeIf { it.page == page }
-        Timber.tag(REWIND_BGM_TAG).w(error, "Standby track failed (card $page, ${hold?.trackId}) — current track continues, next taken from the pool")
+        Timber.tag(REWIND_BGM_TAG).w(error, "Standby track failed (card $page, ${hold?.trackId}) - current track continues, next taken from the pool")
         standbyPreparedPage = null
         standbyHold = null
         if (hold != null) {
@@ -439,7 +439,7 @@ class RewindBackgroundMusicController(
 
     /** Uses the standby to replace a failed track only when it holds the settled card. */
     private fun activeFailed(error: PlaybackException) {
-        Timber.tag(REWIND_BGM_TAG).w(error, "Active track failed — replacing from the standby for card $currentPage")
+        Timber.tag(REWIND_BGM_TAG).w(error, "Active track failed - replacing from the standby for card $currentPage")
         val standby = standby ?: return
         // Same guard as onPageSettled: the standby must actually hold this card's track
         if (standby.playbackState == Player.STATE_READY && standbyHold?.page == currentPage) {

@@ -24,7 +24,7 @@ import app.n_zik.android.feature.rewind.screen.data.TopSong
  * (downloaded-first, seeded deterministic shuffle, cap 30, distinct, blank ids dropped),
  * cyclic card → track assignment, the 800 ms settle debounce, the start offset (downloaded:
  * triangular mid-bias bounded `duration - 20 s`; streamed: always 0; unknown/short: 0) and the
- * yield state machine against the main player. Pure — no player, no UI.
+ * yield state machine against the main player. Pure - no player, no UI.
  */
 class RewindBackgroundMusicTest {
 
@@ -276,7 +276,7 @@ class RewindBackgroundMusicTest {
             contentTrackForPage(data, page = 6, random = Random(42)),
             contentTrackForPage(data, page = 6, random = Random(42))
         )
-        // Revisits (fresh rolls) eventually land on different items — variety, still in-list
+        // Revisits (fresh rolls) eventually land on different items - variety, still in-list
         val ids = (0 until 50).map { songIdOf(contentTrackForPage(data, page = 6, random = Random(it.toLong()))) }
         assertTrue("expected variety across visits, got $ids", ids.distinct().size > 1)
     }
@@ -294,7 +294,7 @@ class RewindBackgroundMusicTest {
             )
         )
         repeat(20) { i ->
-            // The unresolvable artist is excluded from the roll — no silent pool fallback
+            // The unresolvable artist is excluded from the roll - no silent pool fallback
             assertEquals(
                 BgmContentTrack.SongTrack("s1"),
                 contentTrackForPage(data, page = 4, random = Random(i.toLong()))
@@ -354,7 +354,7 @@ class RewindBackgroundMusicTest {
     fun standbySwapPageLandsOnTheCardOnScreen() {
         // The preloaded track of a fast swipe swaps as soon as it is ready (v7)
         assertEquals(5, standbySwapPage(currentPage = 5, standbyHoldPage = 5, activeTrackPage = 3))
-        // Stale hold — the deck moved on while the load was in flight → no swap
+        // Stale hold - the deck moved on while the load was in flight → no swap
         assertNull(standbySwapPage(currentPage = 5, standbyHoldPage = 4, activeTrackPage = 3))
         // Nothing settled yet → no swap
         assertNull(standbySwapPage(currentPage = -1, standbyHoldPage = -1, activeTrackPage = null))

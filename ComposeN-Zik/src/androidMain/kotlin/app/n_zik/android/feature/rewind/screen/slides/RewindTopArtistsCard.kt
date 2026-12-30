@@ -111,7 +111,7 @@ fun RewindTopArtistsCard(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
-                            // The name is the slide hero — two lines max, then marquee
+                            // The name is the slide hero - two lines max, then marquee
                             RewindAdaptiveTitle(
                                 text = top.artist.cleanName(),
                                 color = rewindColors.value.cream,

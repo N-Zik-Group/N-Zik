@@ -24,13 +24,13 @@ import org.robolectric.annotation.Config
  * Layout-semantics tests for the artist-bio overflow measurement
  * ([RewindTopArtistSpotlightCard]).
  *
- * The bio's overflow detection (the "SEE MORE" pill decision — the auto-drift has been
+ * The bio's overflow detection (the "SEE MORE" pill decision - the auto-drift has been
  * removed) compares two measurements: the bio area's height and the bio's NATURAL
  * height, read from a hidden full-text copy inside the same box. That hidden copy
  * must be measured past the box's bounded constraint, via
- * `wrapContentHeight(align = Top, unbounded = true)` — these tests pin the same
+ * `wrapContentHeight(align = Top, unbounded = true)` - these tests pin the same
  * [onGloballyPositioned]-based geometry invariant with fixed-size boxes (no text
- * metrics — fully deterministic), so a future Compose behavior change fails loudly
+ * metrics - fully deterministic), so a future Compose behavior change fails loudly
  * instead of silently reporting zero overflow.
  *
  * Background (why the unbounded measurement is mandatory): in Compose 1.12 a Column
@@ -54,7 +54,7 @@ class RewindBioDriftMeasurementTest {
         // (60 + 80 = 140dp) exceeds the block (100dp). The last element must land at
         // its natural offset (140dp from the block top), i.e. 40dp below the block's
 
-        // bottom — that 40dp is the natural overflow the SEE MORE decision reads.
+        // bottom - that 40dp is the natural overflow the SEE MORE decision reads.
         val blockBottom = arrayOf(0)
         val lastElementBottom = arrayOf(0)
         composeRule.mainClock.autoAdvance = false
@@ -98,7 +98,7 @@ class RewindBioDriftMeasurementTest {
         // The counterfactual the hidden copy must never fall into: a plain capped
         // Column squashes its children to the remaining space, so the last element's
 
-        // bottom stays on the block's bottom and the overflow would measure as zero —
+        // bottom stays on the block's bottom and the overflow would measure as zero -
         // the exact failure that would keep the SEE MORE pill from ever appearing.
         val blockBottom = arrayOf(0)
         val lastElementBottom = arrayOf(0)
@@ -140,7 +140,7 @@ class RewindBioDriftMeasurementTest {
         // A bio that fits must not report any overflow: the hidden copy's bottom
         // stays at or above the block's bottom, so the overflow decision
 
-        // (natural > area) stays false — the pill never appears, the text is
+        // (natural > area) stays false - the pill never appears, the text is
         // rendered in full with no clamp.
         val blockBottom = arrayOf(0)
         val lastElementBottom = arrayOf(0)

@@ -279,7 +279,7 @@ fun RewindFinaleCard(
                     ) {
                         FinaleFeature(
                             label = stringResource(R.string.rewind_finale_top_artist),
-                            title = topArtist?.artist?.cleanName() ?: "—",
+                            title = topArtist?.artist?.cleanName() ?: "-",
                             subtitle = topArtist?.let { stringResource(R.string.rewind_minutes_compact, formatRewindNumber(it.minutes)) } ?: "",
                             imageUrl = topArtist?.artist?.thumbnailUrl,
                             circular = true,
@@ -295,7 +295,7 @@ fun RewindFinaleCard(
                     ) {
                         FinaleFeature(
                             label = stringResource(R.string.rewind_finale_top_song),
-                            title = topSong?.song?.cleanTitle() ?: "—",
+                            title = topSong?.song?.cleanTitle() ?: "-",
                             subtitle = topSong?.let { rewindCount(R.plurals.rewind_play_count_label, it.playCount.toLong()) } ?: "",
                             imageUrl = topSong?.song?.thumbnailUrl,
                             circular = false,
@@ -317,7 +317,7 @@ fun RewindFinaleCard(
                     ) {
                         FinaleFeature(
                             label = stringResource(R.string.rewind_finale_top_album),
-                            title = topAlbum?.album?.cleanTitle() ?: "—",
+                            title = topAlbum?.album?.cleanTitle() ?: "-",
                             subtitle = topAlbum?.let { stringResource(R.string.rewind_minutes_compact, formatRewindNumber(it.minutes)) } ?: "",
                             imageUrl = topAlbum?.album?.thumbnailUrl,
                             circular = false,
@@ -335,7 +335,7 @@ fun RewindFinaleCard(
                         // Playlists have no cover field, so use the most-played track.
                         FinaleFeature(
                             label = stringResource(R.string.rewind_finale_top_playlist),
-                            title = topPlaylist?.playlist?.playlist?.cleanName() ?: "—",
+                            title = topPlaylist?.playlist?.playlist?.cleanName() ?: "-",
                             subtitle = topPlaylist?.let { rewindCount(R.plurals.rewind_meta_song_count, it.songCount.toLong()) } ?: "",
                             imageUrl = null,
                             circular = false,

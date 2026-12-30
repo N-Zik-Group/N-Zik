@@ -121,7 +121,7 @@ internal data class ArtistWikiMetadata(
  * or channel-derived names it resolves to unrelated pages (e.g. a same-named
  * song's article), which is what the spotlight used to show.
  *
- * Returns null while loading or when no description is available — the card
+ * Returns null while loading or when no description is available - the card
  * renders without the "about" section in that case.
  */
 @Composable

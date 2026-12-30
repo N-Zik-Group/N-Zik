@@ -9,7 +9,7 @@ import app.n_zik.android.feature.rewind.screen.LOCKED_SPAM_KICK_THRESHOLD
 import app.n_zik.android.feature.rewind.screen.LOCKED_SPAM_MESSAGES
 import app.n_zik.android.feature.rewind.screen.nextLockedSpamReply
 
-/** Contract for the locked-period spam rotation ([nextLockedSpamReply]): each tap on a locked month cell or year row answers with the next message of [LOCKED_SPAM_MESSAGES] in order, and the tap that reaches [LOCKED_SPAM_KICK_THRESHOLD] kicks the user back from the home with the final message ("chépa, j'ai dit non, arrêter" — user decision, 2026-09-24). */
+/** Contract for the locked-period spam rotation ([nextLockedSpamReply]): each tap on a locked month cell or year row answers with the next message of [LOCKED_SPAM_MESSAGES] in order, and the tap that reaches [LOCKED_SPAM_KICK_THRESHOLD] kicks the user back from the home with the final message ("chépa, j'ai dit non, arrêter" - user decision, 2026-09-24). */
 class RewindLockedSpamTest {
 
     private val kickRes = 999

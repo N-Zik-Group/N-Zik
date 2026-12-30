@@ -97,7 +97,7 @@ fun RewindTopPlaylistsCard(
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = entry.playlist.playlist.cleanName().ifBlank { "—" },
+                                text = entry.playlist.playlist.cleanName().ifBlank { "-" },
                                 color = rowOn,
                                 fontSize = textScale.size(12.sp),
                                 lineHeight = textScale.size(14.sp),

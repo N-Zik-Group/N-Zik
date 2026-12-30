@@ -27,7 +27,7 @@ import app.n_zik.android.feature.rewind.screen.data.RewindHomeGlobal
 import app.n_zik.android.feature.rewind.screen.data.RewindHomeYear
 import app.n_zik.android.feature.rewind.screen.data.TopArtworks
 
-/** Tests [RewindHomeViewModel]: one fetch per ViewModel (re-entering the home does not refetch — spec GH-275, patch "No ViewModel"), the year rows + all-time row are published from the fetcher, and a failed fetch becomes an empty payload. */
+/** Tests [RewindHomeViewModel]: one fetch per ViewModel (re-entering the home does not refetch - spec GH-275, patch "No ViewModel"), the year rows + all-time row are published from the fetcher, and a failed fetch becomes an empty payload. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class RewindHomeViewModelTest {
 

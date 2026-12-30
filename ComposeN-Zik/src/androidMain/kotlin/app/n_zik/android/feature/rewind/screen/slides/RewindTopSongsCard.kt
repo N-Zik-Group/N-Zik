@@ -102,7 +102,7 @@ fun RewindTopSongsCard(
                 }
             }
             Spacer(Modifier.weight(1f))
-            // "Next: songs 6–N" only makes sense when there are more songs than the five
+            // "Next: songs 6-N" only makes sense when there are more songs than the five
             // shown (spec GH-275, patch "TEN SONGS. ONE WINNER.")
             if (songs.size > 5) {
                 RewindReveal(active, 980) {

@@ -35,12 +35,12 @@ import app.n_zik.android.feature.rewind.screen.data.emptyRewindData
 /**
  * Tests [RewindDeckViewModel]: a load always ends in non-null data (a failed fetch becomes
  * [emptyRewindData], never a blank screen), the face name and avatar come from the active
- * profile (a failing resolution falls back to the app default name without an avatar —
+ * profile (a failing resolution falls back to the app default name without an avatar -
  * spec-profiles-page-face), and a new load cancels the previous one. The DATA dispatcher is
  * injected, so the whole flow runs deterministically on the test scheduler.
  *
  * `loadActiveProfileFace` is a static facade over the profile prefs, so it is stubbed per
- * test via [mockkStatic] — without the stub every read would fall into the runCatching
+ * test via [mockkStatic] - without the stub every read would fall into the runCatching
  * fallback and collapse to the app default.
  */
 @OptIn(ExperimentalCoroutinesApi::class)

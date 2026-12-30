@@ -53,7 +53,7 @@ class RewindReminderWorkerTest {
     private val shadowInstrumentation: ShadowInstrumentation
         get() = shadowOf(ShadowInstrumentation.getInstrumentation())
 
-    /** Robolectric 4.17 keeps the runtime permission state inside [ShadowInstrumentation], but its `grantPermissions`/`denyPermissions` methods are package-private there — the test reaches them through reflection. */
+    /** Robolectric 4.17 keeps the runtime permission state inside [ShadowInstrumentation], but its `grantPermissions`/`denyPermissions` methods are package-private there - the test reaches them through reflection. */
     private fun setPermissionState(granted: Boolean, permission: String) {
         val method = ShadowInstrumentation::class.java.declaredMethods
             .first { it.name == (if (granted) "grantPermissions" else "denyPermissions") && it.parameterCount == 1 }

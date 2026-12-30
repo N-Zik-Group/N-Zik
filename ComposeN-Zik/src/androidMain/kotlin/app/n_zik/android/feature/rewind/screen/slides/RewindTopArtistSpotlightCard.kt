@@ -111,7 +111,7 @@ fun RewindTopArtistSpotlightCard(
 //
             // font, so the bio below gets space even before its internal scroll kicks in.
             val heroHeight = slideSize.dp(238, 292) * (textScale.layoutFactor * textScale.layoutFactor)
-            // Length ladder of the design, then the deck sizing policy on top — the ladder
+            // Length ladder of the design, then the deck sizing policy on top - the ladder
             // picks the tier for the name length, the scale adapts it to the screen
             val nameSize = textScale.size(
                 when {
@@ -243,7 +243,7 @@ fun RewindTopArtistSpotlightCard(
                     // hides the pill, so shared images stay stable.
                     val density = LocalDensity.current
                     // The area box is measured (its full height, in px); a hidden
-                    // natural-height copy of the bio is measured too — the overflow is a
+                    // natural-height copy of the bio is measured too - the overflow is a
 //
                     // plain comparison of the two measurements, neither of which depends
                     // on the decision, so it can never feed back into itself (no
@@ -252,12 +252,12 @@ fun RewindTopArtistSpotlightCard(
                     var bioAreaPx by remember { mutableStateOf(0) }
                     var bioNaturalPx by remember { mutableStateOf(0) }
                     var showBioSheet by remember { mutableStateOf(false) }
-                    // The app menu-style setting (settings: list or grid) — the same
+                    // The app menu-style setting (settings: list or grid) - the same
                     // toggle the song item menu reads.
                     val menuStyle by rememberPreference(menuStyleKey, MenuStyle.List)
                     val bioOverflow = bioAreaPx > 0 && bioNaturalPx > bioAreaPx
                     // Overflowing bio: a short fixed preview with the SEE MORE pill
-                    // right below — the owner wants a glanceable teaser, not the whole
+                    // right below - the owner wants a glanceable teaser, not the whole
 //
                     // block; the full text lives in the sheet. The area budget (pill
                     // reserved) stays the hard cap so the pill can never fall off the
@@ -308,10 +308,10 @@ fun RewindTopArtistSpotlightCard(
                                     .onSizeChanged { bioAreaPx = it.height }
                             ) {
                                 // Hidden natural-height copy: same text, same sizes, fully
-                                // transparent — its measured height is the bio's real height
+                                // transparent - its measured height is the bio's real height
 //
                                 // regardless of the visible clamp. unbounded = true so it is
-                                // NOT squashed by the box's bounded constraint — in Compose
+                                // NOT squashed by the box's bounded constraint - in Compose
 //
                                 // 1.12 a capped Column squashes its children, which makes
 //
@@ -364,10 +364,10 @@ fun RewindTopArtistSpotlightCard(
                             )
                         }
                     }
-                    // Full bio sheet — the same app-standard menu as the finale's export
+                    // Full bio sheet - the same app-standard menu as the finale's export
                     // options (CustomModalBottomSheet + ListMenu.Menu): the menu draws its
 //
-                    // own chrome and its content column is already scrollable — the sheet
+                    // own chrome and its content column is already scrollable - the sheet
                     // is a popup, not part of the deck, so the scroll never leaks into a
 //
                     // swipe. Capture-safe: stays closed while a share capture is in flight.
@@ -383,7 +383,7 @@ fun RewindTopArtistSpotlightCard(
                         // Same style toggle as the app's item menus (settings: list or
                         // grid): the full text renders as the single item of the grid,
 //
-                        // or as plain content of the list — the menu chrome (background,
+                        // or as plain content of the list - the menu chrome (background,
                         // clip, drag handle, title header, scrolling) is shared.
                         if (menuStyle == MenuStyle.List) {
                             ListMenu.Menu(

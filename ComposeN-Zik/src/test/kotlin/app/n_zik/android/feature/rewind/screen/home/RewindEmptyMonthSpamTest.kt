@@ -7,7 +7,7 @@ import org.junit.Test
 import app.n_zik.android.feature.rewind.screen.EMPTY_MONTH_SPAM_MESSAGES
 import app.n_zik.android.feature.rewind.screen.randomEmptyMonthMessage
 
-/** Contract for the empty-month random replies ([randomEmptyMonthMessage]): every tap on an empty finished month answers with one of the [EMPTY_MONTH_SPAM_MESSAGES] (random, no rotation, no kick — user decision, 2026-09-24). */
+/** Contract for the empty-month random replies ([randomEmptyMonthMessage]): every tap on an empty finished month answers with one of the [EMPTY_MONTH_SPAM_MESSAGES] (random, no rotation, no kick - user decision, 2026-09-24). */
 class RewindEmptyMonthSpamTest {
 
     @Test

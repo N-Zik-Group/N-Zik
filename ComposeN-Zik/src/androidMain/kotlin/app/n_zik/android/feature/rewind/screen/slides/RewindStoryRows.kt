@@ -116,7 +116,7 @@ internal fun RewindRankRow(
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = cleanPrefix(title).ifBlank { "\u2014" },
+                    text = cleanPrefix(title).ifBlank { "-" },
                     color = foreground,
                     fontSize = textScale.size(13.sp),
                     lineHeight = textScale.size(15.sp),
@@ -126,7 +126,7 @@ internal fun RewindRankRow(
                     modifier = Modifier.rewindMarqueeOnly()
                 )
                 Text(
-                    text = cleanPrefix(subtitle).ifBlank { "\u2014" },
+                    text = cleanPrefix(subtitle).ifBlank { "-" },
                     color = foreground.copy(alpha = 0.62f),
                     fontSize = textScale.size(10.sp),
                     lineHeight = textScale.size(13.sp),

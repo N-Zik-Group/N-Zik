@@ -135,7 +135,7 @@ internal fun RowScope.RewindPeakMetrics(
 ) {
     RewindPeriodMetric(
         label = stringResource(periodLabel),
-        value = periodValue ?: "\u2014",
+        value = periodValue ?: "-",
         background = rewindColors.value.purple,
         foreground = rewindColors.value.textOn(rewindColors.value.purple),
         modifier = Modifier.weight(1f)

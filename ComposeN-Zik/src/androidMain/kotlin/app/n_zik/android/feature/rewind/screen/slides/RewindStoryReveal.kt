@@ -229,7 +229,7 @@ internal fun firstNonBlank(vararg values: String?): String =
 
 @Composable
 internal fun formatHourLabel(hour: String?): String {
-    val raw = hour?.substringBefore(':')?.toIntOrNull()?.takeIf { it in 0..23 } ?: return "\u2014"
+    val raw = hour?.substringBefore(':')?.toIntOrNull()?.takeIf { it in 0..23 } ?: return "-"
     val locale = LocalConfiguration.current.locales[0]
     val pattern = DateFormat.getBestDateTimePattern(locale, "ha")
     return SimpleDateFormat(pattern, locale).apply {

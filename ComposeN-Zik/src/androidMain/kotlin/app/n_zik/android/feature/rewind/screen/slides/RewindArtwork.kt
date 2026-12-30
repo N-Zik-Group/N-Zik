@@ -144,7 +144,7 @@ internal fun RewindPlaylistOriginIcon(
 }
 
 /**
- * Playlist "logo" used on the top playlists slide — a 2x2 mosaic of the four
+ * Playlist "logo" used on the top playlists slide - a 2x2 mosaic of the four
  * most-played track covers (a single cover when they all match), dimmed by the
  * app scrim with the origin indicator (N-Zik logo / pin / source icon)
  * top-right. The rank number is not drawn here: it lives in the row, like the
@@ -167,7 +167,7 @@ internal fun RewindPlaylistArtwork(
     // When true, a playlist without artwork shows the app launcher box (ImageCacheFactory's
     // fallback) instead of the initials placeholder.
     emptyFallback: Boolean = false,
-    // When false, the built-in dimming overlay is skipped — for callers that paint their
+    // When false, the built-in dimming overlay is skipped - for callers that paint their
     // own scrim over the artwork (the rewind home month cells and year rows).
     dimOverlay: Boolean = true,
     modifier: Modifier = Modifier

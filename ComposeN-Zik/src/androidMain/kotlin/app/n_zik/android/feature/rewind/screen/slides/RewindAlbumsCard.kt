@@ -300,7 +300,7 @@ private fun DropCapAlbumTitle(
             overflow = TextOverflow.Ellipsis
         )
         Text(
-            // Drop-cap rest: single line — the drop-cap letter above stays static while
+            // Drop-cap rest: single line - the drop-cap letter above stays static while
             // a long title scrolls in a marquee within the remaining row width.
             text = rest,
             color = rewindColors.value.cream,

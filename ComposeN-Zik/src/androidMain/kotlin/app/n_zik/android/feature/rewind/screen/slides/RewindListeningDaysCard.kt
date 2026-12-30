@@ -41,7 +41,7 @@ fun RewindListeningDaysCard(
 ) {
     val textScale = LocalRewindTextScale.current
     val daysInPeriod = data.daysInPeriod
-    // The all-time period has no fixed length; with an empty history its data span is zero —
+    // The all-time period has no fixed length; with an empty history its data span is zero -
     // the ratio is 0 instead of 0/0 = NaN (spec GH-275, patch "Stale string key name").
     val ratio = if (daysInPeriod > 0) (data.daysWithMusic.toFloat() / daysInPeriod.toFloat()).coerceIn(0f, 1f) else 0f
     val bar = remember(data.daysWithMusic, data.periodLabel) { Animatable(0f) }

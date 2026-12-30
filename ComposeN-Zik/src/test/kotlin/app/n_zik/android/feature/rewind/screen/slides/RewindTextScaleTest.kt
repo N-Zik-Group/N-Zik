@@ -8,20 +8,20 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Contract for the deck text sizing policy ([RewindTextScale]) — the calibration contract
+ * Contract for the deck text sizing policy ([RewindTextScale]) - the calibration contract
  * of the overflow fix (spec problem-solution-2026-09-28-rewind):
  *
- * - I1 — at the reference (400dp, font scale 1.0) every size returns EXACTLY its base
+ * - I1 - at the reference (400dp, font scale 1.0) every size returns EXACTLY its base
  *   value, so a standard screen renders unchanged by construction;
- * - I2 — below the reference the factor is non-increasing in the width (and clamped to
+ * - I2 - below the reference the factor is non-increasing in the width (and clamped to
  *   the tier's legibility floor); above the reference it is flat (no upscaling);
- * - I3 — at a fixed width the rendered size is non-decreasing in the font scale (the
+ * - I3 - at a fixed width the rendered size is non-decreasing in the font scale (the
  *   user's accessibility font choice stays effective, never cancelled);
- * - I4 — overflow guard: the effective size never exceeds `base * max(fontScale, 1) *
+ * - I4 - overflow guard: the effective size never exceeds `base * max(fontScale, 1) *
  *   (width / reference)`, so even a doubled font scale stays within the screen's width
  *   budget (font scales below 1.0 are clamped to the 1.0 behavior).
  *
- * Pure function under test — no Robolectric, no composition.
+ * Pure function under test - no Robolectric, no composition.
  */
 class RewindTextScaleTest {
     @Test
@@ -40,7 +40,7 @@ class RewindTextScaleTest {
     }
 
 
-    /** Every distinct base size (7sp-126sp) the deck actually uses — font sizes, line heights and the animated-number bases — plus the 45sp TITLE/HERO tier boundary. */
+    /** Every distinct base size (7sp-126sp) the deck actually uses - font sizes, line heights and the animated-number bases - plus the 45sp TITLE/HERO tier boundary. */
     private val deckSizes = listOf(
         7f, 8f, 9f, 10f, 11f, 12f, 13f, 14f,
         15f, 16f, 17f, 18f, 19f, 20f, 21f, 22f,
@@ -108,7 +108,7 @@ class RewindTextScaleTest {
         val reference = RewindTextScale(400, 1f).size(42f)
         listOf(410, 480, 600, 720).forEach { width ->
             assertEquals(
-                "I2: no upscaling above the reference — ${width}dp must keep the design size",
+                "I2: no upscaling above the reference - ${width}dp must keep the design size",
                 reference,
                 RewindTextScale(width, 1f).size(42f),
                 0.0f
@@ -119,7 +119,7 @@ class RewindTextScaleTest {
     @Test
     fun theSmallestWidthStillKeepsTheTierLegibilityFloor() {
         // 320dp wide with a 2.0 font scale pushes the raw factor (320 / (400 * sqrt(2)))
-        // to ~0.566 — below the LABEL floor, so the floor must win
+        // to ~0.566 - below the LABEL floor, so the floor must win
         val scale = RewindTextScale(320, 2f)
         assertEquals(10f * RewindTextTier.LABEL.minFactor, scale.size(10f), 0.001f)
         // And never above the design size
@@ -137,7 +137,7 @@ class RewindTextScaleTest {
                 val current = renderedDp(RewindTextScale(width, fontScale), 34f, fontScale)
                 assertTrue(
                     "I3: at ${width}dp the rendered size at scale $fontScale (${current}dp) must " +
-                        "not be smaller than at the previous scale (${previous}dp) — the user's " +
+                        "not be smaller than at the previous scale (${previous}dp) - the user's " +
                         "font choice stays effective",
                     current >= previous - 0.01f
                 )
@@ -148,7 +148,7 @@ class RewindTextScaleTest {
 
     @Test
     fun aDoubledFontScaleDoesNotDoubleTheRenderedSize() {
-        // The absorb exponent: the rendered size grows with fontScale^0.5, not fontScale —
+        // The absorb exponent: the rendered size grows with fontScale^0.5, not fontScale -
         // a doubled font scale on the reference screen gives +41 %, not +100 %
         val atOne = renderedDp(RewindTextScale(400, 1f), 50f, 1f)
         val atTwo = renderedDp(RewindTextScale(400, 2f), 50f, 2f)
@@ -160,7 +160,7 @@ class RewindTextScaleTest {
 
     @Test
     fun theEffectiveSizeNeverExceedsTheWidthBudget() {
-        // I4: effectiveSp <= base * max(fontScale, 1) * (width / reference) — scales below
+        // I4: effectiveSp <= base * max(fontScale, 1) * (width / reference) - scales below
         // 1.0 are clamped to the 1.0 behavior, so the budget never tightens below the
 
         // design-size ratio.

@@ -28,7 +28,7 @@ internal data class RewindHomeUiState(
 
 /**
  * Loads [RewindHomeData] once per ViewModel (the state survives recompositions,
- * so leaving and re-entering the home does not refetch — spec GH-275, patch
+ * so leaving and re-entering the home does not refetch - spec GH-275, patch
  * "No ViewModel"). Failures are logged and turned into an empty payload.
  */
 internal class RewindHomeViewModel(

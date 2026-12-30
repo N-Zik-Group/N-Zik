@@ -11,7 +11,7 @@ import kotlin.math.pow
 
 /**
  * Calibration width of the deck design, in dp: the width at which every size in the cards
- * was calibrated (font scale 1.0). It is a large-phone reference — most phones (≤393dp)
+ * was calibrated (font scale 1.0). It is a large-phone reference - most phones (≤393dp)
  * render slightly below 1.0×. Below it, sizes scale down proportionally; above it, they
  * stay put (no upscaling on large screens/tablets).
  */
@@ -22,14 +22,14 @@ internal const val REWIND_TEXT_REFERENCE_WIDTH_DP = 400
  *
  * The rendered size is `base * factor * fontScale` (Compose multiplies `sp` by the font
  * scale). With the factor carrying `1 / fontScale^0.5`, the rendered size grows with
- * `fontScale^0.5` — the user's font-size choice stays effective (it is never cancelled,
+ * `fontScale^0.5` - the user's font-size choice stays effective (it is never cancelled,
  * which would be anti-accessibility), but it no longer doubles the width on doubled
  * fonts, which is what overflowed small screens.
  */
 internal const val REWIND_TEXT_FONT_SCALE_ABSORB = 0.5f
 
 /**
- * Size tier of a deck base size — the per-tier minimum scale factor (legibility floor)
+ * Size tier of a deck base size - the per-tier minimum scale factor (legibility floor)
  * is chosen from the tier, inferred from the base size itself.
  *
  * Inventory of the deck (7sp-126sp): micro labels 7-9, labels 10-14, body 15-22,
@@ -72,17 +72,17 @@ internal enum class RewindTextTier(val minFactor: Float) {
  * literal.
  *
  * Calibration contract (pinned by [RewindTextScaleTest]):
- * - I1 — at the reference (400dp wide, font scale 1.0) [size] returns the base size
+ * - I1 - at the reference (400dp wide, font scale 1.0) [size] returns the base size
  *   EXACTLY, so standard-screen renders are unchanged by construction;
- * - I2 — below the reference the factor is non-increasing in the width, clamped to
+ * - I2 - below the reference the factor is non-increasing in the width, clamped to
  *   `[tier.minFactor, 1.0]`; above it is flat (no upscaling);
- * - I3 — at a fixed width the rendered size is non-decreasing in the font scale
- *   (the user's accessibility font choice stays effective — never cancelled);
- * - I4 — overflow guard: the factor is `width / (reference * fontScale^ABSORB)`, so
+ * - I3 - at a fixed width the rendered size is non-decreasing in the font scale
+ *   (the user's accessibility font choice stays effective - never cancelled);
+ * - I4 - overflow guard: the factor is `width / (reference * fontScale^ABSORB)`, so
  *   even a doubled font scale stays within the screen's width budget; scales below
  *   1.0 are clamped to the 1.0 behavior (Android's font-scale floor).
  *
- * This only keeps proportions in budget — it does not prevent a word from
+ * This only keeps proportions in budget - it does not prevent a word from
  * overflowing its box: that is the slides' fitting discipline (single-line:
  * ellipsis or marquee honoring "disable scrolling text"; multiline: `maxLines` +
  * `Ellipsis`), see `RewindStoryComponents`.
@@ -102,7 +102,7 @@ internal class RewindTextScale(
      * The layout factor for scaling non-text dimensions (hero photo areas) in step with the
      * deck's text: width-scaled, font-scale-absorbing, clamped to the hero floor. Exactly
      * 1.0 at the calibration reference (I1), so standard-screen renders are unchanged by
-     * construction — the photo only shrinks where the text shrinks.
+     * construction - the photo only shrinks where the text shrinks.
      */
     val layoutFactor: Float
         get() = (screenWidthDp.toFloat() /
@@ -134,7 +134,7 @@ internal class RewindTextScale(
  * Live deck text scale, provided by [RewindScreen] over the pager pages (same pattern as
  * [LocalRewindActive] / [LocalRewindShaderWarm]). The default is the calibration
  * reference itself, so an unprovided composition (tests, previews) renders exactly the
- * design sizes — deliberately, so a missing provider degrades to the current look rather
+ * design sizes - deliberately, so a missing provider degrades to the current look rather
  * than to a broken layout.
  */
 internal val LocalRewindTextScale = staticCompositionLocalOf {

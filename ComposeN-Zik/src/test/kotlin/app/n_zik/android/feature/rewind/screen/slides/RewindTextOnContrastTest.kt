@@ -4,7 +4,7 @@ import androidx.compose.ui.graphics.Color
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Contract for the slide contrast selectors ([RewindColors.textOn] / [RewindColors.flatTextOn]): both resolve the ink/cream sides by luminance (so a light theme inverts them) and pick the readable side at the 0.45 luminance threshold — [textOn] on the scrim-darkened slide background, [flatTextOn] on the surface itself (spec GH-275, patch "textOn/flatTextOn contrast selector untested"). */
+/** Contract for the slide contrast selectors ([RewindColors.textOn] / [RewindColors.flatTextOn]): both resolve the ink/cream sides by luminance (so a light theme inverts them) and pick the readable side at the 0.45 luminance threshold - [textOn] on the scrim-darkened slide background, [flatTextOn] on the surface itself (spec GH-275, patch "textOn/flatTextOn contrast selector untested"). */
 class RewindTextOnContrastTest {
 
     /** Dark-theme palette: ink is dark, cream is light. */
@@ -45,7 +45,7 @@ class RewindTextOnContrastTest {
 
     @Test
     fun invertedPaletteSwapsTheSides() {
-        // Light theme: ink is now the light side — both selectors return it on black,
+        // Light theme: ink is now the light side - both selectors return it on black,
         // because the sides are resolved by luminance, not by the ink/cream names
         assertEquals(light.ink, light.textOn(Color.Black))
         assertEquals(light.ink, light.flatTextOn(Color.Black))
