@@ -222,8 +222,9 @@ class PublicationTest(unittest.TestCase):
             with (self.subTest(status=status), self.fixture_token(),
                   patch.object(stats, "build_opener") as opener):
                 send = opener.return_value.open
-                send.side_effect = [HTTPError("https://example.test", status, "denied", {}, None),
-                                    io.BytesIO(b"b" * 40), io.BytesIO(b"metadata")]
+                error = HTTPError("https://example.test", status, "denied", {}, None)
+                self.addCleanup(error.close)
+                send.side_effect = [error, io.BytesIO(b"b" * 40), io.BytesIO(b"metadata")]
                 self.assertEqual(stats.other_project("Better-Lyrics", False)(CATALOG), "metadata")
                 first, retry, content = [call.args[0] for call in send.call_args_list]
                 self.assertEqual(first.full_url, retry.full_url)
@@ -248,6 +249,7 @@ class PublicationTest(unittest.TestCase):
                 stats.main()
             self.assertEqual(previous, {f: f.read_bytes() for f in stats_path.rglob("*") if f.is_file()})
         error = HTTPError("https://example.test", 503, "failed", {}, None)
+        self.addCleanup(error.close)
         with patch.object(stats, "github", side_effect=["a" * 40, error]), self.assertRaises(HTTPError):
             stats.other_project("Next-Visualizer", False)(LIBRARY_MANIFEST)
 
@@ -290,26 +292,21 @@ class PublicationTest(unittest.TestCase):
 class StatsWorkflowTest(unittest.TestCase):
     source = (ROOT / ".github/workflows/metrics.yml").read_text(encoding="utf-8")
 
-    def test_only_trusted_successful_stable_build_completions_are_added_to_existing_triggers(self):
-        workflow = " ".join(self.source.split())
-        stable = ".github/workflows/build-all-flavors-weekly.yml"
-        self.assertTrue((ROOT / stable).read_text(encoding="utf-8").startswith("name: Build Stable Flavors\n"))
-        self.assertIn("release: types: [published] workflow_dispatch:", workflow)
-        self.assertIn("schedule: - cron: '0 */2 * * *'", workflow)
-        self.assertIn("workflow_run: workflows: [Build Stable Flavors] types: [completed] branches: [main]", workflow)
-        self.assertIn(
-            "update-card: if: >- github.event_name != 'workflow_run' || "
-            "(github.repository == 'N-Zik-Group/N-Zik' && "
-            "github.event.workflow_run.head_repository.full_name == github.repository && "
-            "github.event.workflow_run.head_branch == 'main' && "
-            f"github.event.workflow_run.path == '{stable}' && "
-            "github.event.workflow_run.conclusion == 'success' && "
-            "(github.event.workflow_run.event == 'schedule' || github.event.workflow_run.event == 'workflow_dispatch')) "
-            "runs-on:", workflow,
-        )
+    def test_reusable_stats_keep_direct_triggers_and_only_check_out_main(self):
+        triggers, rest = self.source.split("\npermissions:\n", 1)
+        self.assertEqual(re.findall(r"^  (\w+):", triggers, re.MULTILINE),
+                         ["release", "workflow_dispatch", "workflow_call", "schedule"])
+        self.assertIn("release:\n    types: [published]", triggers)
+        self.assertIn("schedule:\n    - cron: '0 */2 * * *'", triggers)
+        self.assertNotIn("workflow_run", self.source)
+        self.assertNotIn("secrets:", triggers)
+        self.assertTrue(rest.startswith("  contents: write\n\nconcurrency:\n  group: project-stats-main\n"))
+        self.assertEqual(self.source.count("uses: actions/checkout@"), 1)
         self.assertEqual(re.findall(r"(?m)^\s+ref: (.+)$", self.source), ["main"])
-        self.assertNotIn("download-artifact", workflow)
-        self.assertNotIn("github.event.workflow_run", workflow.split("steps:", 1)[1])
+        self.assertIn("fetch-depth: 0", self.source)
+        self.assertNotIn("download-artifact", self.source)
+        self.assertEqual(set(re.findall(r"secrets\.(\w+)", self.source)), {"GITHUB_TOKEN"})
+        self.assertIn("git push origin HEAD:refs/heads/main", self.source)
 
     def test_failed_release_refresh_exits_before_writing_or_staging_the_card(self):
         self.assertEqual(self.source.count("/releases/latest"), 1)
@@ -327,6 +324,16 @@ class StatsWorkflowTest(unittest.TestCase):
         self.assertNotIn("download-card.svg", independent)
         self.assertEqual(gated.split("fi", 1)[0].strip(),
                          "git add -- assets/stats/download-card.svg assets/stats/compatibility.json assets/stats/badges/")
+
+    def test_incomplete_release_data_never_reaches_publication(self):
+        for data in ("", "{}", '{"draft":false,"prerelease":false}', json.dumps({**LATEST, "draft": True})):
+            with (self.subTest(data=data), patch.object(sys, "argv", ["compatibility", "--latest-stdin"]),
+                  patch.object(sys, "stdin", io.StringIO(data)), patch.object(stats, "publish") as publish,
+                  patch.object(stats, "git") as git):
+                with self.assertRaises(ValueError):
+                    stats.main()
+                git.assert_not_called()
+                publish.assert_not_called()
 
     def test_rebase_rejects_changes_to_generation_inputs_only(self):
         before_rebase = self.source.split("if ! git rebase FETCH_HEAD; then")[0]

@@ -4,10 +4,7 @@ on:
   release:
     types: [published]
   workflow_dispatch:
-  workflow_run:
-    workflows: [Build Stable Flavors]
-    types: [completed]
-    branches: [main]
+  workflow_call:
   schedule:
     - cron: '0 */2 * * *' # Every 2 hours
 
@@ -20,13 +17,8 @@ concurrency:
 jobs:
   update-card:
     if: >-
-      github.event_name != 'workflow_run' ||
-      (github.repository == 'N-Zik-Group/N-Zik' &&
-       github.event.workflow_run.head_repository.full_name == github.repository &&
-       github.event.workflow_run.head_branch == 'main' &&
-       github.event.workflow_run.path == '.github/workflows/build-all-flavors-weekly.yml' &&
-       github.event.workflow_run.conclusion == 'success' &&
-       (github.event.workflow_run.event == 'schedule' || github.event.workflow_run.event == 'workflow_dispatch'))
+      github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' ||
+      (github.event_name == 'release' && github.event.action == 'published')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repo

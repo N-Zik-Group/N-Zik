@@ -400,7 +400,7 @@ jobs:
           script: |
             await require('./.github/scripts/release_warning.cjs')({ github, repo: context.repo, releaseId: process.env.RELEASE_ID });
           
-  close-issues: 
+  close-issues:
     needs: [upload-to-release, versioning]
     runs-on: ubuntu-latest
     permissions:
@@ -503,3 +503,16 @@ jobs:
             }' > payload.json
           
           curl -X POST -H "Content-Type: application/json" -d @payload.json $WEBHOOK_URL
+
+  refresh-stats:
+    needs: [upload-to-release, close-issues, notify-discord]
+    if: >-
+      github.repository == 'N-Zik-Group/N-Zik' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') &&
+      needs['upload-to-release'].result == 'success' &&
+      needs['close-issues'].result == 'success' &&
+      needs['notify-discord'].result == 'success'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/metrics.yml

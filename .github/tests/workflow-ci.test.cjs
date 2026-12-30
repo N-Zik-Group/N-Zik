@@ -22,9 +22,9 @@ function jobs(text) {
 }
 
 // These guards use only property reads, comparisons and boolean operators shared with JS.
-function allows(job, github) {
+function allows(job, github, needs = {}) {
   const [, folded, single] = job.match(/^    if: (?:>-\n((?:      [^\n]+\n)+)|([^\n]+))/m);
-  return vm.runInNewContext('Boolean(' + (folded || single) + ')', { github });
+  return vm.runInNewContext('Boolean(' + (folded || single) + ')', { github, needs });
 }
 
 function grants(job) {
@@ -49,6 +49,7 @@ test('signing workflows admit only the canonical main branch and start with no t
         assert.match(job, /persist-credentials: false/);
       }
       if (['upload-to-release', 'cleanup-old-dev-releases'].includes(name)) expected = ['contents: write'];
+      if (file === stable && name === 'refresh-stats') expected = ['contents: write'];
       if (['comment-beta-issues', 'comment-dev-issues', 'close-issues'].includes(name)) expected = ['issues: write'];
       assert.deepEqual(grants(job), expected, file + '/' + name);
       if (name !== 'sign-apks') assert.doesNotMatch(job, /secrets\.RELEASE_KEY/);
@@ -56,6 +57,50 @@ test('signing workflows admit only the canonical main branch and start with no t
     }
     assert.doesNotMatch(all['sign-apks'], /actions\/checkout@|\.\/gradlew/);
     assert.match(all['sign-apks'], /(?:artifact-ids|pattern|name): (?:>-|unsigned-)/);
+  }
+});
+
+test('only a complete canonical stable publication calls stats, with no inherited secrets', () => {
+  const text = workflow(stable);
+  const all = jobs(text);
+  const refresh = all['refresh-stats'];
+  const prerequisites = ['upload-to-release', 'close-issues', 'notify-discord'];
+  assert.deepEqual(refresh.match(/^    needs: \[([^\]]+)\]$/m)[1].split(', '), prerequisites);
+  for (const name of ['close-issues', 'notify-discord']) {
+    assert.match(all[name], /needs: \[upload-to-release, versioning\]/);
+  }
+  assert.equal((text.match(/uses: \.\/\.github\/workflows\/metrics\.yml$/gm) || []).length, 1);
+  assert.match(refresh, /^    uses: \.\/\.github\/workflows\/metrics\.yml$/m);
+  assert.doesNotMatch(refresh, /secrets:|with:|continue-on-error|always\(/);
+  assert.deepEqual(grants(refresh), ['contents: write']);
+
+  const needs = Object.fromEntries(prerequisites.map(name => [name, { result: 'success' }]));
+  for (const event_name of ['schedule', 'workflow_dispatch']) {
+    const github = { ...main, event_name };
+    assert.equal(allows(refresh, github, needs), true);
+    assert.equal(allows(refresh, { ...github, repository: 'fork/N-Zik' }, needs), false);
+    assert.equal(allows(refresh, { ...github, ref: 'refs/heads/topic' }, needs), false);
+    for (const name of prerequisites) {
+      for (const result of ['skipped', 'failure', 'cancelled']) {
+        assert.equal(allows(refresh, github, { ...needs, [name]: { result } }), false, name + '/' + result);
+      }
+    }
+  }
+  for (const event_name of ['pull_request', 'pull_request_target', 'push', 'release']) {
+    assert.equal(allows(refresh, { ...main, event_name }, needs), false);
+  }
+});
+
+test('stats accept published releases and manual or scheduled events, including the stable caller', () => {
+  const card = jobs(workflow('metrics.yml'))['update-card'];
+  const release = { ...main, ref: 'refs/tags/v1.0', event_name: 'release' };
+  assert.equal(allows(card, { ...release, event: { action: 'published' } }), true);
+  assert.equal(allows(card, { ...release, event: { action: 'created' } }), false);
+  for (const event_name of ['schedule', 'workflow_dispatch']) {
+    assert.equal(allows(card, { ...main, event_name }), true);
+  }
+  for (const event_name of ['pull_request', 'pull_request_target', 'push', 'workflow_run']) {
+    assert.equal(allows(card, { ...main, event_name }), false);
   }
 });
 

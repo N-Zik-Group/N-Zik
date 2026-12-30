@@ -1,6 +1,8 @@
 # Compatibility badges
 
-The [stats workflow](../workflows/metrics.yml) refreshes the [snapshot](../../assets/stats/compatibility.json) and [flat SVGs](../../assets/stats/badges/) together on release publication, manual runs and the two-hour schedule. The [stable build](../workflows/build-all-flavors-weekly.yml) publishes with `GITHUB_TOKEN`, so its release event cannot start a second workflow. A successful scheduled or manual stable build on this repository's `main` also triggers the refresh. It checks out `main` directly and uses no artifacts or refs from the completed run.
+The [stats workflow](../workflows/metrics.yml) refreshes the [snapshot](../../assets/stats/compatibility.json) and [flat SVGs](../../assets/stats/badges/) together on release publication, manual runs and the two-hour schedule. The [stable build](../workflows/build-all-flavors-weekly.yml) publishes with `GITHUB_TOKEN`, so its release event cannot start a second workflow. On this repository's `main`, a scheduled or manual stable build calls the local stats workflow once the upload, issue handling and Discord notification all succeed. The refresh checks out `main` directly with `contents: write`. It receives no build artifacts or signing secrets.
+
+If the refresh job fails, the stable run can turn red after the APKs have been published. To retry just the refresh, open **Actions > Update Project Stats and Chart > Run workflow** and select `main`. Leave the published release in place.
 
 The workflow passes the same GitHub `releases/latest` response to the generator and the download card. Drafts, prereleases, missing tags, mismatched versions and incomplete inputs keep the previous version and compatibility values together. If validation fails, the previous card, snapshot and badges stay together while history and charts can still refresh. Rerun the workflow if the Mobile build, catalog, manifest, generator or stats workflow changed upstream during generation.
 
