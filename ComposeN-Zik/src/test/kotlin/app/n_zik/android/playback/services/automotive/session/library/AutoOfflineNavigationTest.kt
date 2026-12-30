@@ -1,6 +1,7 @@
 package app.n_zik.android.playback.services.automotive.session.library
 
 import java.util.concurrent.TimeUnit
+
 import android.app.Application
 import android.content.Context
 import android.net.ConnectivityManager
@@ -31,6 +32,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowNetworkCapabilities
+
 import app.n_zik.android.playback.services.automotive.session.callback.AutoSessionCallback
 import app.n_zik.android.playback.services.automotive.session.commands.AutoPlaylistActionTestFixtures
 import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
@@ -49,6 +51,7 @@ import app.n_zik.android.data.ondevice.DeviceLibrarySnapshot
 import app.n_zik.android.data.ondevice.scanDeviceLibrary
 import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.data.settings.options.DislikeMode
+import app.n_zik.android.feature.home.screen.songs.historySongsFlow
 import app.n_zik.android.feature.library.options.SongSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Song
@@ -56,6 +59,7 @@ import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.browse.handlers.PlaylistDetailHandler
 import app.n_zik.android.playback.services.automotive.browse.handlers.QuickPicksBrowseHandler
 import app.n_zik.android.playback.services.automotive.browse.handlers.RootBrowseHandler
+import app.n_zik.android.playback.services.automotive.browse.handlers.SongsBrowseHandler
 import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoEncryptedHomeBrowsePreference
 import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoHomeBrowsePreference
 import app.n_zik.android.playback.services.automotive.browse.handlers.loadAutoHomeAlbums
@@ -233,7 +237,74 @@ class AutoOfflineNavigationTest {
         }
     }
 
-    @Test fun `offline Top skips unavailable leaders before taking the ten playable downloads`() = runBlocking<Unit> {
+    // JUnit waits for the same suspend loader that backs browse, queue and folder counts.
+    private fun songTest(block: suspend () -> Unit) = runBlocking { block() }
+
+    @Test fun `invalid song routes reject the request before library or download reads`() = songTest {
+        val by = Preference.HOME_SONGS_SORT_BY.key
+        app.preferences.edit().putString(by, SongSortBy.Downloaded.name).commit()
+        try {
+            for (id in listOf("SONGS_UNKNOWN", "SONGS_ALL_ORIGIN_invalid", "SONGS_ALL_ORIGIN_YoutubeLibrary")) {
+                assertTrue(SongsBrowseHandler().getChildren(id, app, database, downloads, null).isEmpty())
+                assertTrue(loadAutoHomeSongs(app, database, downloads, null, id, emptySet()).isEmpty())
+            }
+            verify { database wasNot Called }
+            verify { downloads wasNot Called }
+        } finally {
+            app.preferences.edit().remove(by).commit()
+        }
+    }
+
+    @Test fun `all songs count skips download ordering but keeps browse eligibility and queue exclusions`() = songTest {
+        val table = mockk<SongTable>()
+        every { database.songTable } returns table
+        val track = Song("abcdefghij1", "Track", null, null, null, totalPlayTimeMs = 20L)
+        val disliked = track.copy(id = "abcdefghij2", likedAt = -1L)
+        val excluded = track.copy(id = "abcdefghij3")
+        val candidates = listOf(disliked, track, excluded, track.copy(id = "local:4"))
+        every { table.sortAll(SongSortBy.DateAdded, SortOrder.Ascending, excludeHidden = true) } returns flowOf(candidates)
+        every { table.sortAll(SongSortBy.Title, SortOrder.Ascending, excludeHidden = true) } returns flowOf(candidates)
+        val by = Preference.HOME_SONGS_SORT_BY.key
+        app.preferences.edit().putBoolean(DEVICE_LIBRARY_ENABLED_KEY, false).putString(by, SongSortBy.Downloaded.name).commit()
+        try {
+            suspend fun load(count: Boolean = false, queue: Boolean = false) = loadAutoHomeSongs(
+                app, database, downloads, null, AutoSessionConstants.ID_SONGS_ALL, setOf(excluded.id),
+                queueAction = queue, countOnly = count,
+            )
+            val counted = load(count = true)
+            assertEquals(listOf(track), counted)
+            verify { downloads wasNot Called }
+            every { downloads.getDownloadManager(app) } returns mockk()
+            every { downloads.boundDownloadCache() } returns null
+            every { downloads.downloads } returns MutableStateFlow(emptyMap())
+            assertEquals(counted, load())
+            assertEquals(listOf(disliked, track), load(queue = true))
+            verify(exactly = 2) { downloads.boundDownloadCache() }
+        } finally {
+            app.preferences.edit().remove(DEVICE_LIBRARY_ENABLED_KEY).remove(by).commit()
+        }
+    }
+
+    @Test fun `custom History count uses the same filtered history flow as browse`() = songTest {
+        val song = Song("abcdefghij1", "Track", null, null, null)
+        val by = Preference.HOME_SONGS_HISTORY_SORT_BY.key
+        val order = Preference.HOME_SONGS_HISTORY_SORT_ORDER.key
+        app.preferences.edit().putString(by, SongSortBy.Title.name).putString(order, SortOrder.Ascending.name).commit()
+        mockkStatic(::historySongsFlow)
+        every { historySongsFlow(SongSortBy.Title, SortOrder.Ascending, emptySet()) } returns flowOf(listOf(song))
+        try {
+            for (count in listOf(true, false)) {
+                assertEquals(listOf(song), loadAutoHomeSongs(
+                    app, database, downloads, null, AutoSessionConstants.ID_SONGS_HISTORY, emptySet(), countOnly = count,
+                ))
+            }
+            verify { downloads wasNot Called }
+        } finally {
+            app.preferences.edit().remove(by).remove(order).commit()
+        }
+    }
+
+    @Test fun `offline Top skips unavailable leaders before taking the ten playable downloads`() = songTest {
         val events = mockk<EventTable>()
         every { database.eventTable } returns events
         val candidates = (1..21).map { Song("song-$it", "Track $it", null, null, null) }
@@ -246,6 +317,9 @@ class AutoOfflineNavigationTest {
         setPhysicalOnline(false)
         val rows = loadAutoHomeSongs(app, database, downloads, null, AutoSessionConstants.ID_SONGS_TOP, emptySet())
         assertEquals(candidates.subList(10, 20), rows)
+        assertEquals(rows, loadAutoHomeSongs(
+            app, database, downloads, null, AutoSessionConstants.ID_SONGS_TOP, emptySet(), countOnly = true,
+        ))
     }
 
     @Test fun `Android Auto Top fills ten eligible slots after dropping two unavailable local leaders`() {
@@ -258,6 +332,7 @@ class AutoOfflineNavigationTest {
         }
         app.preferences.edit().putBoolean(DEVICE_LIBRARY_ENABLED_KEY, false).commit()
         try {
+            // JUnit awaits the complete Top selection before restoring the device preference.
             val songs = runBlocking {
                 loadAutoHomeSongs(app, database, downloads, null, AutoSessionConstants.ID_SONGS_TOP, emptySet())
             }
@@ -303,7 +378,7 @@ class AutoOfflineNavigationTest {
 
     @Test fun `artwork refresh derives offline counts after online root browse and recovers online`() {
         val root = callback.onGetChildren(session, controller, PlayerServiceModern.ROOT, 0, 20, null)
-            .get(15, java.util.concurrent.TimeUnit.SECONDS)
+            .get(15, TimeUnit.SECONDS)
         assertEquals(5, root.value?.size)
         // Retain a previously browsed Quick Picks count without fetching provider content.
         val parents = AutoSessionCallback::class.java.getDeclaredField("browsedParents").apply { isAccessible = true }
@@ -331,9 +406,7 @@ class AutoOfflineNavigationTest {
     }
 
     private fun assertOfflineQuickPicksCount(parent: String) {
-        // The full browse tree reads offline eligibility even for an empty handler result.
-        // Supply its real mutable download state; the direct-handler tests below retain
-        // strict mocks to prove their earlier exit before any download access.
+        // The full tree needs real download state even when the direct handler exits early.
         callback.release()
         val originalDownloads = MyDownloadHelper.downloads
         MyDownloadHelper.downloads = MutableStateFlow(emptyMap())
@@ -397,7 +470,7 @@ class AutoOfflineNavigationTest {
     }
 
     @Test
-    fun `legacy Top playback and sorted detail fill all slots after local and import exclusions`() = runBlocking<Unit> {
+    fun `legacy Top playback and sorted detail fill all slots after local and import exclusions`() = songTest {
         val events = mockk<EventTable>()
         val table = mockk<SongTable>()
         every { database.eventTable } returns events

@@ -73,9 +73,9 @@ class SongsBrowseHandler : BrowseHandler {
         downloadHelper: MyDownloadHelper,
         binder: PlayerServiceModern.Binder?,
     ): List<MediaItem> {
-        val excludedIds = DislikedExclusion.excludedSongIds(context, database)
         val access = AutoAccessPolicy(context, database, downloadHelper, binder)
         if (parentId == PlayerServiceModern.SONG) {
+            val excludedIds = DislikedExclusion.excludedSongIds(context, database)
             fun shown(id: String) = autoSongCategoryVisible(context, id)
             val categories = linkedMapOf(
                 "all" to SongFolder(AutoSessionConstants.ID_SONGS_ALL, R.string.common_option_all, R.drawable.musical_notes),
@@ -100,10 +100,12 @@ class SongsBrowseHandler : BrowseHandler {
             }
             return folders
         }
-        if (isAutoDeviceFolderParent(parentId)) return deviceFolderChildren(parentId, context, database, excludedIds)
+        if (isAutoDeviceFolderParent(parentId)) {
+            return deviceFolderChildren(parentId, context, database, DislikedExclusion.excludedSongIds(context, database))
+        }
 
         if (!autoSongCategoryVisible(context, autoOriginParent(parentId))) return emptyList()
-        val songs = loadAutoHomeSongs(context, database, downloadHelper, binder, parentId, excludedIds)
+        val songs = loadAutoHomeSongs(context, database, downloadHelper, binder, parentId)
         if (autoOriginParent(parentId) == parentId && autoOriginAvailable(parentId)) {
             return autoOriginFolders(context, parentId, access.availableSongs(songs), Song::isYoutubeSong)
         }
@@ -182,6 +184,7 @@ internal suspend fun loadAutoDeviceFolder(
 private fun autoSongCategoryVisible(context: Context, id: String): Boolean {
     val prefs = context.preferences
     return when (id) {
+        AutoSessionConstants.ID_SONGS_ALL -> true
         AutoSessionConstants.ID_SONGS_FAVORITES -> prefs.getBoolean(showFavoritesPlaylistKey, true)
         AutoSessionConstants.ID_SONGS_DISLIKED -> prefs.getEnum(excludeDislikedSongsKey, DislikeMode.Enabled).isEnabled
         AutoSessionConstants.ID_SONGS_CACHED -> prefs.getBoolean(showCachedPlaylistKey, true)
@@ -189,7 +192,7 @@ private fun autoSongCategoryVisible(context: Context, id: String): Boolean {
         AutoSessionConstants.ID_SONGS_HISTORY -> prefs.getBoolean(showHistoryPlaylistKey, true)
         AutoSessionConstants.ID_SONGS_TOP -> prefs.getBoolean(showMyTopPlaylistKey, true)
         AutoSessionConstants.ID_SONGS_ONDEVICE -> context.isDeviceLibraryEnabled() && prefs.getBoolean(showOnDevicePlaylistKey, true)
-        else -> true
+        else -> false
     }
 }
 
@@ -200,7 +203,7 @@ internal suspend fun loadAutoHomeSongs(
     downloadHelper: MyDownloadHelper,
     binder: PlayerServiceModern.Binder?,
     parentId: String,
-    excludedIds: Set<String>,
+    excludedIds: Set<String>? = null,
     queueAction: Boolean = false,
     countOnly: Boolean = false,
 ): List<Song> {
@@ -209,16 +212,10 @@ internal suspend fun loadAutoHomeSongs(
     if (!autoSongCategoryVisible(context, category)) return emptyList()
     val explicitOrigin = autoOriginSelection(parentId)
     if (category != parentId && (explicitOrigin == null || !autoOriginAvailable(category))) return emptyList()
-    // History and Top can depend on the ordering before eligibility and limits are applied.
-    val sort = if (countOnly && category != AutoSessionConstants.ID_SONGS_HISTORY &&
-        category != AutoSessionConstants.ID_SONGS_TOP
-    ) {
-        AutoSongSort(category, SongSortBy.DateAdded, SortOrder.Ascending, historyFilter = false, groupByDevice = false)
-    } else autoSongSort(context, prefs, category, explicitOrigin)
-    val downloadedIds = if (sort.byDownload || category == AutoSessionConstants.ID_SONGS_DOWNLOADED) {
-        downloadHelper.getDownloadManager(context)
-        downloadHelper.autoDownloads(binder?.downloadCache ?: downloadHelper.boundDownloadCache()).keys
-    } else emptySet()
+    // Counts and queue actions share a snapshot. Direct browse must validate the route before reading exclusions.
+    val exclusions = excludedIds ?: DislikedExclusion.excludedSongIds(context, database)
+    val sort = autoSongSort(context, prefs, category, explicitOrigin, countOnly)
+    val downloadedIds = sort.downloadedIds(context, downloadHelper, binder)
     val useDeviceTracks = explicitOrigin != FilterBy.YoutubeLibrary && context.isDeviceLibraryEnabled() &&
         supportsDeviceTracks(category)
     val localIds = if (useDeviceTracks) context.scanDeviceLibrary().songIds else emptySet()
@@ -226,7 +223,7 @@ internal suspend fun loadAutoHomeSongs(
         ?: return emptyList()
     val source = explicitOrigin ?: FilterBy.All
     val parentalControl = prefs.getBoolean(parentalControlEnabledKey, false)
-    val eligibleSongs = eligibleHomeSongs(songs, category, queueAction, excludedIds, localIds, source, parentalControl)
+    val eligibleSongs = eligibleHomeSongs(songs, category, queueAction, exclusions, localIds, source, parentalControl)
     val filtered = if (category == AutoSessionConstants.ID_SONGS_TOP) {
         val count = prefs.getEnum(MaxTopPlaylistItemsKey, MaxTopPlaylistItems.`10`)
             .toInt(prefs.getInt(MaxTopPlaylistItemsCustomValueKey, 10))
@@ -273,7 +270,12 @@ private fun autoSongSort(
     prefs: SharedPreferences,
     category: String,
     explicitOrigin: FilterBy?,
+    countOnly: Boolean,
 ): AutoSongSort {
+    // History and Top can depend on the ordering before eligibility and limits are applied.
+    if (countOnly && category != AutoSessionConstants.ID_SONGS_HISTORY && category != AutoSessionConstants.ID_SONGS_TOP) {
+        return AutoSongSort(category, SongSortBy.DateAdded, SortOrder.Ascending, historyFilter = false, groupByDevice = false)
+    }
     val (sortKey, orderKey) = songSortKeys(category)
     val historyFilter = category == AutoSessionConstants.ID_SONGS_HISTORY &&
         (prefs.contains(sortKey.key) || prefs.contains(orderKey.key))
@@ -286,6 +288,16 @@ private fun autoSongSort(
             else -> false
         }
     return AutoSongSort(category, sort, order, historyFilter, groupByDevice)
+}
+
+private suspend fun AutoSongSort.downloadedIds(
+    context: Context,
+    downloadHelper: MyDownloadHelper,
+    binder: PlayerServiceModern.Binder?,
+): Set<String> {
+    if (!byDownload && category != AutoSessionConstants.ID_SONGS_DOWNLOADED) return emptySet()
+    downloadHelper.getDownloadManager(context)
+    return downloadHelper.autoDownloads(binder?.downloadCache ?: downloadHelper.boundDownloadCache()).keys
 }
 
 private suspend fun AutoSongSort.loadSongs(
