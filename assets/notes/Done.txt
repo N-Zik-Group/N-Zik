@@ -3369,3 +3369,15 @@ Other:
 - chore(security): direct vulnerability reports to a private channel
   - Replace the public security issue form with a link to GitHub private reporting. Verify the reporting links and update schedules for Mobile and the libraries.
   - Recheck the affected maintenance decisions without raising complexity limits.
+- docs(compatibility): distinguish the stable release from the current Android source
+  - Generate assets/stats/compatibility.json and the public badges from the stable Git tag, the main build and each project's own configuration. Show the minimum Android version, target SDK and any declared maximum separately.
+  - Refresh the badges and download card together in metrics.yml. Keep the previous set when a source is unavailable and refuse to publish outdated inputs after a concurrent build change.
+  - Share the same requirements with the public site, the organization profiles and the library READMEs. The private profile generates its own tooling badges.
+- chore(issues): align reporting forms with the Mobile issue guide (issue https://github.com/N-Zik-Group/N-Zik/issues/728)
+  - Link the shared views, existing reports and private security channel from the issue templates. Keep stable, Beta and Dev reports separate and preserve the labels used by automation.
+  - Use consistent punctuation in project text. PlayerVideoResolver still recognizes older artist and title separators. PlayerVideoResolverTest covers both formats.
+  - Recheck the affected organization and optimization records without changing their decisions or the complexity thresholds.
+- chore(deps): synchronize the three Android library checkouts
+  - Better-Lyrics updates Ktor and the Gradle wrapper (https://github.com/N-Zik-Group/Better-Lyrics/pull/5 and https://github.com/N-Zik-Group/Better-Lyrics/pull/6).
+  - DiscordRPC updates JSON serialization, Ktor, the Gradle wrapper and org.json (https://github.com/N-Zik-Group/DiscordRPC/pull/7, https://github.com/N-Zik-Group/DiscordRPC/pull/8, https://github.com/N-Zik-Group/DiscordRPC/pull/9 and https://github.com/N-Zik-Group/DiscordRPC/pull/10).
+  - Next-Visualizer updates the Gradle wrapper (https://github.com/N-Zik-Group/Next-Visualizer/pull/3). Verify standalone builds and the integrated Debug build.
