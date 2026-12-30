@@ -282,6 +282,23 @@ private fun PlaylistPage.completeMirrorItems(): List<MediaItem>? {
     return items
 }
 
+private data class PreparedPlaylistSource(
+    val sourceById: Map<String, MediaItem>,
+    val occurrences: Map<String, List<String?>>,
+)
+
+private fun preparePlaylistSource(source: List<MediaItem>): PreparedPlaylistSource? {
+    val grouped = source.groupBy { item ->
+        val id = item.normalizedSongId
+        if (id.isBlank() || item.isLocal) return null
+        id
+    }
+    val occurrences = grouped.mapValues { (_, items) -> items.map(MediaItem::playlistOccurrenceId) }
+    // Preserve first-seen order and prefer the canonical item's metadata when aliases coexist.
+    val sourceById = grouped.mapValues { (id, items) -> items.firstOrNull { it.mediaId == id } ?: items.first() }
+    return PreparedPlaylistSource(sourceById, occurrences)
+}
+
 private suspend fun publishCompletePlaylistSource(
     context: Context,
     owner: ProfileStorageIdentity,
@@ -292,14 +309,7 @@ private suspend fun publishCompletePlaylistSource(
     automatic: Boolean = false,
     update: ((Playlist?) -> Playlist)? = null,
 ): PlaylistMirrorSyncResult = withContext(NonCancellable) {
-    val grouped = source.groupBy { item ->
-        val id = item.normalizedSongId
-        if (id.isBlank() || item.isLocal) return@withContext PlaylistMirrorSyncResult.Failed
-        id
-    }
-    val occurrences = grouped.mapValues { (_, items) -> items.map(MediaItem::playlistOccurrenceId) }
-    // Preserve first-seen order and prefer the canonical item's metadata when aliases coexist.
-    val sourceById = grouped.mapValues { (id, items) -> items.firstOrNull { it.mediaId == id } ?: items.first() }
+    val (sourceById, occurrences) = preparePlaylistSource(source) ?: return@withContext PlaylistMirrorSyncResult.Failed
     Database.awaitWriteBatch {
         var result = PlaylistMirrorSyncResult.Failed
         transaction {
@@ -375,20 +385,7 @@ private suspend fun Database.mergePlaylistSource(
     } else sourceById.keys.toList()
 
     val storedSongs = sourceById.keys.readInBatches(songTable::findByIdsDirect).associateBy(Song::id)
-    for ((songId, item) in sourceById) {
-        val existing = storedSongs[songId] ?: continue
-        val fetched = item.asSong
-        val podcast = fetched.podcastBrowseId
-        if (existing.podcastBrowseId == null && podcast != null) {
-            songTable.setPodcastSourceIfMissing(songId, podcast)
-        }
-        val sourceTitle = item.mediaMetadata.title?.toString()
-        if (!sourceTitle.isNullOrBlank() && sourceTitle != "null" &&
-            !existing.title.startsWith(MODIFIED_PREFIX, ignoreCase = true) && existing.title != fetched.title
-        ) {
-            songTable.updateTitle(songId, fetched.title)
-        }
-    }
+    refreshSourceMetadata(sourceById, storedSongs)
     for (ids in removedIds.intersect(previousById.keys).chunked(500)) {
         songPlaylistMapTable.removeMemberships(playlist.id, ids)
     }
@@ -408,6 +405,26 @@ private suspend fun Database.mergePlaylistSource(
         }
     }
     if (mappingUpdates.isNotEmpty()) songPlaylistMapTable.updateReplace(mappingUpdates)
+}
+
+private suspend fun Database.refreshSourceMetadata(
+    sourceById: Map<String, MediaItem>,
+    storedSongs: Map<String, Song>,
+) {
+    for ((songId, item) in sourceById) {
+        val existing = storedSongs[songId] ?: continue
+        val fetched = item.asSong
+        val podcast = fetched.podcastBrowseId
+        if (existing.podcastBrowseId == null && podcast != null) {
+            songTable.setPodcastSourceIfMissing(songId, podcast)
+        }
+        val sourceTitle = item.mediaMetadata.title?.toString()
+        if (!sourceTitle.isNullOrBlank() && sourceTitle != "null" &&
+            !existing.title.startsWith(MODIFIED_PREFIX, ignoreCase = true) && existing.title != fetched.title
+        ) {
+            songTable.updateTitle(songId, fetched.title)
+        }
+    }
 }
 
 internal fun MediaItem.playlistOccurrenceId(): String? =

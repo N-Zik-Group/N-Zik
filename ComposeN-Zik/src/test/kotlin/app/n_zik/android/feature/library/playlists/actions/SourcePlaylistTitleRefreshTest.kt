@@ -23,6 +23,7 @@ import app.n_zik.android.core.media.withPodcastSource
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.profiles.work.ProfileWorkOwner
 import app.n_zik.android.data.sync.snapshot
+import app.n_zik.android.data.sync.writePlaylistSourceState
 import app.n_zik.android.design.image.PosixAtomicFileShadow
 import app.n_zik.android.feature.library.playlists.components.PlaylistRemovalResult
 import app.n_zik.android.feature.library.playlists.components.removeStoredPlaylistSongs
@@ -100,6 +101,24 @@ class SourcePlaylistTitleRefreshTest {
         assertEquals(setOf("drop"), state.localRemovals)
     }
 
+    @Test fun `confirmed addition wins over stale occurrences until the source catches up`() = roomTest {
+        playlist = fixture.saved("PLpending", editable = true)
+        assertTrue(refreshPlaylistSource(playlist) { listOf(media("x", "Old", "old")) })
+        val state = requireNotNull(db.playlistSourceStateTable.find(playlist.id))
+        Database.transaction {
+            writePlaylistSourceState(state, state.snapshot().withAdditions(setOf("x"), remote = true, occurrence = "new"))
+        }
+        val old = media("alias/x", "Alias", "old")
+        for (current in listOf("old", "new")) {
+            assertTrue(refreshPlaylistSource(playlist) { listOf(old, media("x", "Canonical", current)) })
+            val row = db.songPlaylistMapTable.mappingsByPosition(playlist.id).single()
+            assertEquals("new", row.setVideoId)
+            assertEquals("Canonical", db.songTable.findByIdDirect("x")?.title)
+            val snapshot = requireNotNull(db.playlistSourceStateTable.find(playlist.id)).snapshot()
+            assertEquals(if (current == "old") mapOf("x" to "new") else emptyMap(), snapshot.confirmedAdditions)
+        }
+    }
+
     @Test fun `empty normalized and device identities reject the whole source before writes`() = roomTest {
         val before = seed("keep", "Original")
         for (invalid in listOf("prefix/", "prefix/  ", "prefix/local:42", "local:42/remote")) {
@@ -160,10 +179,10 @@ class SourcePlaylistTitleRefreshTest {
 
     @Test fun `custom modified titles and blank missing source titles remain unchanged`() = roomTest {
         val titles = mapOf("custom" to "modified:My custom title", "upper" to "MODIFIED:Another custom title",
-            "blank" to "Retain on blank", "missing" to "Retain on missing")
+            "blank" to "Retain on blank", "missing" to "Retain on missing", "literal" to "Retain on null string")
         titles.forEach { (id, title) -> seed(id, title) }
         assertTrue(refreshPlaylistSource(playlist) { listOf(media("custom", "Remote replacement"),
-            media("upper", "Remote replacement"), media("blank", "  "), media("missing", null)) })
+            media("upper", "Remote replacement"), media("blank", "  "), media("missing", null), media("literal", "null")) })
         titles.forEach { (id, title) ->
             val stored = requireNotNull(db.songTable.findByIdDirect(id))
             assertEquals(title, stored.title)
