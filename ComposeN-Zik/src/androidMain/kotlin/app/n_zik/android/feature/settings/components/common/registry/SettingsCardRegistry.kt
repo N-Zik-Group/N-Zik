@@ -4,7 +4,6 @@ import app.n_zik.android.R
 import app.n_zik.android.feature.settings.dialog.player.PlayerActionBarSettingsDialog
 import app.n_zik.android.feature.settings.dialog.toolbar.appearanceToolbarSettingsDialogs
 import app.n_zik.android.feature.settings.dialog.toolbar.interfaceToolbarSettingsDialogs
-import app.n_zik.android.app.shortcuts.supportsLauncherShortcuts
 import app.n_zik.android.core.configuration.isAtLeastAndroid12
 
 /** Searchable card with its legacy tab, focus target and keyword resources. */
@@ -422,4 +421,4 @@ val SettingsCards: List<SettingsCardRegistryEntry> = listOf(
         )),
     SettingsCardRegistryEntry(8, R.string.settings_section_contributors_title, R.drawable.people, groupTitleRes = R.string.settings_group_project_credits,
         keywordRes = listOf(R.string.settings_section_contributors_title, R.string.about_credits_title, R.string.about_credits_open)),
-).filterNot { it.titleRes == R.string.settings_launcher_shortcuts_title && !supportsLauncherShortcuts }
+)

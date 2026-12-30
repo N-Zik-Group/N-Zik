@@ -29,7 +29,6 @@ import app.n_zik.android.feature.search.components.history.SearchHistoryPageDial
 import app.n_zik.android.feature.settings.components.common.navigation.SettingsNestedDestination
 import app.n_zik.android.feature.settings.components.common.navigation.SettingsNestedOption
 import app.n_zik.android.feature.settings.components.privacy.PermissionUsageDialog
-import app.n_zik.android.app.shortcuts.supportsLauncherShortcuts
 
 private data class NestedDialogRegistration(
     val dialogId: String,
@@ -108,10 +107,8 @@ val SettingsNestedEntryTargets: List<SettingsEntryTarget> by lazy {
     nestedDialogRegistrations.flatMap { it.targets(it.options()) }
 }
 
-internal fun profileShortcutSettingsTargets(context: Context): List<SettingsEntryTarget> {
-    if (!supportsLauncherShortcuts) return emptyList()
-    return appShortcutsRegistration.targets(AppShortcutsSettingsDialog.profileSearchOptions(context))
-}
+internal fun profileShortcutSettingsTargets(context: Context): List<SettingsEntryTarget> =
+    appShortcutsRegistration.targets(AppShortcutsSettingsDialog.profileSearchOptions(context))
 
 internal fun isProfileShortcutSettingsTarget(id: String): Boolean =
     id.startsWith("nested.${appShortcutsRegistration.openerId}.")

@@ -46,18 +46,18 @@ class SettingsRegistrySearchTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
     @Test
-    @Config(sdk = [24])
-    fun launcherShortcutsAreAbsentFromPagesAndSearchOnAndroidSeven() {
+    @Config(sdk = [26])
+    fun launcherShortcutsAreAvailableOnPagesAndInSearchOnAndroidOreo() {
         val title = R.string.settings_launcher_shortcuts_title
         val query = context.getString(title)
         val profiles = context.filesDir.resolve(PROFILE_NAMES_FILE_NAME)
         profiles.writeText("work\tWork\n")
         try {
-            assertTrue(cardsForCategory("system").none { it.titleRes == title })
-            assertTrue(title !in visibleCardTitleRes(context, 0, ""))
-            assertTrue(searchSettingsCards(context, query).none { it.titleRes == title })
-            assertTrue(searchSettingsEntries(context, query).none { it.cardTitleRes == title })
-            assertTrue(profileShortcutSettingsTargets(context).isEmpty())
+            assertTrue(cardsForCategory("system").any { it.titleRes == title })
+            assertTrue(title in visibleCardTitleRes(context, 0, ""))
+            assertTrue(searchSettingsCards(context, query).any { it.titleRes == title })
+            assertTrue(searchSettingsEntries(context, query).any { it.cardTitleRes == title })
+            assertTrue(profileShortcutSettingsTargets(context).any { it.id.endsWith("profile_work") })
         } finally {
             profiles.delete()
         }

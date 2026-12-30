@@ -72,6 +72,7 @@ import app.n_zik.android.design.styling.Appearance
 import app.n_zik.android.design.styling.DefaultDarkColorPalette
 import app.n_zik.android.design.styling.LocalAppearance
 import app.n_zik.android.design.styling.typographyOf
+import app.n_zik.android.design.toast.ToastRelay
 import app.n_zik.android.data.settings.enablePictureInPictureAutoKey
 import app.n_zik.android.data.settings.enablePictureInPictureKey
 import app.n_zik.android.data.settings.crossfadeEnabledKey
@@ -175,6 +176,12 @@ class GeneralSettingsWiringTest {
     fun launcherRefusalKeepsSavedChoicesAvailableForRetry() {
         val manager = mockk<ShortcutManager>()
         every { manager.setDynamicShortcuts(any()) } returnsMany listOf(false, true)
+        var refused = false
+        val warning = context.getString(R.string.settings_launcher_shortcuts_apply_failed)
+        val listener = ToastRelay.Listener {
+            if (it.kind == ToastRelay.Kind.WARNING && it.message == warning) refused = true
+        }
+        ToastRelay.addListener(listener)
         try {
             composeRule.setContent {
                 val activity = LocalContext.current
@@ -189,9 +196,18 @@ class GeneralSettingsWiringTest {
                 }
             }
             composeRule.runOnIdle { AppShortcutsSettingsDialog.showDialog() }
-            composeRule.onNodeWithText(context.getString(R.string.library_albums_title)).performClick()
+            val albums = context.getString(R.string.library_albums_title)
+            composeRule.waitUntil(5_000) {
+                Shadows.shadowOf(Looper.getMainLooper()).idle()
+                composeRule.onAllNodesWithText(albums).fetchSemanticsNodes().size == 1
+            }
+            composeRule.onNodeWithText(albums).performClick()
             val apply = composeRule.onNodeWithText(context.getString(R.string.common_action_apply))
             apply.performClick()
+            composeRule.waitUntil(5_000) {
+                Shadows.shadowOf(Looper.getMainLooper()).idle()
+                refused
+            }
             composeRule.runOnIdle {
                 assertTrue(AppShortcutsSettingsDialog.isActive)
                 assertTrue(launcherShortcutsNeedRetry)
@@ -200,12 +216,17 @@ class GeneralSettingsWiringTest {
                 assertFalse(SHORTCUT_ALBUMS_ID in saved.split(','))
             }
             apply.performClick()
+            composeRule.waitUntil(5_000) {
+                Shadows.shadowOf(Looper.getMainLooper()).idle()
+                !AppShortcutsSettingsDialog.isActive
+            }
             composeRule.runOnIdle {
                 assertFalse(AppShortcutsSettingsDialog.isActive)
                 assertFalse(launcherShortcutsNeedRetry)
             }
             verify(exactly = 2) { manager.setDynamicShortcuts(any()) }
         } finally {
+            ToastRelay.removeListener(listener)
             composeRule.runOnIdle { AppShortcutsSettingsDialog.hideDialog() }
         }
     }

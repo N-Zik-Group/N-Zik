@@ -10,21 +10,19 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.Icon
-import android.os.Build
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.DrawableCompat
+import timber.log.Timber
+
+import app.n_zik.android.MainActivity
+import app.n_zik.android.R
+import app.n_zik.android.data.backup.restore.DatabaseRestoreJournal
 import app.n_zik.android.data.profiles.preferences.DEFAULT_PROFILE_ID
 import app.n_zik.android.data.profiles.preferences.currentProfileEntries
 import app.n_zik.android.data.profiles.preferences.profileDisplayName
+import app.n_zik.android.data.profiles.preferences.readProfileEntriesOrThrow
 import app.n_zik.android.data.profiles.preferences.resolveProfileDisplayName
-import app.n_zik.android.MainActivity
-import app.n_zik.android.R
 import app.n_zik.android.feature.rescue.screen.RescueActivity
-import timber.log.Timber
-
-@get:androidx.annotation.ChecksSdkIntAtLeast(api = Build.VERSION_CODES.N_MR1)
-internal val supportsLauncherShortcuts: Boolean
-    get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1
 
 /** Retry a refused update on the next foreground refresh, even if the locale is unchanged. */
 @Volatile
@@ -33,11 +31,7 @@ internal var launcherShortcutsNeedRetry = false
 
 internal const val GOOGLE_LAUNCHER_PACKAGE = "com.google.android.apps.nexuslauncher"
 
-/**
- * The launcher's cap on a shortcut's short label (25 chars): a longer label makes
- * `setDynamicShortcuts` throw. The framework constant `ShortcutInfo.MAX_SHORTCUT_LABEL_LENGTH`
- * is not exposed on this compile SDK, so the documented value is inlined here.
- */
+/** Longer labels fail registration. This SDK does not expose the framework limit. */
 internal const val MAX_SHORTCUT_SHORT_LABEL_LENGTH = 25
 
 internal const val SHORTCUT_SEARCH_ID = "search"
@@ -47,17 +41,14 @@ internal const val SHORTCUT_LIBRARY_ID = "library"
 internal const val SHORTCUT_RESCUE_ID = "rescue"
 internal const val SHORTCUT_PROFILES_ID = "profiles"
 
-/**
- * Prefix of the per-profile shortcut IDs: `profile_<stable profile ID>` (spec-profile-shortcuts).
- * The ID is stable on purpose — a profile rename only changes the shortcut's label, never its ID.
- */
+/** Profile renames change only the label, keeping the shortcut ID stable. */
 internal const val PROFILE_SHORTCUT_PREFIX = "profile_"
 
 /** All fixed (non-profile) shortcut IDs. */
 internal val ALL_SHORTCUT_IDS =
     listOf(SHORTCUT_SEARCH_ID, SHORTCUT_ALBUMS_ID, SHORTCUT_ARTISTS_ID, SHORTCUT_LIBRARY_ID, SHORTCUT_PROFILES_ID, SHORTCUT_RESCUE_ID)
 
-/** The per-profile shortcut ID for [profileId] (stable across renames — see [PROFILE_SHORTCUT_PREFIX]). */
+/** Returns the stable shortcut ID for [profileId]. */
 internal fun profileShortcutId(profileId: String): String = PROFILE_SHORTCUT_PREFIX + profileId
 
 /** True when [shortcutId] is a per-profile shortcut ID (and not a fixed shortcut). */
@@ -71,14 +62,7 @@ internal fun profileIdOfShortcut(shortcutId: String): String? =
         null
     }
 
-/**
- * The shortcut IDs that are valid for [profileEntries] (stable profile id + display name):
- * the fixed set plus one per user profile, plus the base profile's direct shortcut
- * (`profile_default`) — but the base one only when there is at least one user profile (with
- * only the base, the launcher icon already starts it). The base is never in the names file, so
- * it is added explicitly (the defensive filter also guards a corrupt file that could list it).
- * Pure so the base rule is unit-testable without a `Context` (spec-profile-shortcuts).
- */
+/** Lists fixed IDs, then user profiles in registry order and the base only alongside user profiles. */
 internal fun dynamicShortcutIds(profileEntries: List<Pair<String, String>>): Set<String> {
     val userProfiles = profileEntries.filter { (id, _) -> id != DEFAULT_PROFILE_ID }
     val userShortcuts = userProfiles.map { (id, _) -> profileShortcutId(id) }.toSet()
@@ -86,11 +70,7 @@ internal fun dynamicShortcutIds(profileEntries: List<Pair<String, String>>): Set
     return ALL_SHORTCUT_IDS.toSet() + userShortcuts + baseShortcut
 }
 
-/**
- * The shortcut IDs that are valid right now, read from the live profile entries. The config
- * CSV may carry arbitrary ids, so the "unknown id" filter (see [parseShortcutConfig]) must
- * know the live profile ids (spec-profile-shortcuts).
- */
+/** Reads the current valid IDs to filter stale profile shortcuts from preferences. */
 internal fun dynamicShortcutIds(context: Context): Set<String> =
     dynamicShortcutIds(context.currentProfileEntries())
 
@@ -101,26 +81,15 @@ internal const val MAX_ACTIVE_SHORTCUTS = 4
 internal val DEFAULT_ACTIVE_SHORTCUT_IDS =
     listOf(SHORTCUT_ALBUMS_ID, SHORTCUT_ARTISTS_ID, SHORTCUT_LIBRARY_ID, SHORTCUT_RESCUE_ID)
 
-// Preference keys for shortcut order/enabled state (stored in "preferences")
+/** Ordered shortcut IDs in the shared preferences file. */
 const val appShortcutsOrderKey = "appShortcutsOrder"
+/** Enabled shortcut IDs in the shared preferences file. */
 const val appShortcutsEnabledKey = "appShortcutsEnabled"
 
-/**
- * True when the given package is the Google (Pixel) launcher.
- *
- * The Pixel launcher resolves (and caches) shortcut icons with its own configuration, so the
- * theme-adaptive `shortcut_icon` color shows up white there; on that launcher the icons must
- * stay black in both themes.
- */
+/** Pixel Launcher caches adaptive icons as white and needs black icons in both themes. */
 internal fun isGoogleLauncher(homePackage: String?): Boolean = homePackage == GOOGLE_LAUNCHER_PACKAGE
 
-/**
- * Package name of the default home launcher, or null when it cannot be resolved.
- *
- * Requires a `<queries>` entry for `ACTION_MAIN`/`CATEGORY_HOME` in the manifest (API 30+ package
- * visibility) -- without it this always resolves to null and [registerAppShortcuts] silently
- * falls through to the non-Pixel branch (verified on-device/emulator).
- */
+/** Resolves the home launcher using the manifest's MAIN/HOME package visibility query. */
 internal fun homeLauncherPackage(packageManager: PackageManager): String? =
     runCatching {
         packageManager.resolveActivity(
@@ -129,18 +98,7 @@ internal fun homeLauncherPackage(packageManager: PackageManager): String? =
         )
     }.getOrNull()?.activityInfo?.packageName
 
-/**
- * Shortcut order and enabled set, parsed from the two comma-separated preference values.
- *
- * Single source of truth shared by the launcher registration and the settings dialog, so they
- * cannot disagree. Guarantees, whatever the stored strings contain (blank, unknown ids,
- * duplicates, missing ids):
- * - [order] holds every id of [validIds] exactly once, stored order first (a profile shortcut
- *   whose profile was deleted drops out; a new profile's shortcut is appended);
- * - [enabled] always contains [SHORTCUT_RESCUE_ID] (locked), and falls back to
- *   [DEFAULT_ACTIVE_SHORTCUT_IDS] when nothing usable is stored (stored ids of deleted
- *   profiles count as unusable — the fallback keeps the launcher in a sane state).
- */
+/** Every valid ID once in saved order, plus the enabled set including Rescue. */
 internal data class ShortcutConfig(val order: List<String>, val enabled: Set<String>)
 
 internal fun parseShortcutConfig(
@@ -157,11 +115,7 @@ internal fun parseShortcutConfig(
     return ShortcutConfig(order, enabled)
 }
 
-/**
- * The shortcut ids to register, in display order: enabled ones only, at most
- * [MAX_ACTIVE_SHORTCUTS]. Rescue is locked, so when more than the maximum are enabled the other
- * shortcuts give way, never Rescue.
- */
+/** Limits enabled shortcuts in display order while reserving a place for Rescue. */
 internal fun resolveActiveShortcutIds(
     orderStr: String?,
     enabledStr: String?,
@@ -175,34 +129,38 @@ internal fun resolveActiveShortcutIds(
     return active.filter { it == SHORTCUT_RESCUE_ID || it in kept }
 }
 
-/**
- * Same as above, reading the values from the `"preferences"` file. A value of an unexpected type
- * (corrupt preferences) is treated as absent instead of failing registration. The valid-id set
- * is the dynamic one (fixed shortcuts + the user profiles that exist right now).
- */
-internal fun resolveActiveShortcutIds(context: Context): List<String> {
+/** Resolves preferences against the current profile registry. */
+internal fun resolveActiveShortcutIds(context: Context): List<String> =
+    resolveActiveShortcutIds(context, dynamicShortcutIds(context))
+
+private fun resolveActiveShortcutIds(context: Context, validIds: Collection<String>): List<String> {
     val prefs = context.getSharedPreferences("preferences", Context.MODE_PRIVATE)
     val orderStr = runCatching { prefs.getString(appShortcutsOrderKey, null) }.getOrNull()
     val enabledStr = runCatching { prefs.getString(appShortcutsEnabledKey, null) }.getOrNull()
-    return resolveActiveShortcutIds(orderStr, enabledStr, dynamicShortcutIds(context))
+    return resolveActiveShortcutIds(orderStr, enabledStr, validIds)
 }
 
-/**
- * Registers the active launcher shortcuts as dynamic shortcuts, with an icon appropriate
- * to the active home launcher.
- *
- * The shortcuts are read from user preferences (order + enabled set). Rescue is always
- * included. At most [MAX_ACTIVE_SHORTCUTS] are registered.
- *
- * Called from [app.n_zik.android.MainApplication.onCreate] before library startup so
- * that the Rescue shortcut exists even if initialization fails.
- */
+/** Registers current shortcuts, including Rescue before library startup. */
 @Synchronized
-internal fun registerAppShortcuts(context: Context): Boolean {
-    if (!supportsLauncherShortcuts) return false
+internal fun registerAppShortcuts(context: Context): Boolean = registerAppShortcuts(context, null)
+
+/** Profile deletion and confirmation must agree on membership until publication completes. */
+internal fun saveAndRegisterAppShortcuts(context: Context, save: (Set<String>) -> Unit): Boolean =
+    DatabaseRestoreJournal.withProfileStorageMutation(context) {
+        publishAppShortcuts(context, save)
+    }
+
+@Synchronized
+private fun publishAppShortcuts(context: Context, save: (Set<String>) -> Unit): Boolean {
+    val validIds = dynamicShortcutIds(context.readProfileEntriesOrThrow())
+    save(validIds)
+    return registerAppShortcuts(context, validIds)
+}
+
+private fun registerAppShortcuts(context: Context, validIds: Collection<String>?): Boolean {
     return runCatching {
         val shortcutManager = context.getSystemService(ShortcutManager::class.java) ?: return@runCatching false
-        val activeIds = resolveActiveShortcutIds(context)
+        val activeIds = if (validIds == null) resolveActiveShortcutIds(context) else resolveActiveShortcutIds(context, validIds)
         val blackIcons = isGoogleLauncher(homeLauncherPackage(context.packageManager))
         val registered = shortcutManager.setDynamicShortcuts(activeIds.map { buildShortcut(context, it, blackIcons) })
         if (registered) {
@@ -222,17 +180,7 @@ internal fun registerAppShortcuts(context: Context): Boolean {
     }.getOrDefault(false).also { registered -> launcherShortcutsNeedRetry = !registered }
 }
 
-/**
- * Label resource, icon drawable, and intent action for a fixed shortcut id.
- *
- * Split out from [buildShortcut] so the id-to-resource mapping is unit-testable without a real
- * `Context` -- resource ids are compile-time constants, so this needs no Robolectric/Android
- * resources at all, unlike [buildShortcut] itself (`context.getString`) or [shortcutIcon]
- * (`ContextCompat.getDrawable`), which do.
- *
- * Per-profile shortcuts are NOT here: their label is the profile's display name (dynamic), so
- * [shortcutSpec] only ever sees the fixed ids (a profile id would throw — by design).
- */
+/** Label, drawable and intent action for a fixed shortcut. */
 internal fun shortcutSpec(shortcutId: String): Triple<Int, Int, String> = when (shortcutId) {
     SHORTCUT_SEARCH_ID -> Triple(R.string.search_title, R.drawable.shortcut_search, MainActivity.action_search)
     SHORTCUT_ALBUMS_ID -> Triple(R.string.library_albums_title, R.drawable.shortcut_albums, MainActivity.action_albums)
@@ -247,21 +195,11 @@ internal fun shortcutSpec(shortcutId: String): Triple<Int, Int, String> = when (
 internal fun shortcutIntentAction(shortcutId: String): String =
     if (isProfileShortcut(shortcutId)) MainActivity.action_profile else shortcutSpec(shortcutId).third
 
-/**
- * The display name labelling a profile's shortcut: the stored name when set, the app default
- * name for the base profile (its ID is an internal value, never shown), the stable ID
- * otherwise. Covers both the user profiles and the base (whose shortcut label is its default
- * name, "N-Zik Fan").
- */
+/** Resolves profile names with the localized base name or stable ID as fallback. */
 internal fun profileShortcutDisplayName(context: Context, profileId: String): String =
     resolveProfileDisplayName(profileId, context.profileDisplayName(profileId), ContextCompat.getString(context, R.string.profile_base_name))
 
-/**
- * The launcher short label of a shortcut: the fixed label of the static shortcuts, the profile
- * display name for the per-profile ones (they share one icon, so the label is what makes them
- * readable). Truncated to [ShortcutInfo.MAX_SHORTCUT_LABEL_LENGTH] — a longer label would make
- * the registration throw.
- */
+/** Uses the fixed label or truncates the profile name to the launcher limit. */
 internal fun shortcutShortLabel(context: Context, shortcutId: String): String =
     if (isProfileShortcut(shortcutId)) {
         profileShortcutDisplayName(context, profileIdOfShortcut(shortcutId).orEmpty())
@@ -273,25 +211,18 @@ internal fun shortcutShortLabel(context: Context, shortcutId: String): String =
 /** Intent action for the Rescue Center shortcut. Must match the manifest intent-filter. */
 const val ACTION_RESCUE = "app.n_zik.android.action.rescue"
 
-/**
- * The activity a shortcut opens. Rescue MUST open [RescueActivity] (its own process, no app
- * init): pointing it at [MainActivity] would send the user into the very crash it exists for.
- * Split out so this is unit-testable without a `Context`.
- */
+/** Rescue needs its own process to stay available after an app startup crash. */
 internal fun shortcutTargetClass(shortcutId: String): Class<*> =
     if (shortcutId == SHORTCUT_RESCUE_ID) RescueActivity::class.java else MainActivity::class.java
 
 private fun buildShortcut(context: Context, shortcutId: String, blackIcon: Boolean): ShortcutInfo {
-    // The per-profile shortcuts share the same icon as the generic « Profiles » one — only the
-    // label (the profile display name) distinguishes them (spec-profile-shortcuts).
     val drawableRes = if (isProfileShortcut(shortcutId)) {
         R.drawable.shortcut_profiles
     } else {
         shortcutSpec(shortcutId).second
     }
     val intent = Intent(context, shortcutTargetClass(shortcutId)).setAction(shortcutIntentAction(shortcutId))
-    // The direct per-profile shortcut carries the stable profile ID: the app sets it active
-    // before launch (cold) or switches to it (warm) — MainActivity consumes the extra one-shot.
+    // MainActivity consumes the stable ID once on cold and warm launches.
     if (isProfileShortcut(shortcutId)) {
         intent.putExtra(MainActivity.EXTRA_PROFILE_ID, profileIdOfShortcut(shortcutId).orEmpty())
     }
@@ -303,7 +234,7 @@ private fun buildShortcut(context: Context, shortcutId: String, blackIcon: Boole
         .build()
 }
 
-/** Split out from [buildShortcut] so the icon-type choice is testable: `ShortcutInfo` exposes no public getter for the icon it was built with, so a test asserting on the built `ShortcutInfo` directly cannot see which branch ran. */
+/** Selects a black bitmap or an adaptive resource for the home launcher. */
 internal fun shortcutIcon(context: Context, drawableRes: Int, blackIcon: Boolean): Icon =
     if (blackIcon) {
         Icon.createWithBitmap(blackShortcutIcon(context, drawableRes))
@@ -318,15 +249,7 @@ private fun blackShortcutIcon(context: Context, drawableRes: Int): Bitmap {
     return tintedBitmap(drawable, Color.BLACK, sizePx)
 }
 
-/**
- * Renders [drawable] tinted with [tint] into a square [sizePx] bitmap.
- *
- * Split out from [blackShortcutIcon] so the tint+render logic is unit-testable with a synthetic
- * `Drawable` -- this module's test source set does not have `includeAndroidResources` enabled
- * (turning it on regressed ~36 unrelated tests elsewhere via a JVM security-provider conflict), so
- * a real drawable resource cannot be resolved from a unit test; this function takes an
- * already-resolved `Drawable` and needs no resource lookup at all.
- */
+/** Draws the tinted icon in a square bitmap without resolving resources. */
 internal fun tintedBitmap(drawable: Drawable, tint: Int, sizePx: Int): Bitmap {
     val mutable = drawable.mutate()
     DrawableCompat.setTint(mutable, tint)
