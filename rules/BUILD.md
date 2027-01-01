@@ -1,6 +1,6 @@
 # Build & Test Rules
 
-**Version:** 1.18.1 | **Last updated:** 2026-12-30
+**Version:** 1.18.2 | **Last updated:** 2027-01-01
 
 ## Gradle Version Catalog
 
@@ -116,7 +116,7 @@ When a new task starts while the main checkout holds in-progress work (uncommitt
 | `foss`   | `assembleFoss`   | FOSS build without auto-updater (universal, 4 ABIs, suitable for alternative stores) |
 | `beta64` | `assembleBeta64` | Beta build, 64-bit ABIs only (unsigned locally, signed in CI)            |
 
-Other build types (see `ComposeN-Zik/build.gradle.kts`): `release64`, `release32`, `minified64` (R8 minify + shrinkResources), `minified32`, `beta32`, `dev64`, `dev32`. The `release` build type is explicitly **disabled** (`assembleRelease` does not exist). **Build-matrix rename (spec-ffmpeg-extension-module):** every ABI-specific build carries an explicit `64`/`32` suffix; `foss` + `debug` are universal and keep their bare names (`foss` keeps its name for the Obtanium `apkFilterRegEx`). **FFmpeg is no longer bundled in any build**; the FFmpegKit Java classes are in every APK but the native `.so`s are stripped from all builds (`packaging.jniLibs.excludes`); FFmpeg ships as a downloadable extension module at runtime (the `app.n_zik.android.integration.downloadable` system, Extensions page in Settings). **ABI restriction:** `64` types ship only arm64-v8a + x86_64, `32` types only armeabi-v7a + x86, `foss` + `debug` ship all 4 ABIs. The only dedicated per-buildType source set is `src/debug/`, which holds its own `AndroidManifest.xml` (Compose test-harness activity, see Done.txt). A custom `assembleFossRelease` task exists as an alias of `assembleFoss`. Variant behavioral differences (see `build.gradle.kts` + CI): `dev`/`dev32` get a dated `versionNameSuffix` (CI passes `-PdevDate`); `foss` additionally sets `IS_AUTOUPDATE=false` and a `.foss` applicationId suffix.
+Other build types (see `ComposeN-Zik/build.gradle.kts`): `release64`, `release32`, `minified64` (R8 minify + shrinkResources), `minified32`, `beta32`, `dev64`, `dev32`. The `release` build type is explicitly **disabled** (`assembleRelease` does not exist). **Build-matrix rename (spec-ffmpeg-extension-module):** every ABI-specific build carries an explicit `64`/`32` suffix; `foss` + `debug` are universal and keep their bare names (`foss` keeps its name for the Obtainium `apkFilterRegEx`). **FFmpeg is no longer bundled in any build**; the FFmpegKit Java classes are in every APK but the native `.so`s are stripped from all builds (`packaging.jniLibs.excludes`); FFmpeg ships as a downloadable extension module at runtime (the `app.n_zik.android.integration.downloadable` system, Extensions page in Settings). **ABI restriction:** `64` types ship only arm64-v8a + x86_64, `32` types only armeabi-v7a + x86, `foss` + `debug` ship all 4 ABIs. The only dedicated per-buildType source set is `src/debug/`, which holds its own `AndroidManifest.xml` (Compose test-harness activity, see Done.txt). A custom `assembleFossRelease` task exists as an alias of `assembleFoss`. Variant behavioral differences (see `build.gradle.kts` + CI): `dev64`/`dev32` get a dated `versionNameSuffix` (CI passes `-PdevDate`); `foss` additionally sets `IS_AUTOUPDATE=false` and a `.foss` applicationId suffix.
 
 ## Proguard/R8
 

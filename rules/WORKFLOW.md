@@ -1,6 +1,6 @@
 # Workflow Rules
 
-**Version:** 1.8.1 | **Last updated:** 2026-12-30
+**Version:** 1.8.2 | **Last updated:** 2027-01-01
 
 ## Session Startup Sequence
 
@@ -193,7 +193,7 @@ The selected skill's plan approval must happen before implementation. For `bmad-
 
 **If skill not found:**
 
-1. Search the IDE-specific skills directory for the user's IDE (see `rules/BMAD-TOOLS.md` table - most IDEs use `{project-root}/.agents/skills/`)
+1. Check the active host's project and global skill roots, starting with `{project-root}/.agents/skills/` in this workspace. See `rules/BMAD-TOOLS.md` under Discovery.
 2. If still not found, HALT and report it; use the installed `bmad` entry point to diagnose setup or supported repair. Do not invent an installer command.
 3. If SKILL.md is malformed → HALT, report error, suggest `bmad-toolsmith` to rebuild
 

@@ -1,6 +1,6 @@
 # Code Quality Rules
 
-**Version:** 1.19.3 | **Last updated:** 2026-12-30
+**Version:** 1.19.4 | **Last updated:** 2027-01-01
 
 ## Portable theme settings
 
@@ -298,8 +298,8 @@ NEVER edit schema without explicit instruction. Never add, remove, or rename col
 ### Room Patterns
 
 - Table naming: **singular** (`Song`, `Playlist`) - entity table names are singular
-- DAO suffix: **`*Table`** (`SongTable`, `PlaylistTable`) - 12 DAO interfaces, none named `*Dao`
-- DAOs carry `@RewriteQueriesToDropUnusedColumns` (all 12 existing) - new DAOs must carry it
+- DAO suffix: **`*Table`** (`SongTable`, `PlaylistTable`)
+- New DAOs must carry `@RewriteQueriesToDropUnusedColumns`. The existing `core/database/PlaylistSourceStateTable.kt` is the exception.
 - Use `@Insert(onConflict = OnConflictStrategy.IGNORE)` for insert-or-ignore
 - Use `@Upsert` for insert-or-update
 - Use `@Query` with `Flow<T>` for reactive queries
@@ -362,7 +362,7 @@ class LyricsScreenTest {
 
 ## Navigation
 
-- Routes are a legacy `enum class NavRoutes` (`app/n_zik/android/app/navigation/options/NavRoutes.kt`) plus string route helpers (e.g. `rewindDeckRoute(year, month)` in `MainActivity`) - no sealed route class exists; do NOT invent one without explicit instruction
+- Routes are a legacy `enum class NavRoutes` (`app/n_zik/android/app/navigation/options/NavRoutes.kt`) plus string route helpers (e.g. `rewindDeckRoute(year, month)` in `app/intents/entry/MainActivityIntents.kt`) - no sealed route class exists; do NOT invent one without explicit instruction
 - `app/navigation/policy/` holds interceptors (e.g. `MiniPlayerQueueInterceptor`), NOT route definitions
 - No deep links without validation
 

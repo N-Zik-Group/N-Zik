@@ -1,6 +1,6 @@
 # AGENTS.md - NZik
 
-**Version:** 1.20.2 | **Last updated:** 2026-12-30
+**Version:** 1.20.3 | **Last updated:** 2027-01-01
 
 **MANDATORY: Read this file + rules/*.md before any task.**
 
@@ -111,7 +111,7 @@ N-Zik/                     ← git repo root (run gradlew/git from here)
 | Playback | `playback/services/` owns Media3 and the audio handoff. `PlaybackAudioEffects.kt` owns effect sessions, native effects and normalization. `CrossfadePositionScheduler.kt` owns position-based crossfade timing. Player UI lives in `feature/player/`. |
 | Core | Shared networking, resources, dispatchers and notifications live in `core/`. `core/coil/ImageCacheFactory.kt` handles image requests, `core/coil/cache/ProfileArtworkCache.kt` owns profile disk storage and mutations, and `feature/player/components/artwork/SharedArtworkColors.kt` extracts palettes. |
 | Integrations | `integration/` owns external services, downloadable modules and widgets. Keep shortcuts in `app/shortcuts/`. |
-| Desktop Bridge | `integration/bridge/` owns the phone server. Keep `bridge/BridgeContract.kt` and existing serialized types in their original packages. The shared contract is `{project-root}/_bmad-output/specs/spec-n-zik-pc-bridge/contract/CONTRACT-v1.md` (1.x, current 1.12.0). |
+| Desktop Bridge | `integration/bridge/` owns the phone server. Keep `bridge/BridgeContract.kt` and existing serialized types in their original packages. Read the Android protocol version from `BridgeContract.CONTRACT_VERSION`. Look for the shared specification at `{project-root}/_bmad-output/specs/spec-n-zik-pc-bridge/contract/CONTRACT-v1.md`. If absent, report the gap and leave contract compliance unverified. |
 | Listen Together | `feature/listentogether/session/` owns transport and room playback. `feature/listentogether/screen/ListenTogetherFormEvents.kt` handles form events. Keep the wire format in `src/main/proto/listentogether.proto`. |
 | Tests        | `ComposeN-Zik/src/test/`                   |
 

@@ -1,6 +1,6 @@
 # Error Recovery & Rollback Rules
 
-**Version:** 1.6.1 | **Last updated:** 2026-12-30
+**Version:** 1.6.2 | **Last updated:** 2027-01-01
 
 **HALT semantics (applies to every HALT in every rule file):** HALT = stop ALL autonomous work (no edits, no builds, no commits, no skills). Present the required report, then wait for an explicit user instruction before resuming. The only exception is when the HALT rule itself prescribes follow-up actions - run them, then HALT again.
 
@@ -22,7 +22,7 @@ Attempt 3 → HALT → Report to user with error log
 
 If a BMAD skill fails or gets stuck:
 
-1. **Skill not found** → Search the IDE-specific skills directory for the user's IDE (see `rules/BMAD-TOOLS.md` table - most IDEs use `{project-root}/.agents/skills/`). Remember: `{project-root}` is the parent of `N-Zik/` where `_bmad/` and `.agents/` live.
+1. **Skill not found** → Check the active host's project and global skill roots, starting with `{project-root}/.agents/skills/` in this workspace. See `rules/BMAD-TOOLS.md` under Discovery.
 2. If still not found, HALT and report the missing entry point. Use the installed `bmad` setup flow to diagnose installation and offer its supported repair; do not invent installer commands or reinstall automatically.
 3. **SKILL.md malformed**: HALT and report the error. Use `bmad` to diagnose the installation; use `bmad-toolsmith` only for an explicitly requested skill repair.
 4. **Skill execution error** → HALT, report the error, then ask the user via question tool: (1) retry the skill, (2) switch to `bmad-build` (implementation tasks only - user's explicit choice), (3) stop. Never switch skills without the user's answer.
